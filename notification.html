@@ -889,7 +889,7 @@ function timeAgo(date){
 
 function notificationType(type){
 
-  if(type === "like"){ return "likes"; }
+  if(type === "like" || type === "video_like"){ return "likes"; }
   if(type === "story_like"){ return "likes"; }
   if(type === "comment"){ return "comments"; }
   if(type === "comment_reply"){ return "comments"; }
@@ -911,7 +911,7 @@ function notificationType(type){
 function getNotificationIcon(type){
 
   if(type === "follow"){ return { icon:"fa-user-plus", color:"#3b82f6" }; }
-  if(type === "like"){ return { icon:"fa-heart", color:"#ef4444" }; }
+  if(type === "like" || type === "video_like"){ return { icon:"fa-heart", color:"#ef4444" }; }
   if(type === "story_like"){ return { icon:"fa-heart", color:"#ec4899" }; }
   if(type === "comment"){ return { icon:"fa-comment", color:"#10b981" }; }
   if(type === "comment_reply"){ return { icon:"fa-reply", color:"#10b981" }; }
@@ -1396,6 +1396,11 @@ async function openNotification(id){
 
   if(n.type === "follow" && n.actor_id){
     window.location.href = "profile.html?id=" + encodeURIComponent(n.actor_id);
+    return;
+  }
+
+  if((n.type === "video_like" || n.type === "video_comment" || n.type === "video_comment_reply") && n.target){
+    window.location.href = n.target;
     return;
   }
 
