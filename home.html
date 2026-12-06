@@ -770,11 +770,47 @@ async function sharePost(id){
 ========================================================= */
 async function loadHomeAds(){
   var now = new Date().toISOString();
-  var r = await supabaseClient.from("ads")
-    .select("id,title,username,avatar_url,video_url,thumbnail_url,caption,cta_text,cta_url,status,start_at,end_at,created_at")
-    .eq("status", "active").lte("start_at", now).gte("end_at", now).order("created_at", { ascending: false });
-  if (r.error) { console.error("Ads error:", r.error); activeAds = []; return; }
-  activeAds = r.data || [];
+
+  // Campaigns are created in ads.html and approved in admin.html.
+  // Read approved, currently running campaigns assigned to the Home placement.
+  var r = await supabaseClient.from("campaigns")
+    .select("id,user_id,title,media_url,media_type,video_url,thumbnail_url,caption,cta_text,cta_url,status,start_at,end_at,placements,created_at")
+    .eq("status", "active")
+    .lte("start_at", now)
+    .gte("end_at", now)
+    .contains("placements", ["home"])
+    .order("created_at", { ascending: false });
+
+  if (r.error) {
+    console.error("Campaigns error:", r.error.message);
+    activeAds = [];
+    return;
+  }
+
+  var rows = r.data || [];
+  var userIds = Array.from(new Set(rows.map(function(ad){ return ad.user_id; }).filter(Boolean)));
+  var profileMap = {};
+
+  if (userIds.length) {
+    var pr = await supabaseClient.from("profiles")
+      .select("id,full_name,username,avatar_url")
+      .in("id", userIds);
+    if (pr.error) console.warn("Advertiser profile lookup:", pr.error.message);
+    (pr.data || []).forEach(function(p){ profileMap[p.id] = p; });
+  }
+
+  activeAds = rows.map(function(ad){
+    var owner = profileMap[ad.user_id] || {};
+    var isVideo = ad.media_type === "video" || !!ad.video_url;
+    return Object.assign({}, ad, {
+      username: owner.username || owner.full_name || "StudentX advertiser",
+      avatar_url: owner.avatar_url || DEFAULT_AVATAR,
+      video_url: ad.video_url || (isVideo ? ad.media_url : null),
+      image_url: !isVideo ? ad.media_url : null
+    });
+  }).filter(function(ad){ return !!(ad.video_url || ad.image_url); });
+
+  adIndex = 0;
 }
 
 function nextAd(){
@@ -787,28 +823,40 @@ function nextAd(){
 function renderAd(ad){
   if (!ad) return "";
   var cta = ad.cta_text || "Learn more";
+  var media = ad.video_url
+    ? '<video class="home-ad-video" controls playsinline preload="metadata" poster="' + esc(ad.thumbnail_url || "") + '" src="' + esc(ad.video_url) + '"></video>'
+    : ad.image_url
+      ? '<img class="home-ad-video" style="object-fit:contain" src="' + esc(ad.image_url) + '" alt="Sponsored advertisement" loading="lazy" onerror="this.style.display=\\'none\\'">'
+      : "";
+
   return '<article class="post home-ad" data-ad-id="' + esc(ad.id) + '">' +
     '<div class="home-ad-head">' +
       '<img class="home-ad-avatar" src="' + esc(ad.avatar_url || DEFAULT_AVATAR) + '" alt="" onerror="this.src=DEFAULT_AVATAR">' +
       '<div class="home-ad-info"><div class="home-ad-title">' + esc(ad.title || "Sponsored") + '</div>' +
-      '<div class="home-ad-sp">Sponsored' + (ad.username ? " · " + esc(ad.username) : "") + '</div></div>' +
+      '<div class="home-ad-sp">Sponsored · ' + esc(ad.username || "StudentX advertiser") + '</div></div>' +
       '<span class="home-ad-badge">Ad</span>' +
     '</div>' +
-    (ad.video_url ? '<video class="home-ad-video" controls playsinline muted preload="metadata" poster="' + esc(ad.thumbnail_url || "") + '"><source src="' + esc(ad.video_url) + '" type="video/mp4"></video>' : "") +
+    media +
     (ad.caption ? '<div class="home-ad-cap">' + esc(ad.caption) + '</div>' : "") +
     '<div class="home-ad-foot">' +
       (ad.cta_url
-        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(\'' + esc(ad.id) + '\',\'click\')">' + esc(cta) + '</a>'
-        : '<button class="cta" type="button" onclick="trackAd(\'' + esc(ad.id) + '\',\'click\')">' + esc(cta) + '</button>') +
+        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(\\'' + esc(ad.id) + '\\',\\'click\\')">' + esc(cta) + '</a>'
+        : '<button class="cta" type="button" onclick="trackAd(\\'' + esc(ad.id) + '\\',\\'click\\')">' + esc(cta) + '</button>') +
     '</div></article>';
 }
 
-/* Each ad counts one impression per visit, only when at least 60% of it is on screen */
+/* Track one impression per campaign per visit, plus CTA clicks. */
 function trackAd(adId, type){
   if (!adId || !me) return;
-  if (type === "impression") { if (trackedAds.has(adId)) return; trackedAds.add(adId); }
-  supabaseClient.from("ad_events").insert({ ad_id: adId, user_id: me.id, event_type: type })
-    .then(function(r){ if (r.error) console.warn("Ad event error:", r.error.message); });
+  if (type === "impression") {
+    if (trackedAds.has(adId)) return;
+    trackedAds.add(adId);
+  }
+  supabaseClient.from("ad_events")
+    .insert({ ad_id: adId, user_id: me.id, event_type: type })
+    .then(function(r){
+      if (r.error) console.warn("Campaign event error:", r.error.message);
+    });
 }
 
 /* =========================================================
