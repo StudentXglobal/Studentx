@@ -156,6 +156,7 @@ body { background:var(--bg); color:var(--text); min-height:100vh; }
 <script>
 let currentUser = null;
 let currentPostId = null;
+let currentVideoId = null;
 let currentPost = null;
 let allComments = [];
 let allCommentLikes = [];
@@ -175,6 +176,7 @@ function timeAgo(date){ if(!date){return"";} const now=new Date(); const then=ne
 function showToast(message){ const toast=document.getElementById("toast"); toast.textContent=message; toast.classList.add("show"); setTimeout(function(){ toast.classList.remove("show"); },2500); }
 function goBack(){ if(history.length>1){ history.back(); }else{ window.location.href="home.html"; } }
 function getPostId(){ const params=new URLSearchParams(window.location.search); return params.get("post"); }
+function getVideoId(){ const params=new URLSearchParams(window.location.search); return params.get("video"); }
 
 /* CURRENT USER */
 async function loadCurrentUser(){
@@ -202,6 +204,23 @@ async function loadBlockedIds(){
 
 /* LOAD POST */
 async function loadPost(){
+    if (currentVideoId) {
+        const result = await supabaseClient.from("videos").select("id, user_id, caption, thumbnail_url, created_at").eq("id", currentVideoId).maybeSingle();
+        if (result.error || !result.data) { document.getElementById("postBox").innerHTML = `<div class="empty">Video not found.</div>`; return; }
+        currentPost = { ...result.data, User_id: result.data.user_id, content: result.data.caption, image_url: result.data.thumbnail_url, Create_at: result.data.created_at };
+        const profileResult = await supabaseClient.from("profiles").select("id, full_name, username, avatar_url").eq("id", currentPost.User_id).maybeSingle();
+        const profile = profileResult.data || {};
+        const avatar = profile.avatar_url || defaultAvatar();
+        const name = profile.full_name || profile.username || "StudentX User";
+        const username = profile.username ? "@" + profile.username : "";
+        let html = `<div class="post-user"><img class="post-avatar" src="${escapeHTML(avatar)}" alt=""><div class="post-user-info"><div class="post-name">${escapeHTML(name)}</div><div class="post-username">${escapeHTML(username)} · Video</div></div></div>`;
+        if (currentPost.content) html += `<div class="post-content">${escapeHTML(currentPost.content)}</div>`;
+        if (currentPost.image_url) html += `<img class="post-image" src="${escapeHTML(currentPost.image_url)}" alt="">`;
+        document.getElementById("postBox").innerHTML = html;
+        document.querySelector(".header-title").textContent = "Video Comments";
+        document.querySelector(".post-box").insertAdjacentHTML("afterbegin", "");
+        return;
+    }
     const result = await supabaseClient.from("posts").select("id, User_id, content, image_url, Create_at").eq("id",currentPostId).maybeSingle();
     if(result.error || !result.data){ document.getElementById("postBox").innerHTML = `<div class="empty">Post not found.</div>`; return; }
     currentPost = result.data;
@@ -222,6 +241,20 @@ async function loadPost(){
 
 /* LOAD COMMENTS */
 async function loadComments(){
+    if (currentVideoId) {
+        const result = await supabaseClient.from("video_comments").select("id, video_id, user_id, parent_id, content, created_at").eq("video_id", currentVideoId).order("created_at", { ascending: true });
+        if (result.error) { console.error("VIDEO COMMENTS ERROR:", result.error); document.getElementById("commentsArea").innerHTML = `<div class="empty">Unable to load video comments.</div>`; return; }
+        allComments = (result.data || []).filter(c => !blockedIds.has(c.user_id));
+        await loadCommentProfiles();
+        const commentIds = allComments.map(c => c.id);
+        if (!commentIds.length) allCommentLikes = [];
+        else {
+            const likesResult = await supabaseClient.from("video_comment_likes").select("id, comment_id, user_id").in("comment_id", commentIds);
+            allCommentLikes = likesResult.error ? [] : (likesResult.data || []);
+        }
+        renderComments();
+        return;
+    }
     const result = await supabaseClient.from("comments").select("id, post_id, user_id, parent_id, content, media_url, media_type, created_at").eq("post_id",currentPostId).order("created_at",{ascending:true});
     if(result.error){ document.getElementById("commentsArea").innerHTML = `<div class="empty">Unable to load comments.</div>`; return; }
     allComments = (result.data || []).filter(c => !blockedIds.has(c.user_id));
@@ -241,6 +274,12 @@ async function loadCommentProfiles() {
 }
 
 async function loadCommentLikes() {
+    if (currentVideoId) {
+        if (!allComments.length) { allCommentLikes = []; return; }
+        const result = await supabaseClient.from("video_comment_likes").select("id, comment_id, user_id").in("comment_id", allComments.map(c => c.id));
+        allCommentLikes = result.error ? [] : (result.data || []);
+        return;
+    }
     if (allComments.length === 0) { allCommentLikes = []; return; }
     const commentIds = allComments.map(c => c.id);
     const { data, error } = await supabaseClient.from('comment_likes').select('id, comment_id, user_id').in('comment_id', commentIds);
@@ -353,8 +392,13 @@ async function sendComment() {
             mediaType = "voice";
         }
 
-        const commentData = { post_id: currentPostId, user_id: currentUser.id, parent_id: replyingTo ? replyingTo.id : null, content: text || null, media_url: mediaUrl, media_type: mediaType };
-        const result = await supabaseClient.from("comments").insert(commentData).select().single();
+        if (currentVideoId && (selectedImageFile || recordedAudioBlob)) {
+            throw new Error("Video comments currently support text only.");
+        }
+        const commentData = currentVideoId
+            ? { video_id: currentVideoId, user_id: currentUser.id, parent_id: replyingTo ? replyingTo.id : null, content: text }
+            : { post_id: currentPostId, user_id: currentUser.id, parent_id: replyingTo ? replyingTo.id : null, content: text || null, media_url: mediaUrl, media_type: mediaType };
+        const result = await supabaseClient.from(currentVideoId ? "video_comments" : "comments").insert(commentData).select().single();
         if (result.error) throw result.error;
 
         const notificationRecipientId = replyingTo
@@ -362,21 +406,25 @@ async function sendComment() {
             : (currentPost ? currentPost.User_id : null);
 
         if (notificationRecipientId && notificationRecipientId !== currentUser.id) {
-            const notificationType = replyingTo ? "comment_reply" : "comment";
+            const notificationType = currentVideoId
+                ? (replyingTo ? "video_comment_reply" : "video_comment")
+                : (replyingTo ? "comment_reply" : "comment");
             const actorName = currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Someone";
-            const notificationMessage = replyingTo
-                ? actorName + " replied to your comment"
-                : actorName + " commented on your post";
+            const notificationMessage = currentVideoId
+                ? (replyingTo ? actorName + " replied to your video comment" : actorName + " commented on your video")
+                : (replyingTo ? actorName + " replied to your comment" : actorName + " commented on your post");
 
-            const notificationResult = await supabaseClient.from("notifications").insert({
+            const notificationPayload = {
                 recipient_id: notificationRecipientId,
                 actor_id: currentUser.id,
                 type: notificationType,
-                post_id: currentPostId,
                 comment_id: result.data.id,
                 message: notificationMessage,
                 is_read: false
-            });
+            };
+            if (currentVideoId) notificationPayload.target = "video.html?video=" + encodeURIComponent(currentVideoId);
+            else notificationPayload.post_id = currentPostId;
+            const notificationResult = await supabaseClient.from("notifications").insert(notificationPayload);
 
             if (notificationResult.error) {
                 console.warn("Comment notification error:", notificationResult.error.message);
@@ -433,11 +481,12 @@ async function toggleCommentLike(commentId) {
     if (!currentUser) { showToast("Please login first"); return; }
     try {
         const existing = allCommentLikes.find(like => like.comment_id === commentId && like.user_id === currentUser.id);
+        const table = currentVideoId ? "video_comment_likes" : "comment_likes";
         if (existing) {
-            const result = await supabaseClient.from("comment_likes").delete().eq("id", existing.id);
+            const result = await supabaseClient.from(table).delete().eq("id", existing.id);
             if (result.error) throw result.error;
         } else {
-            const result = await supabaseClient.from("comment_likes").insert({ comment_id: commentId, user_id: currentUser.id });
+            const result = await supabaseClient.from(table).insert({ comment_id: commentId, user_id: currentUser.id });
             if (result.error) throw result.error;
         }
         await loadComments();
@@ -462,9 +511,11 @@ async function confirmDeleteComment() {
     if (!deletingCommentId) return;
     try {
         const idsToDelete = getCommentAndReplies(deletingCommentId);
-        const likeResult = await supabaseClient.from("comment_likes").delete().in("comment_id", idsToDelete);
+        const likeTable = currentVideoId ? "video_comment_likes" : "comment_likes";
+        const commentTable = currentVideoId ? "video_comments" : "comments";
+        const likeResult = await supabaseClient.from(likeTable).delete().in("comment_id", idsToDelete);
         if (likeResult.error) throw likeResult.error;
-        const commentResult = await supabaseClient.from("comments").delete().in("id", idsToDelete);
+        const commentResult = await supabaseClient.from(commentTable).delete().in("id", idsToDelete);
         if (commentResult.error) throw commentResult.error;
         closeDeleteModal();
         deletingCommentId = null;
@@ -584,6 +635,10 @@ function removeRecordedVoice() {
 
 /* REALTIME */
 function subscribeToComments() {
+    if (currentVideoId) {
+        supabaseClient.channel("video-comments-" + currentVideoId).on("postgres_changes", { event: "*", schema: "public", table: "video_comments", filter: "video_id=eq." + currentVideoId }, async function() { await loadComments(); }).subscribe();
+        return;
+    }
     if (!currentPostId) return;
     supabaseClient.channel("comments-" + currentPostId).on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: "post_id=eq." + currentPostId }, async function() { await loadComments(); }).subscribe();
 }
@@ -611,8 +666,14 @@ async function initCommentPage() {
     try {
         await loadCurrentUser();
         if (!currentUser) { showToast("Please login first"); setTimeout(function() { window.location.href = "login.html"; }, 1000); return; }
-        currentPostId = getPostId();
-        if (!currentPostId) { showToast("Post not found"); return; }
+        currentVideoId = getVideoId();
+        currentPostId = currentVideoId ? null : getPostId();
+        if (!currentVideoId && !currentPostId) { showToast("Post or video not found"); return; }
+        if (currentVideoId) {
+            document.querySelector(".composer .composer-row button[onclick='pickCommentImage()']").style.display = "none";
+            document.getElementById("recordBtn").style.display = "none";
+            document.getElementById("cInput").placeholder = "Write a video comment...";
+        }
         await loadPost();
         await loadComments();
         setupCommentEvents();
