@@ -770,9 +770,6 @@ async function sharePost(id){
 ========================================================= */
 async function loadHomeAds(){
   var now = new Date().toISOString();
-
-  // Campaigns are created in ads.html and approved in admin.html.
-  // Read approved, currently running campaigns assigned to the Home placement.
   var r = await supabaseClient.from("campaigns")
     .select("id,user_id,title,media_url,media_type,video_url,thumbnail_url,caption,cta_text,cta_url,status,start_at,end_at,placements,created_at")
     .eq("status", "active")
@@ -790,7 +787,6 @@ async function loadHomeAds(){
   var rows = r.data || [];
   var userIds = Array.from(new Set(rows.map(function(ad){ return ad.user_id; }).filter(Boolean)));
   var profileMap = {};
-
   if (userIds.length) {
     var pr = await supabaseClient.from("profiles")
       .select("id,full_name,username,avatar_url")
@@ -809,7 +805,6 @@ async function loadHomeAds(){
       image_url: !isVideo ? ad.media_url : null
     });
   }).filter(function(ad){ return !!(ad.video_url || ad.image_url); });
-
   adIndex = 0;
 }
 
@@ -826,7 +821,7 @@ function renderAd(ad){
   var media = ad.video_url
     ? '<video class="home-ad-video" controls playsinline preload="metadata" poster="' + esc(ad.thumbnail_url || "") + '" src="' + esc(ad.video_url) + '"></video>'
     : ad.image_url
-      ? '<img class="home-ad-video" style="object-fit:contain" src="' + esc(ad.image_url) + '" alt="Sponsored advertisement" loading="lazy" onerror="this.style.display=\\\"none\\\"">'
+      ? '<img class="home-ad-video" style="object-fit:contain" src="' + esc(ad.image_url) + '" alt="Sponsored advertisement" loading="lazy" onerror="this.style.display=&quot;none&quot;">'
       : "";
 
   return '<article class="post home-ad" data-ad-id="' + esc(ad.id) + '">' +
@@ -840,12 +835,11 @@ function renderAd(ad){
     (ad.caption ? '<div class="home-ad-cap">' + esc(ad.caption) + '</div>' : "") +
     '<div class="home-ad-foot">' +
       (ad.cta_url
-        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(&quot;' + esc(ad.id) + '&quot;,&quot;click&quot;)">' + esc(cta) + '</a>'
-        : '<button class="cta" type="button" onclick="trackAd(\\'' + esc(ad.id) + '\\',\\'click\\')">' + esc(cta) + '</button>') +
+        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(this.closest(&quot;.home-ad&quot;).dataset.adId, &quot;click&quot;)">' + esc(cta) + '</a>'
+        : '<button class="cta" type="button" onclick="trackAd(this.closest(&quot;.home-ad&quot;).dataset.adId, &quot;click&quot;)">' + esc(cta) + '</button>') +
     '</div></article>';
 }
 
-/* Track one impression per campaign per visit, plus CTA clicks. */
 function trackAd(adId, type){
   if (!adId || !me) return;
   if (type === "impression") {
