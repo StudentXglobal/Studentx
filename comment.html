@@ -645,7 +645,8 @@ function subscribeToComments() {
 }
 
 function subscribeToCommentLikes() {
-    supabaseClient.channel("comment-likes-" + Date.now()).on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, async function() { await loadComments(); }).subscribe();
+    const table = currentVideoId ? "video_comment_likes" : "comment_likes";
+    supabaseClient.channel("comment-likes-" + Date.now()).on("postgres_changes", { event: "*", schema: "public", table: table }, async function() { await loadComments(); }).subscribe();
 }
 
 /* EVENTS & INIT */
