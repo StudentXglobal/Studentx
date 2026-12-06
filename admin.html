@@ -5,27 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - StudentX</title>
     
-    <!-- Premium Icons (Font Awesome) -->
+    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
-    <!-- Google Fonts (Inter for Premium Look) -->
+    <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
         :root {
             --bg-main: #070914;
+            --bg-card: #111628;
             --bg-sidebar: #0b0f1e;
-            --bg-card: #151a2b;
-            --bg-input: #111628;
+            --bg-input: #151a2b;
             --accent-purple: #7357ff;
-            --accent-purple-light: rgba(115, 87, 255, 0.1);
             --accent-gold: #fbbf24;
             --accent-red: #ff5c73;
             --accent-green: #22c55e;
             --text-primary: #ffffff;
             --text-muted: #858ba1;
-            --border-color: #24283a;
+            --border-color: #202438;
         }
 
         * {
@@ -51,7 +50,6 @@
             border-right: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
-            transition: width 0.3s ease;
             position: relative;
             z-index: 10;
         }
@@ -65,11 +63,10 @@
         }
         .logo-icon {
             width: 36px; height: 36px;
-            background: linear-gradient(135deg, var(--accent-purple), #a855f7);
+            background: var(--accent-purple);
             border-radius: 8px;
             display: flex; align-items: center; justify-content: center;
             color: #fff; font-size: 18px;
-            box-shadow: 0 4px 10px rgba(115, 87, 255, 0.3);
         }
         .logo-text h2 { font-size: 18px; font-weight: 800; }
         .logo-text span { font-size: 11px; color: var(--text-muted); }
@@ -95,9 +92,9 @@
             position: relative;
             cursor: pointer;
         }
-        .nav-item:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
+        .nav-item:hover { background: var(--bg-input); color: var(--text-primary); }
         .nav-item.active {
-            background: var(--accent-purple-light);
+            background: rgba(115, 87, 255, 0.1);
             color: var(--accent-purple);
         }
         .nav-item.active::before {
@@ -121,8 +118,6 @@
             flex: 1;
             overflow-y: auto;
             padding: 25px;
-            scrollbar-width: thin;
-            scrollbar-color: var(--border-color) transparent;
         }
 
         /* Top Bar */
@@ -158,21 +153,16 @@
             background: var(--bg-card); border: 1px solid var(--border-color);
             border-radius: 14px; padding: 18px;
             display: flex; justify-content: space-between; align-items: flex-start;
-            transition: transform 0.2s, border-color 0.2s;
         }
-        .stat-card:hover { transform: translateY(-3px); border-color: var(--accent-purple); }
         
         .stat-info p { color: var(--text-muted); font-size: 12px; margin-bottom: 6px; }
         .stat-info h3 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
-        .stat-trend { font-size: 11px; display: inline-block; padding: 3px 8px; border-radius: 5px; font-weight: 600; }
-        .trend-up { color: var(--accent-green); background: rgba(34, 197, 94, 0.1); }
-        .trend-down { color: var(--accent-red); background: rgba(255, 92, 115, 0.1); }
-
+        
         .stat-icon {
             width: 45px; height: 45px; border-radius: 12px;
             display: flex; align-items: center; justify-content: center; font-size: 18px;
         }
-        .bg-purple { background: var(--accent-purple-light); color: var(--accent-purple); }
+        .bg-purple { background: rgba(115, 87, 255, 0.1); color: var(--accent-purple); }
         .bg-gold { background: rgba(251, 191, 36, 0.1); color: var(--accent-gold); }
         .bg-red { background: rgba(255, 92, 115, 0.1); color: var(--accent-red); }
         .bg-green { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
@@ -193,60 +183,20 @@
         .card-header h3 { font-size: 15px; font-weight: 700; }
         .card-header a { color: var(--accent-purple); font-size: 12px; text-decoration: none; font-weight: 600; cursor: pointer; }
 
-        /* Chart */
-        .chart-container {
-            display: flex; align-items: flex-end; justify-content: space-between;
-            height: 220px; gap: 10px; padding-top: 10px;
-        }
-        .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
-        .bar {
-            width: 100%; max-width: 25px; border-radius: 6px 6px 0 0;
-            background: linear-gradient(to top, var(--accent-purple), rgba(115, 87, 255, 0.2));
-            position: relative;
-            transition: height 0.5s ease;
-        }
-        .bar::after {
-            content: attr(data-val); position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
-            font-size: 10px; color: var(--text-muted);
-        }
-        .bar-label { font-size: 11px; color: var(--text-muted); }
-
         /* Table */
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px 10px; text-align: left; font-size: 13px; }
         th { color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border-color); }
-        td { border-bottom: 1px solid rgba(36, 42, 64, 0.5); color: #d1d5e0; }
+        td { border-bottom: 1px solid var(--border-color); color: #e9ebf5; }
         tr:last-child td { border-bottom: none; }
         .user-cell { display: flex; align-items: center; gap: 10px; }
-        .user-cell img { width: 32px; height: 32px; border-radius: 50%; }
+        .user-cell img { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-input); }
         
         .status-badge {
             padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
         }
         .status-active { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
-        .status-pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
-        .status-banned { background: rgba(255, 92, 115, 0.1); color: var(--accent-red); }
-
-        .action-btn {
-            background: none; border: 1px solid var(--border-color); color: var(--text-muted);
-            padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-right: 5px;
-        }
-        .action-btn:hover { border-color: var(--accent-purple); color: var(--accent-purple); }
-        .action-btn.danger:hover { border-color: var(--accent-red); color: var(--accent-red); }
-
-        /* Form Elements */
-        .form-group { margin-bottom: 15px; }
-        .form-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 5px; }
-        .form-input {
-            width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
-            border-radius: 8px; padding: 10px; color: #fff; font-size: 14px; outline: none;
-        }
-        .form-input:focus { border-color: var(--accent-purple); }
-        .btn-primary {
-            background: var(--accent-purple); color: #fff; border: none;
-            padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
-        }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -278,13 +228,12 @@
             <div class="nav-category">Menu</div>
             <a class="nav-item active" onclick="showSection('dashboard')"><i class="fas fa-gauge-high"></i> Dashboard</a>
             <a class="nav-item" onclick="showSection('users')"><i class="fas fa-users"></i> Users</a>
-            <a class="nav-item" onclick="showSection('posts')"><i class="fas fa-photo-film"></i> Posts & Videos</a>
+            <a class="nav-item" onclick="showSection('posts')"><i class="fas fa-photo-film"></i> Posts</a>
             <a class="nav-item" onclick="showSection('reports')"><i class="fas fa-flag"></i> Reports</a>
             
             <div class="nav-category">Management</div>
-            <a class="nav-item" onclick="showSection('ads')"><i class="fas fa-bullhorn"></i> Ads Manager</a>
+            <a class="nav-item" onclick="showSection('ads')"><i class="fas fa-bullhorn"></i> Ads</a>
             <a class="nav-item" onclick="showSection('revenue')"><i class="fas fa-chart-line"></i> Revenue</a>
-            <a class="nav-item" onclick="showSection('scholarships')"><i class="fas fa-award"></i> Scholarships</a>
             <a class="nav-item" onclick="showSection('settings')"><i class="fas fa-gear"></i> Settings</a>
         </div>
 
@@ -298,15 +247,14 @@
         
         <div class="top-bar">
             <div>
-                <h1 id="pageTitle">Welcome back, Yusuf</h1>
-                <p id="pageSubtitle">Here's what's happening with StudentX today.</p>
+                <h1 id="pageTitle">Dashboard</h1>
+                <p id="pageSubtitle">Real-time data from StudentX Supabase.</p>
             </div>
             <div class="admin-actions">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
                     <input type="text" placeholder="Search admin...">
                 </div>
-                <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=100&h=100&fit=crop" class="admin-avatar" alt="Admin">
             </div>
         </div>
 
@@ -316,59 +264,35 @@
                 <div class="stat-card">
                     <div class="stat-info">
                         <p>Total Users</p>
-                        <h3>12,450</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 12% increase</span>
+                        <h3 id="statUsers">0</h3>
                     </div>
                     <div class="stat-icon bg-purple"><i class="fas fa-users"></i></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-info">
-                        <p>Active Live Streams</p>
-                        <h3>340</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 5% increase</span>
+                        <p>Total Posts</p>
+                        <h3 id="statPosts">0</h3>
                     </div>
-                    <div class="stat-icon bg-gold"><i class="fas fa-tower-broadcast"></i></div>
+                    <div class="stat-icon bg-gold"><i class="fas fa-photo-film"></i></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-info">
-                        <p>Pending Reports</p>
-                        <h3>24</h3>
-                        <span class="stat-trend trend-down"><i class="fas fa-arrow-down"></i> 3 resolved</span>
+                        <p>Premium Users</p>
+                        <h3 id="statPremium">0</h3>
                     </div>
-                    <div class="stat-icon bg-red"><i class="fas fa-flag"></i></div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-info">
-                        <p>Monthly Revenue</p>
-                        <h3>$4,580</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 8% increase</span>
-                    </div>
-                    <div class="stat-icon bg-green"><i class="fas fa-dollar-sign"></i></div>
+                    <div class="stat-icon bg-green"><i class="fas fa-crown"></i></div>
                 </div>
             </div>
 
             <div class="content-grid">
                 <div class="card">
-                    <div class="card-header">
-                        <h3>User Growth Analytics</h3>
-                        <a>View Report</a>
-                    </div>
-                    <div class="chart-container">
-                        <div class="bar-group"><div class="bar" data-val="400" style="height: 40%;"></div><span class="bar-label">Jun</span></div>
-                        <div class="bar-group"><div class="bar" data-val="550" style="height: 55%;"></div><span class="bar-label">Jul</span></div>
-                        <div class="bar-group"><div class="bar" data-val="500" style="height: 50%;"></div><span class="bar-label">Aug</span></div>
-                        <div class="bar-group"><div class="bar" data-val="700" style="height: 70%;"></div><span class="bar-label">Sep</span></div>
-                        <div class="bar-group"><div class="bar" data-val="850" style="height: 85%;"></div><span class="bar-label">Oct</span></div>
-                        <div class="bar-group"><div class="bar" data-val="950" style="height: 95%;"></div><span class="bar-label">Nov</span></div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="card-header"><h3>New Signups</h3><a onclick="showSection('users')">View All</a></div>
+                    <div class="card-header"><h3>Recent Signups</h3><a onclick="showSection('users')">View All</a></div>
                     <div class="table-wrap">
                         <table>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop" alt=""><span>Fatima Muhammad</span></div></td><td><span class="status-badge status-active">Active</span></td></tr>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop" alt=""><span>David Okafor</span></div></td><td><span class="status-badge status-active">Active</span></td></tr>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop" alt=""><span>Aisha Bello</span></div></td><td><span class="status-badge status-pending">Pending</span></td></tr>
+                            <thead><tr><th>User</th><th>Username</th><th>Status</th></tr></thead>
+                            <tbody id="recentUsersTable">
+                                <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading users...</td></tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
@@ -378,16 +302,12 @@
         <!-- USERS SECTION -->
         <div class="content-section" id="users">
             <div class="card">
-                <div class="card-header"><h3>Manage Users</h3><a>Export CSV</a></div>
+                <div class="card-header"><h3>All Users</h3></div>
                 <div class="table-wrap">
                     <table>
-                        <thead>
-                            <tr><th>User</th><th>Email</th><th>Plan</th><th>Status</th><th>Actions</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop" alt=""><span>Fatima Muhammad</span></div></td><td>fatima@fud.edu.ng</td><td>Premium</td><td><span class="status-badge status-active">Active</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop" alt=""><span>David Okafor</span></div></td><td>david@fud.edu.ng</td><td>Free</td><td><span class="status-badge status-active">Active</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
-                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop" alt=""><span>Aisha Bello</span></div></td><td>aisha@fud.edu.ng</td><td>Plus</td><td><span class="status-badge status-banned">Banned</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
+                        <thead><tr><th>User</th><th>Username</th><th>Premium</th></tr></thead>
+                        <tbody id="allUsersTable">
+                            <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -397,123 +317,116 @@
         <!-- POSTS SECTION -->
         <div class="content-section" id="posts">
             <div class="card">
-                <div class="card-header"><h3>Recent Posts & Videos</h3><a>Filter</a></div>
+                <div class="card-header"><h3>All Posts</h3></div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Content</th><th>Author</th><th>Likes</th><th>Actions</th></tr></thead>
-                        <tbody>
-                            <tr><td>Data Structures PDF Notes</td><td>Fatima M.</td><td>45</td><td><button class="action-btn"><i class="fas fa-eye"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
-                            <tr><td>Live: Physics Q&A</td><td>David O.</td><td>120</td><td><button class="action-btn"><i class="fas fa-eye"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
+                        <thead><tr><th>Content</th><th>Media</th></tr></thead>
+                        <tbody id="allPostsTable">
+                            <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Loading posts...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- REPORTS SECTION -->
-        <div class="content-section" id="reports">
-            <div class="card">
-                <div class="card-header"><h3>Reported Content</h3></div>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Reported By</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
-                        <tbody>
-                            <tr><td>Aisha B.</td><td>Spam Content</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Resolve</button><button class="action-btn danger"><i class="fas fa-times"></i></button></td></tr>
-                            <tr><td>Yusuf G.</td><td>Harassment</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Resolve</button><button class="action-btn danger"><i class="fas fa-times"></i></button></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- ADS SECTION -->
-        <div class="content-section" id="ads">
-            <div class="card">
-                <div class="card-header"><h3>Ads Approval</h3></div>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Advertiser</th><th>Budget</th><th>Status</th><th>Actions</th></tr></thead>
-                        <tbody>
-                            <tr><td>FUD Bookstore</td><td>$500</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Approve</button></td></tr>
-                            <tr><td>TechHub NG</td><td>$1200</td><td><span class="status-badge status-active">Running</span></td><td><button class="action-btn danger"><i class="fas fa-pause"></i> Pause</button></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- REVENUE SECTION -->
-        <div class="content-section" id="revenue">
-            <div class="stats-grid">
-                <div class="stat-card"><div class="stat-info"><p>Total Revenue</p><h3>$45,800</h3></div><div class="stat-icon bg-green"><i class="fas fa-dollar-sign"></i></div></div>
-                <div class="stat-card"><div class="stat-info"><p>Ads Revenue</p><h3>$12,400</h3></div><div class="stat-icon bg-gold"><i class="fas fa-bullhorn"></i></div></div>
-                <div class="stat-card"><div class="stat-info"><p>Premium Subs</p><h3>$33,400</h3></div><div class="stat-icon bg-purple"><i class="fas fa-crown"></i></div></div>
-            </div>
-        </div>
-
-        <!-- SCHOLARSHIPS SECTION -->
-        <div class="content-section" id="scholarships">
-            <div class="card">
-                <div class="card-header"><h3>Posted Scholarships</h3><a>Add New</a></div>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Title</th><th>Provider</th><th>Deadline</th><th>Actions</th></tr></thead>
-                        <tbody>
-                            <tr><td>MTN Foundation</td><td>MTN</td><td>Nov 30</td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
-                            <tr><td>Chevening UK</td><td>UK Gov</td><td>Nov 5</td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- SETTINGS SECTION -->
-        <div class="content-section" id="settings">
-            <div class="card" style="max-width: 600px;">
-                <div class="card-header"><h3>Admin Settings</h3></div>
-                <div class="form-group">
-                    <label class="form-label">Admin Name</label>
-                    <input type="text" class="form-input" value="Yusuf Alhaji Garba">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Email</label>
-                    <input type="email" class="form-input" value="admin@studentx.com">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">New Password</label>
-                    <input type="password" class="form-input" placeholder="Leave blank to keep current">
-                </div>
-                <button class="btn-primary">Save Changes</button>
-            </div>
-        </div>
+        <!-- OTHER SECTIONS -->
+        <div class="content-section" id="reports"><div class="card"><h3>Reports Management</h3></div></div>
+        <div class="content-section" id="ads"><div class="card"><h3>Ads Management</h3></div></div>
+        <div class="content-section" id="revenue"><div class="card"><h3>Revenue Analytics</h3></div></div>
+        <div class="content-section" id="settings"><div class="card"><h3>Admin Settings</h3></div></div>
 
     </div>
 
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js"></script>
+
     <script>
+        // SPA Navigation
         function showSection(sectionId) {
-            // Hide all sections
             document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-            // Show selected section
             document.getElementById(sectionId).classList.add('active');
-            
-            // Update active nav item
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             document.querySelector(`.nav-item[onclick="showSection('${sectionId}')"]`).classList.add('active');
-
-            // Update page title based on section
-            const titles = {
-                dashboard: { title: 'Welcome back, Yusuf', sub: "Here's what's happening with StudentX today." },
-                users: { title: 'Manage Users', sub: 'View, edit, and moderate user accounts.' },
-                posts: { title: 'Posts & Videos', sub: 'Review and manage all platform content.' },
-                reports: { title: 'Reports', sub: 'Handle user reports and violations.' },
-                ads: { title: 'Ads Manager', sub: 'Approve and manage platform advertisements.' },
-                revenue: { title: 'Revenue', sub: 'Track platform earnings and subscriptions.' },
-                scholarships: { title: 'Scholarships', sub: 'Manage posted scholarship opportunities.' },
-                settings: { title: 'Settings', sub: 'Configure your admin account preferences.' }
-            };
-            document.getElementById('pageTitle').innerText = titles[sectionId].title;
-            document.getElementById('pageSubtitle').innerText = titles[sectionId].sub;
+            document.getElementById('pageTitle').innerText = sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
         }
+
+        // Supabase Data Fetching
+        async function loadAdminData() {
+            try {
+                // 1. Fetch Stats
+                const usersRes = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
+                const postsRes = await supabaseClient.from('posts').select('*', { count: 'exact', head: true });
+                const premiumRes = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true }).not('premium_plan', 'is', null);
+
+                document.getElementById('statUsers').innerText = usersRes.count || 0;
+                document.getElementById('statPosts').innerText = postsRes.count || 0;
+                document.getElementById('statPremium').innerText = premiumRes.count || 0;
+
+                // 2. Fetch Recent Users
+                const { data: recentUsers } = await supabaseClient.from('profiles')
+                    .select('full_name, username, avatar_url, premium_plan')
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+
+                let recentHtml = '';
+                if (recentUsers && recentUsers.length > 0) {
+                    recentUsers.forEach(u => {
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/151a2b/ffffff?text=S';
+                        const name = u.full_name || 'User';
+                        const uname = u.username ? '@' + u.username : '';
+                        recentHtml += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${name}</span></div></td><td>${uname}</td><td><span class="status-badge status-active">Active</span></td></tr>`;
+                    });
+                } else {
+                    recentHtml = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No users found.</td></tr>`;
+                }
+                document.getElementById('recentUsersTable').innerHTML = recentHtml;
+
+                // 3. Fetch All Users
+                const { data: allUsers } = await supabaseClient.from('profiles')
+                    .select('full_name, username, avatar_url, premium_plan')
+                    .order('created_at', { ascending: false })
+                    .limit(50);
+
+                let allUsersHtml = '';
+                if (allUsers && allUsers.length > 0) {
+                    allUsers.forEach(u => {
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/151a2b/ffffff?text=S';
+                        const name = u.full_name || 'User';
+                        const uname = u.username ? '@' + u.username : '';
+                        const plan = u.premium_plan ? u.premium_plan : 'Free';
+                        allUsersHtml += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${name}</span></div></td><td>${uname}</td><td>${plan}</td></tr>`;
+                    });
+                } else {
+                    allUsersHtml = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No users found.</td></tr>`;
+                }
+                document.getElementById('allUsersTable').innerHTML = allUsersHtml;
+
+                // 4. Fetch All Posts
+                const { data: allPosts } = await supabaseClient.from('posts')
+                    .select('content, image_url, video_url')
+                    .order('created_at', { ascending: false })
+                    .limit(50);
+
+                let allPostsHtml = '';
+                if (allPosts && allPosts.length > 0) {
+                    allPosts.forEach(p => {
+                        const content = p.content || 'No caption';
+                        const media = p.video_url ? 'Video' : (p.image_url ? 'Image' : 'Text');
+                        allPostsHtml += `<tr><td>${content.substring(0, 50)}...</td><td>${media}</td></tr>`;
+                    });
+                } else {
+                    allPostsHtml = `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No posts found.</td></tr>`;
+                }
+                document.getElementById('allPostsTable').innerHTML = allPostsHtml;
+
+            } catch (error) {
+                console.error("Admin Data Error:", error);
+            }
+        }
+
+        // Load data on start
+        loadAdminData();
     </script>
 </body>
 </html>
