@@ -237,6 +237,8 @@ var hiddenSet = new Set();
 
 var postsById = {};
 var feedOffset = 0, noMore = false, loading = false, postCounter = 0, newCount = 0;
+var sessionPosts = [], sessionPostCursor = 0;
+var FEED_POOL_SIZE = 300;
 
 var likedSet = new Set(), repostedSet = new Set(), savedSet = new Set();
 var likeCounts = {}, commentCounts = {}, repostCounts = {};
@@ -440,9 +442,9 @@ function setBell(n){
 /* =========================================================
    FEED LOADING
 ========================================================= */
-async function fetchPosts(from){
+async function fetchPosts(){
   function base(){
-    return supabaseClient.from("posts").select("*").order("Create_at", { ascending: false }).range(from, from + PAGE - 1);
+    return supabaseClient.from("posts").select("*").order("Create_at", { ascending: false }).range(0, FEED_POOL_SIZE - 1);
   }
   var q = base();
   q = myGroupIds.length ? q.or("group_id.is.null,group_id.in.(" + myGroupIds.join(",") + ")") : q.is("group_id", null);
@@ -454,7 +456,15 @@ async function fetchPosts(from){
     r = await base();
   }
   if (r.error) { console.error("Posts error:", r.error); return null; }
-  return r.data || [];
+
+  // Shuffle a bounded recent-post pool once per feed session.
+  // The shuffled pool stays fixed while the user scrolls, preventing duplicates or jumps.
+  var rows = (r.data || []).filter(canSee);
+  for (var i = rows.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = rows[i]; rows[i] = rows[j]; rows[j] = tmp;
+  }
+  return rows;
 }
 
 function canSee(p){
@@ -474,25 +484,32 @@ async function loadFeed(reset){
   if (reset) {
     feedOffset = 0; noMore = false; postCounter = 0; newCount = 0;
     postsById = {}; adIndex = 0;
+    sessionPosts = []; sessionPostCursor = 0;
     $("newPill").style.display = "none";
     $("moreWrap").innerHTML = "";
   }
 
-  var shown = 0, tries = 0, failed = false;
-  while (tries < 3 && !noMore && shown === 0) {
-    var rows = await fetchPosts(feedOffset);
-    if (rows === null) { failed = true; break; }
-    feedOffset += rows.length;
-    if (rows.length < PAGE) noMore = true;
+  var shown = 0, failed = false;
+  if (reset) {
+    var pool = await fetchPosts();
+    if (pool === null) failed = true;
+    else { sessionPosts = pool; sessionPostCursor = 0; }
+  }
 
-    var visible = rows.filter(canSee);
+  if (!failed && !noMore) {
+    var visible = sessionPosts.slice(sessionPostCursor, sessionPostCursor + PAGE);
+    sessionPostCursor += visible.length;
+    feedOffset = sessionPostCursor;
+    if (sessionPostCursor >= sessionPosts.length) noMore = true;
+
     if (visible.length) {
       await enrich(visible);
-      if (reset && shown === 0) feed.innerHTML = "";
+      if (reset) feed.innerHTML = "";
       appendPosts(visible);
-      shown += visible.length;
+      shown = visible.length;
+    } else {
+      noMore = true;
     }
-    tries++;
   }
 
   if (failed && reset) {
@@ -501,7 +518,6 @@ async function loadFeed(reset){
     feed.innerHTML = '<div class="center"><i class="far fa-newspaper"></i><b>No posts yet</b>Be the first to post, or follow people and join groups.<br><br><button class="cta" onclick="location.href=\'create-post.html\'">Create a post</button></div>';
   }
 
-  if (reset && noMore) appendFillers();
   updateFooter();
   loading = false;
 }
