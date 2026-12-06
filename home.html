@@ -826,7 +826,7 @@ function renderAd(ad){
   var media = ad.video_url
     ? '<video class="home-ad-video" controls playsinline preload="metadata" poster="' + esc(ad.thumbnail_url || "") + '" src="' + esc(ad.video_url) + '"></video>'
     : ad.image_url
-      ? '<img class="home-ad-video" style="object-fit:contain" src="' + esc(ad.image_url) + '" alt="Sponsored advertisement" loading="lazy" onerror="this.style.display=\\'none\\'">'
+      ? '<img class="home-ad-video" style="object-fit:contain" src="' + esc(ad.image_url) + '" alt="Sponsored advertisement" loading="lazy" onerror="this.style.display=\\\"none\\\"">'
       : "";
 
   return '<article class="post home-ad" data-ad-id="' + esc(ad.id) + '">' +
@@ -840,7 +840,7 @@ function renderAd(ad){
     (ad.caption ? '<div class="home-ad-cap">' + esc(ad.caption) + '</div>' : "") +
     '<div class="home-ad-foot">' +
       (ad.cta_url
-        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(\\'' + esc(ad.id) + '\\',\\'click\\')">' + esc(cta) + '</a>'
+        ? '<a class="cta" href="' + esc(ad.cta_url) + '" target="_blank" rel="noopener" onclick="trackAd(&quot;' + esc(ad.id) + '&quot;,&quot;click&quot;)">' + esc(cta) + '</a>'
         : '<button class="cta" type="button" onclick="trackAd(\\'' + esc(ad.id) + '\\',\\'click\\')">' + esc(cta) + '</button>') +
     '</div></article>';
 }
