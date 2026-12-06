@@ -1,0 +1,303 @@
+{
+  "redirects": [
+    {
+      "source": "/about.html",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/admin",
+      "permanent": true
+    },
+    {
+      "source": "/ads.html",
+      "destination": "/ads",
+      "permanent": true
+    },
+    {
+      "source": "/adsmanager.html",
+      "destination": "/adsmanager",
+      "permanent": true
+    },
+    {
+      "source": "/chat.html",
+      "destination": "/chat",
+      "permanent": true
+    },
+    {
+      "source": "/comment.html",
+      "destination": "/comment",
+      "permanent": true
+    },
+    {
+      "source": "/create-post.html",
+      "destination": "/create-post",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard.html",
+      "destination": "/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/events.html",
+      "destination": "/events",
+      "permanent": true
+    },
+    {
+      "source": "/group.html",
+      "destination": "/group",
+      "permanent": true
+    },
+    {
+      "source": "/groups.html",
+      "destination": "/groups",
+      "permanent": true
+    },
+    {
+      "source": "/help.html",
+      "destination": "/help",
+      "permanent": true
+    },
+    {
+      "source": "/home.html",
+      "destination": "/home",
+      "permanent": true
+    },
+    {
+      "source": "/jobs.html",
+      "destination": "/jobs",
+      "permanent": true
+    },
+    {
+      "source": "/live-control.html",
+      "destination": "/live-control",
+      "permanent": true
+    },
+    {
+      "source": "/login.html",
+      "destination": "/login",
+      "permanent": true
+    },
+    {
+      "source": "/logout.html",
+      "destination": "/logout",
+      "permanent": true
+    },
+    {
+      "source": "/marketplace.html",
+      "destination": "/marketplace",
+      "permanent": true
+    },
+    {
+      "source": "/menu.html",
+      "destination": "/menu",
+      "permanent": true
+    },
+    {
+      "source": "/modem-ai.html",
+      "destination": "/modem-ai",
+      "permanent": true
+    },
+    {
+      "source": "/notification.html",
+      "destination": "/notification",
+      "permanent": true
+    },
+    {
+      "source": "/play-games.html",
+      "destination": "/play-games",
+      "permanent": true
+    },
+    {
+      "source": "/premium.html",
+      "destination": "/premium",
+      "permanent": true
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/profile.html",
+      "destination": "/profile",
+      "permanent": true
+    },
+    {
+      "source": "/scholarship.html",
+      "destination": "/scholarship",
+      "permanent": true
+    },
+    {
+      "source": "/search.html",
+      "destination": "/search",
+      "permanent": true
+    },
+    {
+      "source": "/settings.html",
+      "destination": "/settings",
+      "permanent": true
+    },
+    {
+      "source": "/signup.html",
+      "destination": "/signup",
+      "permanent": true
+    },
+    {
+      "source": "/story.html",
+      "destination": "/story",
+      "permanent": true
+    },
+    {
+      "source": "/video.html",
+      "destination": "/video",
+      "permanent": true
+    },
+    {
+      "source": "/welcome.html",
+      "destination": "/welcome",
+      "permanent": true
+    },
+    {
+      "source": "/studentx_studyhub_reviewed.html",
+      "destination": "/studyhub",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/ads",
+      "destination": "/ads.html"
+    },
+    {
+      "source": "/adsmanager",
+      "destination": "/adsmanager.html"
+    },
+    {
+      "source": "/chat",
+      "destination": "/chat.html"
+    },
+    {
+      "source": "/comment",
+      "destination": "/comment.html"
+    },
+    {
+      "source": "/create-post",
+      "destination": "/create-post.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/dashboard.html"
+    },
+    {
+      "source": "/events",
+      "destination": "/events.html"
+    },
+    {
+      "source": "/group",
+      "destination": "/group.html"
+    },
+    {
+      "source": "/groups",
+      "destination": "/groups.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/help.html"
+    },
+    {
+      "source": "/home",
+      "destination": "/home.html"
+    },
+    {
+      "source": "/jobs",
+      "destination": "/jobs.html"
+    },
+    {
+      "source": "/live-control",
+      "destination": "/live-control.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/logout",
+      "destination": "/logout.html"
+    },
+    {
+      "source": "/marketplace",
+      "destination": "/marketplace.html"
+    },
+    {
+      "source": "/menu",
+      "destination": "/menu.html"
+    },
+    {
+      "source": "/modem-ai",
+      "destination": "/modem-ai.html"
+    },
+    {
+      "source": "/notification",
+      "destination": "/notification.html"
+    },
+    {
+      "source": "/play-games",
+      "destination": "/play-games.html"
+    },
+    {
+      "source": "/premium",
+      "destination": "/premium.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/profile.html"
+    },
+    {
+      "source": "/scholarship",
+      "destination": "/scholarship.html"
+    },
+    {
+      "source": "/search",
+      "destination": "/search.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/settings.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/signup.html"
+    },
+    {
+      "source": "/story",
+      "destination": "/story.html"
+    },
+    {
+      "source": "/video",
+      "destination": "/video.html"
+    },
+    {
+      "source": "/welcome",
+      "destination": "/welcome.html"
+    },
+    {
+      "source": "/studyhub",
+      "destination": "/studentx_studyhub_reviewed.html"
+    }
+  ]
+}
