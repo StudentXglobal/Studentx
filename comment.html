@@ -481,16 +481,29 @@ function cancelReply() {
 async function toggleCommentLike(commentId) {
     if (!currentUser) { showToast("Please login first"); return; }
     try {
-        const existing = allCommentLikes.find(like => like.comment_id === commentId && like.user_id === currentUser.id);
         const table = currentVideoId ? "video_comment_likes" : "comment_likes";
-        if (existing) {
-            const result = await supabaseClient.from(table).delete().eq("id", existing.id);
+        // Read the authoritative like row first; the local array can be stale after
+        // realtime updates or a previous request.
+        const lookup = await supabaseClient
+            .from(table)
+            .select("id, comment_id, user_id")
+            .eq("comment_id", commentId)
+            .eq("user_id", currentUser.id)
+            .maybeSingle();
+        if (lookup.error) throw lookup.error;
+
+        if (lookup.data) {
+            const result = await supabaseClient.from(table).delete().eq("id", lookup.data.id);
             if (result.error) throw result.error;
         } else {
-            const result = await supabaseClient.from(table).insert({ comment_id: commentId, user_id: currentUser.id });
+            // Ignore an already-existing pair instead of showing a duplicate-key error.
+            const result = await supabaseClient
+                .from(table)
+                .upsert(
+                    { comment_id: commentId, user_id: currentUser.id },
+                    { onConflict: "comment_id,user_id", ignoreDuplicates: true }
+                );
             if (result.error) throw result.error;
-
-
         }
         await loadComments();
     } catch (error) {
