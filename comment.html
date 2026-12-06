@@ -357,12 +357,30 @@ async function sendComment() {
         const result = await supabaseClient.from("comments").insert(commentData).select().single();
         if (result.error) throw result.error;
 
-        if (currentPost && currentPost.User_id && currentPost.User_id !== currentUser.id) {
-            let notificationType = "comment";
-            if (replyingTo) notificationType = "comment_reply";
+        const notificationRecipientId = replyingTo
+            ? replyingTo.user_id
+            : (currentPost ? currentPost.User_id : null);
+
+        if (notificationRecipientId && notificationRecipientId !== currentUser.id) {
+            const notificationType = replyingTo ? "comment_reply" : "comment";
             const actorName = currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Someone";
-            const notificationMessage = replyingTo ? actorName + " replied to your comment" : actorName + " commented on your post";
-            await supabaseClient.from("notifications").insert({ recipient_id: currentPost.User_id, actor_id: currentUser.id, type: notificationType, post_id: currentPostId, comment_id: result.data.id, message: notificationMessage, is_read: false });
+            const notificationMessage = replyingTo
+                ? actorName + " replied to your comment"
+                : actorName + " commented on your post";
+
+            const notificationResult = await supabaseClient.from("notifications").insert({
+                recipient_id: notificationRecipientId,
+                actor_id: currentUser.id,
+                type: notificationType,
+                post_id: currentPostId,
+                comment_id: result.data.id,
+                message: notificationMessage,
+                is_read: false
+            });
+
+            if (notificationResult.error) {
+                console.warn("Comment notification error:", notificationResult.error.message);
+            }
         }
 
         input.value = "";
