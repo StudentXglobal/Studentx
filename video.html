@@ -1448,6 +1448,27 @@ async function likeVideo(
                 .className =
                 "fas fa-heart";
 
+            // Notify the video owner after a successful like.
+            const likedVideo = videos.find(item => String(item.id) === String(videoId));
+            if (likedVideo && likedVideo.user_id && likedVideo.user_id !== currentUser.id) {
+                const actorName = currentUser.user_metadata?.full_name ||
+                    currentUser.email?.split("@")[0] || "Someone";
+                const notificationResult = await supabaseClient
+                    .from("notifications")
+                    .insert({
+                        recipient_id: likedVideo.user_id,
+                        actor_id: currentUser.id,
+                        type: "video_like",
+                        target: "video.html?video=" + encodeURIComponent(videoId),
+                        message: actorName + " liked your video",
+                        is_read: false
+                    });
+
+                if (notificationResult.error) {
+                    console.warn("Video like notification error:", notificationResult.error.message);
+                }
+            }
+
         }
 
 
