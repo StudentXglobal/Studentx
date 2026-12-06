@@ -93,6 +93,7 @@
             border-radius: 8px; font-size: 14px; font-weight: 500;
             transition: all 0.2s;
             position: relative;
+            cursor: pointer;
         }
         .nav-item:hover { background: rgba(255,255,255,0.03); color: var(--text-primary); }
         .nav-item.active {
@@ -144,6 +145,10 @@
             border: 2px solid var(--accent-purple);
         }
 
+        /* Content Sections */
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+
         /* Stats Cards */
         .stats-grid {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -180,12 +185,13 @@
         .card {
             background: var(--bg-card); border: 1px solid var(--border-color);
             border-radius: 14px; padding: 18px;
+            margin-bottom: 15px;
         }
         .card-header {
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
         }
         .card-header h3 { font-size: 15px; font-weight: 700; }
-        .card-header a { color: var(--accent-purple); font-size: 12px; text-decoration: none; font-weight: 600; }
+        .card-header a { color: var(--accent-purple); font-size: 12px; text-decoration: none; font-weight: 600; cursor: pointer; }
 
         /* Chart */
         .chart-container {
@@ -208,18 +214,39 @@
         /* Table */
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px 8px; text-align: left; font-size: 12px; }
+        th, td { padding: 12px 10px; text-align: left; font-size: 13px; }
         th { color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border-color); }
         td { border-bottom: 1px solid rgba(36, 42, 64, 0.5); color: #d1d5e0; }
         tr:last-child td { border-bottom: none; }
-        .user-cell { display: flex; align-items: center; gap: 8px; }
-        .user-cell img { width: 28px; height: 28px; border-radius: 50%; }
+        .user-cell { display: flex; align-items: center; gap: 10px; }
+        .user-cell img { width: 32px; height: 32px; border-radius: 50%; }
         
         .status-badge {
-            padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
+            padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
         }
         .status-active { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
-        .status-pending { background: rgba(251, 191, 36, 0.1); color: var(--accent-gold); }
+        .status-pending { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .status-banned { background: rgba(255, 92, 115, 0.1); color: var(--accent-red); }
+
+        .action-btn {
+            background: none; border: 1px solid var(--border-color); color: var(--text-muted);
+            padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; margin-right: 5px;
+        }
+        .action-btn:hover { border-color: var(--accent-purple); color: var(--accent-purple); }
+        .action-btn.danger:hover { border-color: var(--accent-red); color: var(--accent-red); }
+
+        /* Form Elements */
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 5px; }
+        .form-input {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 10px; color: #fff; font-size: 14px; outline: none;
+        }
+        .form-input:focus { border-color: var(--accent-purple); }
+        .btn-primary {
+            background: var(--accent-purple); color: #fff; border: none;
+            padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -249,16 +276,16 @@
 
         <div class="sidebar-nav">
             <div class="nav-category">Menu</div>
-            <a href="admin.html" class="nav-item active"><i class="fas fa-gauge-high"></i> Dashboard</a>
-            <a href="admin-users.html" class="nav-item"><i class="fas fa-users"></i> Users</a>
-            <a href="admin-posts.html" class="nav-item"><i class="fas fa-photo-film"></i> Posts & Videos</a>
-            <a href="admin-reports.html" class="nav-item"><i class="fas fa-flag"></i> Reports</a>
+            <a class="nav-item active" onclick="showSection('dashboard')"><i class="fas fa-gauge-high"></i> Dashboard</a>
+            <a class="nav-item" onclick="showSection('users')"><i class="fas fa-users"></i> Users</a>
+            <a class="nav-item" onclick="showSection('posts')"><i class="fas fa-photo-film"></i> Posts & Videos</a>
+            <a class="nav-item" onclick="showSection('reports')"><i class="fas fa-flag"></i> Reports</a>
             
             <div class="nav-category">Management</div>
-            <a href="admin-ads.html" class="nav-item"><i class="fas fa-bullhorn"></i> Ads Manager</a>
-            <a href="admin-revenue.html" class="nav-item"><i class="fas fa-chart-line"></i> Revenue</a>
-            <a href="admin-scholarships.html" class="nav-item"><i class="fas fa-award"></i> Scholarships</a>
-            <a href="admin-settings.html" class="nav-item"><i class="fas fa-gear"></i> Settings</a>
+            <a class="nav-item" onclick="showSection('ads')"><i class="fas fa-bullhorn"></i> Ads Manager</a>
+            <a class="nav-item" onclick="showSection('revenue')"><i class="fas fa-chart-line"></i> Revenue</a>
+            <a class="nav-item" onclick="showSection('scholarships')"><i class="fas fa-award"></i> Scholarships</a>
+            <a class="nav-item" onclick="showSection('settings')"><i class="fas fa-gear"></i> Settings</a>
         </div>
 
         <div class="sidebar-footer">
@@ -271,8 +298,8 @@
         
         <div class="top-bar">
             <div>
-                <h1>Welcome back, Yusuf</h1>
-                <p>Here's what's happening with StudentX today.</p>
+                <h1 id="pageTitle">Welcome back, Yusuf</h1>
+                <p id="pageSubtitle">Here's what's happening with StudentX today.</p>
             </div>
             <div class="admin-actions">
                 <div class="search-box">
@@ -283,113 +310,210 @@
             </div>
         </div>
 
-        <!-- STATS -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-info">
-                    <p>Total Users</p>
-                    <h3>12,450</h3>
-                    <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 12% increase</span>
+        <!-- DASHBOARD SECTION -->
+        <div class="content-section active" id="dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <p>Total Users</p>
+                        <h3>12,450</h3>
+                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 12% increase</span>
+                    </div>
+                    <div class="stat-icon bg-purple"><i class="fas fa-users"></i></div>
                 </div>
-                <div class="stat-icon bg-purple"><i class="fas fa-users"></i></div>
-            </div>
-            
-            <div class="stat-card">
-                <div class="stat-info">
-                    <p>Active Live Streams</p>
-                    <h3>340</h3>
-                    <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 5% increase</span>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <p>Active Live Streams</p>
+                        <h3>340</h3>
+                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 5% increase</span>
+                    </div>
+                    <div class="stat-icon bg-gold"><i class="fas fa-tower-broadcast"></i></div>
                 </div>
-                <div class="stat-icon bg-gold"><i class="fas fa-tower-broadcast"></i></div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <p>Pending Reports</p>
+                        <h3>24</h3>
+                        <span class="stat-trend trend-down"><i class="fas fa-arrow-down"></i> 3 resolved</span>
+                    </div>
+                    <div class="stat-icon bg-red"><i class="fas fa-flag"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <p>Monthly Revenue</p>
+                        <h3>$4,580</h3>
+                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 8% increase</span>
+                    </div>
+                    <div class="stat-icon bg-green"><i class="fas fa-dollar-sign"></i></div>
+                </div>
             </div>
 
-            <div class="stat-card">
-                <div class="stat-info">
-                    <p>Pending Reports</p>
-                    <h3>24</h3>
-                    <span class="stat-trend trend-down"><i class="fas fa-arrow-down"></i> 3 resolved</span>
+            <div class="content-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>User Growth Analytics</h3>
+                        <a>View Report</a>
+                    </div>
+                    <div class="chart-container">
+                        <div class="bar-group"><div class="bar" data-val="400" style="height: 40%;"></div><span class="bar-label">Jun</span></div>
+                        <div class="bar-group"><div class="bar" data-val="550" style="height: 55%;"></div><span class="bar-label">Jul</span></div>
+                        <div class="bar-group"><div class="bar" data-val="500" style="height: 50%;"></div><span class="bar-label">Aug</span></div>
+                        <div class="bar-group"><div class="bar" data-val="700" style="height: 70%;"></div><span class="bar-label">Sep</span></div>
+                        <div class="bar-group"><div class="bar" data-val="850" style="height: 85%;"></div><span class="bar-label">Oct</span></div>
+                        <div class="bar-group"><div class="bar" data-val="950" style="height: 95%;"></div><span class="bar-label">Nov</span></div>
+                    </div>
                 </div>
-                <div class="stat-icon bg-red"><i class="fas fa-flag"></i></div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-info">
-                    <p>Monthly Revenue</p>
-                    <h3>$4,580</h3>
-                    <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> 8% increase</span>
+                <div class="card">
+                    <div class="card-header"><h3>New Signups</h3><a onclick="showSection('users')">View All</a></div>
+                    <div class="table-wrap">
+                        <table>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop" alt=""><span>Fatima Muhammad</span></div></td><td><span class="status-badge status-active">Active</span></td></tr>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop" alt=""><span>David Okafor</span></div></td><td><span class="status-badge status-active">Active</span></td></tr>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop" alt=""><span>Aisha Bello</span></div></td><td><span class="status-badge status-pending">Pending</span></td></tr>
+                        </table>
+                    </div>
                 </div>
-                <div class="stat-icon bg-green"><i class="fas fa-dollar-sign"></i></div>
             </div>
         </div>
 
-        <!-- CONTENT GRID -->
-        <div class="content-grid">
-            <!-- Chart Card -->
+        <!-- USERS SECTION -->
+        <div class="content-section" id="users">
             <div class="card">
-                <div class="card-header">
-                    <h3>User Growth Analytics</h3>
-                    <a href="#">View Report</a>
-                </div>
-                <div class="chart-container">
-                    <div class="bar-group"><div class="bar" data-val="400" style="height: 40%;"></div><span class="bar-label">Jun</span></div>
-                    <div class="bar-group"><div class="bar" data-val="550" style="height: 55%;"></div><span class="bar-label">Jul</span></div>
-                    <div class="bar-group"><div class="bar" data-val="500" style="height: 50%;"></div><span class="bar-label">Aug</span></div>
-                    <div class="bar-group"><div class="bar" data-val="700" style="height: 70%;"></div><span class="bar-label">Sep</span></div>
-                    <div class="bar-group"><div class="bar" data-val="850" style="height: 85%;"></div><span class="bar-label">Oct</span></div>
-                    <div class="bar-group"><div class="bar" data-val="950" style="height: 95%;"></div><span class="bar-label">Nov</span></div>
-                </div>
-            </div>
-
-            <!-- Recent Users Table -->
-            <div class="card">
-                <div class="card-header">
-                    <h3>New Signups</h3>
-                    <a href="admin-users.html">View All</a>
-                </div>
+                <div class="card-header"><h3>Manage Users</h3><a>Export CSV</a></div>
                 <div class="table-wrap">
                     <table>
-                        <tr>
-                            <td>
-                                <div class="user-cell">
-                                    <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop" alt="">
-                                    <span>Fatima Muhammad</span>
-                                </div>
-                            </td>
-                            <td><span class="status-badge status-active">Active</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="user-cell">
-                                    <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop" alt="">
-                                    <span>David Okafor</span>
-                                </div>
-                            </td>
-                            <td><span class="status-badge status-active">Active</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="user-cell">
-                                    <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop" alt="">
-                                    <span>Aisha Bello</span>
-                                </div>
-                            </td>
-                            <td><span class="status-badge status-pending">Pending</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="user-cell">
-                                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=50&h=50&fit=crop" alt="">
-                                    <span>Halima Yusuf</span>
-                                </div>
-                            </td>
-                            <td><span class="status-badge status-active">Active</span></td>
-                        </tr>
+                        <thead>
+                            <tr><th>User</th><th>Email</th><th>Plan</th><th>Status</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop" alt=""><span>Fatima Muhammad</span></div></td><td>fatima@fud.edu.ng</td><td>Premium</td><td><span class="status-badge status-active">Active</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop" alt=""><span>David Okafor</span></div></td><td>david@fud.edu.ng</td><td>Free</td><td><span class="status-badge status-active">Active</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
+                            <tr><td><div class="user-cell"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop" alt=""><span>Aisha Bello</span></div></td><td>aisha@fud.edu.ng</td><td>Plus</td><td><span class="status-badge status-banned">Banned</span></td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-ban"></i></button></td></tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
         </div>
 
+        <!-- POSTS SECTION -->
+        <div class="content-section" id="posts">
+            <div class="card">
+                <div class="card-header"><h3>Recent Posts & Videos</h3><a>Filter</a></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Content</th><th>Author</th><th>Likes</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>Data Structures PDF Notes</td><td>Fatima M.</td><td>45</td><td><button class="action-btn"><i class="fas fa-eye"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
+                            <tr><td>Live: Physics Q&A</td><td>David O.</td><td>120</td><td><button class="action-btn"><i class="fas fa-eye"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- REPORTS SECTION -->
+        <div class="content-section" id="reports">
+            <div class="card">
+                <div class="card-header"><h3>Reported Content</h3></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Reported By</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>Aisha B.</td><td>Spam Content</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Resolve</button><button class="action-btn danger"><i class="fas fa-times"></i></button></td></tr>
+                            <tr><td>Yusuf G.</td><td>Harassment</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Resolve</button><button class="action-btn danger"><i class="fas fa-times"></i></button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADS SECTION -->
+        <div class="content-section" id="ads">
+            <div class="card">
+                <div class="card-header"><h3>Ads Approval</h3></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Advertiser</th><th>Budget</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>FUD Bookstore</td><td>$500</td><td><span class="status-badge status-pending">Pending</span></td><td><button class="action-btn"><i class="fas fa-check"></i> Approve</button></td></tr>
+                            <tr><td>TechHub NG</td><td>$1200</td><td><span class="status-badge status-active">Running</span></td><td><button class="action-btn danger"><i class="fas fa-pause"></i> Pause</button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- REVENUE SECTION -->
+        <div class="content-section" id="revenue">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-info"><p>Total Revenue</p><h3>$45,800</h3></div><div class="stat-icon bg-green"><i class="fas fa-dollar-sign"></i></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Ads Revenue</p><h3>$12,400</h3></div><div class="stat-icon bg-gold"><i class="fas fa-bullhorn"></i></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Premium Subs</p><h3>$33,400</h3></div><div class="stat-icon bg-purple"><i class="fas fa-crown"></i></div></div>
+            </div>
+        </div>
+
+        <!-- SCHOLARSHIPS SECTION -->
+        <div class="content-section" id="scholarships">
+            <div class="card">
+                <div class="card-header"><h3>Posted Scholarships</h3><a>Add New</a></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Title</th><th>Provider</th><th>Deadline</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            <tr><td>MTN Foundation</td><td>MTN</td><td>Nov 30</td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
+                            <tr><td>Chevening UK</td><td>UK Gov</td><td>Nov 5</td><td><button class="action-btn"><i class="fas fa-edit"></i></button><button class="action-btn danger"><i class="fas fa-trash"></i></button></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS SECTION -->
+        <div class="content-section" id="settings">
+            <div class="card" style="max-width: 600px;">
+                <div class="card-header"><h3>Admin Settings</h3></div>
+                <div class="form-group">
+                    <label class="form-label">Admin Name</label>
+                    <input type="text" class="form-input" value="Yusuf Alhaji Garba">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-input" value="admin@studentx.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <input type="password" class="form-input" placeholder="Leave blank to keep current">
+                </div>
+                <button class="btn-primary">Save Changes</button>
+            </div>
+        </div>
+
     </div>
 
+    <script>
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update active nav item
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`.nav-item[onclick="showSection('${sectionId}')"]`).classList.add('active');
+
+            // Update page title based on section
+            const titles = {
+                dashboard: { title: 'Welcome back, Yusuf', sub: "Here's what's happening with StudentX today." },
+                users: { title: 'Manage Users', sub: 'View, edit, and moderate user accounts.' },
+                posts: { title: 'Posts & Videos', sub: 'Review and manage all platform content.' },
+                reports: { title: 'Reports', sub: 'Handle user reports and violations.' },
+                ads: { title: 'Ads Manager', sub: 'Approve and manage platform advertisements.' },
+                revenue: { title: 'Revenue', sub: 'Track platform earnings and subscriptions.' },
+                scholarships: { title: 'Scholarships', sub: 'Manage posted scholarship opportunities.' },
+                settings: { title: 'Settings', sub: 'Configure your admin account preferences.' }
+            };
+            document.getElementById('pageTitle').innerText = titles[sectionId].title;
+            document.getElementById('pageSubtitle').innerText = titles[sectionId].sub;
+        }
+    </script>
 </body>
 </html>
