@@ -14,17 +14,17 @@
 
     <style>
         :root {
-            --bg-main: #070914;
-            --bg-card: #111628;
-            --bg-sidebar: #0b0f1e;
-            --bg-input: #151a2b;
-            --accent-purple: #7357ff;
+            --bg-main: #121212;
+            --bg-card: #1e1e1e;
+            --bg-sidebar: #0f0f0f;
+            --bg-input: #2c2c2c;
+            --accent-primary: #dc2743;
             --accent-gold: #fbbf24;
-            --accent-red: #ff5c73;
+            --accent-red: #EF4444;
             --accent-green: #22c55e;
             --text-primary: #ffffff;
-            --text-muted: #858ba1;
-            --border-color: #202438;
+            --text-muted: #888888;
+            --border-color: #2c2c2c;
         }
 
         * {
@@ -63,7 +63,7 @@
         }
         .logo-icon {
             width: 36px; height: 36px;
-            background: var(--accent-purple);
+            background: var(--accent-primary);
             border-radius: 8px;
             display: flex; align-items: center; justify-content: center;
             color: #fff; font-size: 18px;
@@ -92,14 +92,14 @@
             position: relative;
             cursor: pointer;
         }
-        .nav-item:hover { background: var(--bg-input); color: var(--text-primary); }
+        .nav-item:hover { background: var(--bg-card); color: var(--text-primary); }
         .nav-item.active {
-            background: rgba(115, 87, 255, 0.1);
-            color: var(--accent-purple);
+            background: rgba(220, 39, 67, 0.1);
+            color: var(--accent-primary);
         }
         .nav-item.active::before {
             content: ''; position: absolute; left: 0; top: 10px; bottom: 10px;
-            width: 3px; background: var(--accent-purple); border-radius: 0 2px 2px 0;
+            width: 3px; background: var(--accent-primary); border-radius: 0 2px 2px 0;
         }
         .nav-item i { width: 20px; text-align: center; font-size: 16px; }
 
@@ -135,10 +135,6 @@
         }
         .search-box i { color: var(--text-muted); }
         .search-box input { background: none; border: none; color: #fff; outline: none; width: 180px; font-size: 13px; }
-        .admin-avatar {
-            width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
-            border: 2px solid var(--accent-purple);
-        }
 
         /* Content Sections */
         .content-section { display: none; }
@@ -162,9 +158,9 @@
             width: 45px; height: 45px; border-radius: 12px;
             display: flex; align-items: center; justify-content: center; font-size: 18px;
         }
-        .bg-purple { background: rgba(115, 87, 255, 0.1); color: var(--accent-purple); }
+        .bg-primary { background: rgba(220, 39, 67, 0.1); color: var(--accent-primary); }
         .bg-gold { background: rgba(251, 191, 36, 0.1); color: var(--accent-gold); }
-        .bg-red { background: rgba(255, 92, 115, 0.1); color: var(--accent-red); }
+        .bg-red { background: rgba(239, 68, 68, 0.1); color: var(--accent-red); }
         .bg-green { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
 
         /* Content Grid */
@@ -181,7 +177,7 @@
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;
         }
         .card-header h3 { font-size: 15px; font-weight: 700; }
-        .card-header a { color: var(--accent-purple); font-size: 12px; text-decoration: none; font-weight: 600; cursor: pointer; }
+        .card-header a { color: var(--accent-primary); font-size: 12px; text-decoration: none; font-weight: 600; cursor: pointer; }
 
         /* Table */
         .table-wrap { overflow-x: auto; }
@@ -266,7 +262,7 @@
                         <p>Total Users</p>
                         <h3 id="statUsers">0</h3>
                     </div>
-                    <div class="stat-icon bg-purple"><i class="fas fa-users"></i></div>
+                    <div class="stat-icon bg-primary"><i class="fas fa-users"></i></div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-info">
@@ -372,7 +368,7 @@
                 let recentHtml = '';
                 if (recentUsers && recentUsers.length > 0) {
                     recentUsers.forEach(u => {
-                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/151a2b/ffffff?text=S';
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/2c2c2c/ffffff?text=S';
                         const name = u.full_name || 'User';
                         const uname = u.username ? '@' + u.username : '';
                         recentHtml += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${name}</span></div></td><td>${uname}</td><td><span class="status-badge status-active">Active</span></td></tr>`;
@@ -391,7 +387,7 @@
                 let allUsersHtml = '';
                 if (allUsers && allUsers.length > 0) {
                     allUsers.forEach(u => {
-                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/151a2b/ffffff?text=S';
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/32/2c2c2c/ffffff?text=S';
                         const name = u.full_name || 'User';
                         const uname = u.username ? '@' + u.username : '';
                         const plan = u.premium_plan ? u.premium_plan : 'Free';
