@@ -891,8 +891,8 @@ function notificationType(type){
 
   if(type === "like" || type === "video_like"){ return "likes"; }
   if(type === "story_like"){ return "likes"; }
-  if(type === "comment"){ return "comments"; }
-  if(type === "comment_reply"){ return "comments"; }
+  if(type === "comment" || type === "video_comment"){ return "comments"; }
+  if(type === "comment_reply" || type === "video_comment_reply"){ return "comments"; }
   if(type === "follow"){ return "follows"; }
   if(type === "unfollow"){ return "follows"; }
   if(type === "system"){ return "system"; }
@@ -913,8 +913,8 @@ function getNotificationIcon(type){
   if(type === "follow"){ return { icon:"fa-user-plus", color:"#3b82f6" }; }
   if(type === "like" || type === "video_like"){ return { icon:"fa-heart", color:"#ef4444" }; }
   if(type === "story_like"){ return { icon:"fa-heart", color:"#ec4899" }; }
-  if(type === "comment"){ return { icon:"fa-comment", color:"#10b981" }; }
-  if(type === "comment_reply"){ return { icon:"fa-reply", color:"#10b981" }; }
+  if(type === "comment" || type === "video_comment"){ return { icon:"fa-comment", color:"#10b981" }; }
+  if(type === "comment_reply" || type === "video_comment_reply"){ return { icon:"fa-reply", color:"#10b981" }; }
   if(type === "repost"){ return { icon:"fa-retweet", color:"#8b5cf6" }; }
   if(type === "post"){ return { icon:"fa-file-circle-plus", color:"#8b5cf6" }; }
   if(type === "unfollow"){ return { icon:"fa-user-minus", color:"#f59e0b" }; }
@@ -948,8 +948,8 @@ function getNotificationMessage(n){
   if(n.type === "follow"){ return "followed you."; }
   if(n.type === "like"){ return "liked your post."; }
   if(n.type === "story_like"){ return "liked your story."; }
-  if(n.type === "comment"){ return "commented on your post."; }
-  if(n.type === "comment_reply"){ return "replied to your comment."; }
+  if(n.type === "comment" || n.type === "video_comment"){ return "commented on your post."; }
+  if(n.type === "comment_reply" || n.type === "video_comment_reply"){ return "replied to your comment."; }
   if(n.type === "repost"){ return "reposted your post."; }
   if(n.type === "unfollow"){ return "unfollowed you."; }
   if(n.type === "post"){ return "created a new post."; }
