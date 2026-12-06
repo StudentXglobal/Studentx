@@ -684,7 +684,25 @@ async function toggleLike(id){
   if (r.error) { console.error(r.error); toast("Could not update like"); return; }
 
   if (was) { likedSet.delete(id); likeCounts[id] = Math.max(0, (likeCounts[id] || 1) - 1); }
-  else { likedSet.add(id); likeCounts[id] = (likeCounts[id] || 0) + 1; }
+  else {
+    likedSet.add(id);
+    likeCounts[id] = (likeCounts[id] || 0) + 1;
+
+    // Notify the owner of the post after a successful Like.
+    var likedPost = postsById[String(id)];
+    if (likedPost && likedPost.User_id && likedPost.User_id !== me.id) {
+      var actorName = (profile && (profile.full_name || profile.username)) || "A student";
+      var notifyResult = await supabaseClient.from("notifications").insert({
+        recipient_id: likedPost.User_id,
+        actor_id: me.id,
+        type: "like",
+        post_id: id,
+        message: actorName + " liked your post",
+        is_read: false
+      });
+      if (notifyResult.error) console.warn("Like notification error:", notifyResult.error.message);
+    }
+  }
 
   if (btn) {
     var on = likedSet.has(id);
