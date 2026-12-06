@@ -889,7 +889,7 @@ function timeAgo(date){
 
 function notificationType(type){
 
-  if(type === "like" || type === "video_like"){ return "likes"; }
+  if(type === "like" || type === "video_like" || type === "video_comment_like"){ return "likes"; }
   if(type === "story_like"){ return "likes"; }
   if(type === "comment" || type === "video_comment"){ return "comments"; }
   if(type === "comment_reply" || type === "video_comment_reply"){ return "comments"; }
@@ -911,7 +911,7 @@ function notificationType(type){
 function getNotificationIcon(type){
 
   if(type === "follow"){ return { icon:"fa-user-plus", color:"#3b82f6" }; }
-  if(type === "like" || type === "video_like"){ return { icon:"fa-heart", color:"#ef4444" }; }
+  if(type === "like" || type === "video_like" || type === "video_comment_like"){ return { icon:"fa-heart", color:"#ef4444" }; }
   if(type === "story_like"){ return { icon:"fa-heart", color:"#ec4899" }; }
   if(type === "comment" || type === "video_comment"){ return { icon:"fa-comment", color:"#10b981" }; }
   if(type === "comment_reply" || type === "video_comment_reply"){ return { icon:"fa-reply", color:"#10b981" }; }
@@ -947,6 +947,7 @@ function getNotificationMessage(n){
 
   if(n.type === "follow"){ return "followed you."; }
   if(n.type === "like"){ return "liked your post."; }
+  if(n.type === "video_comment_like"){ return "liked your comment on a video."; }
   if(n.type === "story_like"){ return "liked your story."; }
   if(n.type === "comment" || n.type === "video_comment"){ return "commented on your post."; }
   if(n.type === "comment_reply" || n.type === "video_comment_reply"){ return "replied to your comment."; }
@@ -1399,7 +1400,7 @@ async function openNotification(id){
     return;
   }
 
-  if((n.type === "video_like" || n.type === "video_comment" || n.type === "video_comment_reply") && n.target){
+  if((n.type === "video_like" || n.type === "video_comment" || n.type === "video_comment_reply" || n.type === "video_comment_like") && n.target){
     window.location.href = n.target;
     return;
   }
@@ -1535,6 +1536,7 @@ async function loadNotifications(){
       post_id,
       story_id,
       comment_id,
+      target,
       title,
       message,
       is_read,
