@@ -490,26 +490,7 @@ async function toggleCommentLike(commentId) {
             const result = await supabaseClient.from(table).insert({ comment_id: commentId, user_id: currentUser.id });
             if (result.error) throw result.error;
 
-            // Video comment likes notify the comment owner (never notify yourself).
-            if (currentVideoId) {
-                const likedComment = allComments.find(comment => String(comment.id) === String(commentId));
-                const recipientId = likedComment ? likedComment.user_id : null;
-                if (recipientId && String(recipientId) !== String(currentUser.id)) {
-                    const actorName = currentUser.user_metadata?.full_name || currentUser.email?.split("@")[0] || "Someone";
-                    const notificationResult = await supabaseClient.from("notifications").insert({
-                        recipient_id: recipientId,
-                        actor_id: currentUser.id,
-                        type: "video_comment_like",
-                        comment_id: commentId,
-                        message: actorName + " liked your comment on a video",
-                        target: "video.html?video=" + encodeURIComponent(currentVideoId),
-                        is_read: false
-                    });
-                    if (notificationResult.error) {
-                        console.warn("Video comment like notification error:", notificationResult.error.message);
-                    }
-                }
-            }
+
         }
         await loadComments();
     } catch (error) {
