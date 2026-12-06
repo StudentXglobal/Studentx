@@ -69,6 +69,11 @@ a{color:inherit;text-decoration:none}
 
 /* POSTS */
 .post{background:var(--card);border:1px solid var(--border);border-radius:16px;margin:0 14px 12px;overflow:hidden}
+.p-group-hdr{display:flex;align-items:center;gap:9px;padding:12px 14px 0}
+.p-group-icon{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--card-2);color:var(--accent);font-size:15px}
+.p-group-info{min-width:0;flex:1}
+.p-group-name{font-size:13px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-group-label{font-size:10px;color:var(--muted);margin-top:2px}
 .p-hdr{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .p-av{width:40px;height:40px;border-radius:50%;object-fit:cover;cursor:pointer;flex-shrink:0;background:var(--card-2)}
 .p-info{flex:1;min-width:0}
@@ -590,16 +595,26 @@ function renderPost(p){
   var body = text ? '<div class="p-body' + (long ? " clamp" : "") + '" id="body-' + esc(id) + '">' + esc(text) + '</div>' +
     (long ? '<span class="see-more" onclick="expandPost(\'' + esc(id) + '\',this)">See more</span>' : "") : "";
 
-  var groupLabel = p.group ? ' · in <a href="group.html?id=' + encodeURIComponent(p.group_id) + '">' + esc(p.group.name) + '</a>' : "";
+  var groupHeader = p.group
+    ? '<div class="p-group-hdr">' +
+        '<a class="p-group-icon" href="group.html?id=' + encodeURIComponent(p.group_id) + '" aria-label="Open group"><i class="fas fa-users"></i></a>' +
+        '<div class="p-group-info">' +
+          '<div class="p-group-name"><a href="group.html?id=' + encodeURIComponent(p.group_id) + '">' + esc(p.group.name || "StudentX Group") + '</a></div>' +
+          '<div class="p-group-label">Group post</div>' +
+        '</div>' +
+        '<div class="p-more" onclick="openMenu(\'' + esc(id) + '\')"><i class="fas fa-ellipsis-h"></i></div>' +
+      '</div>'
+    : "";
 
   return '<article class="post" id="post-' + esc(id) + '">' +
+    groupHeader +
     '<div class="p-hdr">' +
       '<img class="p-av" src="' + esc(u.avatar_url || DEFAULT_AVATAR) + '" alt="" onclick="openUserProfile(\'' + esc(p.User_id) + '\')" onerror="this.src=DEFAULT_AVATAR">' +
       '<div class="p-info">' +
         '<div class="p-nm" onclick="openUserProfile(\'' + esc(p.User_id) + '\')">' + nameHTML(u) + '</div>' +
-        '<div class="p-meta">' + (u.username ? "@" + esc(u.username) + " · " : "") + timeAgo(p.Create_at) + groupLabel + '</div>' +
+        '<div class="p-meta">' + (u.username ? "@" + esc(u.username) + " · " : "") + timeAgo(p.Create_at) + '</div>' +
       '</div>' +
-      '<div class="p-more" onclick="openMenu(\'' + esc(id) + '\')"><i class="fas fa-ellipsis-h"></i></div>' +
+      (p.group ? '' : '<div class="p-more" onclick="openMenu(\'' + esc(id) + '\')"><i class="fas fa-ellipsis-h"></i></div>') +
     '</div>' +
     body +
     (img ? '<img class="p-media" src="' + esc(img) + '" alt="Post image" loading="lazy" onerror="this.style.display=\'none\'">' : "") +
