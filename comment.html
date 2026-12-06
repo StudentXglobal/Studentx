@@ -361,6 +361,10 @@ async function sendComment() {
     const text = input.value.trim();
     if (!text && !selectedImageFile && !recordedAudioBlob) { showToast("Write a comment or attach media"); return; }
     const sendBtn = document.querySelector(".send-btn");
+    if (currentVideoId && (selectedImageFile || recordedAudioBlob)) {
+        showToast("Video comments currently support text only.");
+        return;
+    }
 
     try {
         sendBtn.disabled = true;
@@ -392,9 +396,6 @@ async function sendComment() {
             mediaType = "voice";
         }
 
-        if (currentVideoId && (selectedImageFile || recordedAudioBlob)) {
-            throw new Error("Video comments currently support text only.");
-        }
         const commentData = currentVideoId
             ? { video_id: currentVideoId, user_id: currentUser.id, parent_id: replyingTo ? replyingTo.id : null, content: text }
             : { post_id: currentPostId, user_id: currentUser.id, parent_id: replyingTo ? replyingTo.id : null, content: text || null, media_url: mediaUrl, media_type: mediaType };
