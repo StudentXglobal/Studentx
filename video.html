@@ -622,7 +622,7 @@ async function openVideoCamera(){
   if(!navigator.mediaDevices?.getUserMedia) throw new Error("Camera is not supported here. Please open StudentX using HTTPS.");
   sxCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:sxCameraFacing},width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true}});
   const v=document.getElementById("sxCameraPreview"); v.srcObject=sxCameraStream;
-  await v.play(); sxRenderCameraFrame(); loadStudentXFaceAI();
+  await v.play(); sxRenderCameraFrame();
  }catch(e){console.error("StudentX camera:",e); alert(e.message||"Please allow camera and microphone access."); closeVideoCamera();}
 }
 async function switchVideoCamera(){
