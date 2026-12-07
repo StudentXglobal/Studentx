@@ -512,7 +512,14 @@ const sxFilterCatalog = [
    const family=["Portrait","Vintage","Cinema","Color","Mono","Trending"][i%6];
    const css=i%6===4?"grayscale(1) contrast("+contrast/100+")":"hue-rotate("+hue+"deg) saturate("+sat/100+") brightness("+bright/100+") contrast("+contrast/100+")";
    return {id:"sx-look-"+(i+1),name:["Aura","Glow","Muse","Film","Pop","Soft"][i%6]+" "+String(i+1).padStart(2,"0"),category:family,css,swatch:"linear-gradient("+((i*29)%360)+"deg,hsl("+hue+" 75% 62%),hsl("+((hue+75)%360)+" 55% 25%))"};
- })
+ }),
+ ...[
+  ["ai-heart-glasses","Heart Glasses","💜","heart-glasses"],
+  ["ai-cat-ears","Cat Ears","🐱","cat-ears"],
+  ["ai-crown","Royal Crown","👑","crown"],
+  ["ai-freckles","Freckles","✦","freckles"],
+  ["ai-rainbow","Rainbow Glow","🌈","rainbow"]
+ ].map(([id,name,glyph,aiLens])=>({id,name,category:"AI",css:"none",aiLens,swatch:"radial-gradient(circle at 35% 30%,#ffd5ed,#7047ed 55%,#19172b)"}))
 ];
 let sxLensCategory="All", sxLensQuery="", sxSavedLenses=new Set();
 let sxFaceLandmarker=null, sxFaceModelLoading=false, sxLastFaceScan=0, sxFaceResults=null;
@@ -521,7 +528,7 @@ function renderStudentXFilters(){
  const strip=document.getElementById("sxFilterStrip"); if(!strip)return;
  const list=sxFilterCatalog.filter(f=>(sxLensCategory==="All"||f.category===sxLensCategory||sxLensCategory==="Saved"&&sxSavedLenses.has(f.id))&&(!sxLensQuery||f.name.toLowerCase().includes(sxLensQuery)||f.category.toLowerCase().includes(sxLensQuery)));
  strip.innerHTML=list.map(f=>'<button type="button" class="'+(sxCurrentFilter===f.id?"active":"")+'" onclick="setVideoFilter(\''+f.id+'\',this)"><i class="sx-filter-thumb" style="background:'+f.swatch+'"></i><span>'+f.name+'</span><span class="sx-save-lens" onclick="event.stopPropagation();toggleSavedLens(\''+f.id+'\',this)">'+(sxSavedLenses.has(f.id)?"★":"☆")+'</span></button>').join("")||'<small style="color:#aaa;padding:15px">No filters found.</small>';
- document.getElementById("sxFilterCount").textContent=sxFilterCatalog.length+" looks";
+ document.getElementById("sxFilterCount").textContent=sxFilterCatalog.length+" lenses";
 }
 function selectStudentXCategory(category,button){
  sxLensCategory=category;
@@ -541,12 +548,9 @@ function setBeauty(type,value){
 function setVideoFilter(id,button){
  const filter=sxFilterCatalog.find(f=>f.id===id);if(!filter)return;
  sxCurrentFilter=id;
+ sxCurrentAILens=filter.aiLens||"none";
+ if(filter.aiLens)loadStudentXFaceAI();
  if(button)document.querySelectorAll("#sxFilterStrip button").forEach(b=>b.classList.toggle("active",b===button));
-}
-function setStudentXAILens(name,button){
- sxCurrentAILens=name;
- document.querySelectorAll(".sx-ai-lenses button").forEach(b=>b.classList.toggle("active",b===button));
- if(name!=="none")loadStudentXFaceAI();
 }
 async function loadStudentXFaceAI(){
  if(sxFaceLandmarker||sxFaceModelLoading)return;
@@ -556,8 +560,10 @@ async function loadStudentXFaceAI(){
   status.textContent="Loading on-device face tracking…";
   const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
   const files=await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-  sxFaceLandmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1});
-  status.textContent="On-device AI ready · face data stays on this device";
+  const modelOptions={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"},runningMode:"VIDEO",numFaces:1};
+  try{sxFaceLandmarker=await vision.FaceLandmarker.createFromOptions(files,{...modelOptions,baseOptions:{...modelOptions.baseOptions,delegate:"GPU"}});}
+  catch(gpuError){sxFaceLandmarker=await vision.FaceLandmarker.createFromOptions(files,modelOptions);}
+  status.textContent="On-device face tracking ready · processing stays on this device";
  }catch(err){
   console.warn("StudentX on-device AI unavailable:",err);
   status.textContent="AI lenses need a compatible browser/device. Color filters remain available.";
@@ -568,17 +574,6 @@ async function loadStudentXFaceAI(){
  document.querySelectorAll(".sx-tool-panel").forEach(p=>p.classList.remove("active"));
  const panel=document.getElementById("sxPanel"+name.charAt(0).toUpperCase()+name.slice(1));
  if(panel)panel.classList.add("active");
-}
-function setFilterStrength(value){sxFilterStrength=Number(value);document.getElementById("sxStrengthValue").textContent=value+"%";}
-function setBeauty(type,value){
- if(type==="smooth"){sxSmooth=Number(value);document.getElementById("sxSmoothValue").textContent=value+"%";}
- if(type==="bright"){sxBright=Number(value);document.getElementById("sxBrightValue").textContent=value+"%";}
-}
-function setCameraEffect(name,button){sxCurrentEffect=name;}
-function setVideoFilter(id,button){
- const filter=sxFilterCatalog.find(f=>f.id===id);if(!filter)return;
- sxCurrentFilter=id;
- document.querySelectorAll("#sxFilterStrip button").forEach(b=>b.classList.toggle("active",b===button));
 }
 function sxRenderCameraFrame(){
  const video=document.getElementById("sxCameraPreview"), canvas=document.getElementById("sxCameraCanvas");
@@ -2551,15 +2546,7 @@ document
         <input type="range" min="0" max="100" value="10" oninput="setBeauty('bright',this.value)">
       </div>
       <p class="sx-ai-status" id="sxAIStatus">AI lenses load on this device when camera opens.</p>
-          <div class="sx-ai-lenses">
-        <button type="button" onclick="setStudentXAILens('none',this)" class="active">AI Off</button>
-        <button type="button" onclick="setStudentXAILens('heart-glasses',this)">Heart Glasses</button>
-        <button type="button" onclick="setStudentXAILens('cat-ears',this)">Cat Ears</button>
-        <button type="button" onclick="setStudentXAILens('crown',this)">Crown</button>
-        <button type="button" onclick="setStudentXAILens('freckles',this)">Freckles</button>
-        <button type="button" onclick="setStudentXAILens('rainbow',this)">Rainbow</button>
-      </div>
-    </div>
+        </div>
     <div class="sx-camera-actions">
       <button type="button" id="sxRecordBtn" onclick="startVideoRecording()">● Record</button>
       <button type="button" id="sxStopBtn" onclick="stopVideoRecording()" disabled>■ Stop</button>
@@ -2593,9 +2580,6 @@ document
 .sx-lens-tools label{font-size:11px;color:#bbb}.sx-lens-tools b{color:#fff;margin-left:5px}
 .sx-lens-tools input{grid-column:1/-1;width:100%;accent-color:#8c62ff}
 .sx-ai-status{font-size:10px;color:#9e9eae;margin:8px 0 0}
-.sx-ai-lenses{display:flex;gap:7px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
-.sx-ai-lenses button{flex:0 0 auto;border:1px solid #383847;border-radius:16px;background:#1b1b27;color:#ddd;padding:7px 10px;font-size:10px}
-.sx-ai-lenses button.active{background:#7047ed;color:#fff;border-color:#9678ff}
 .sx-camera-actions{margin-top:10px}
 .sx-camera-hint{margin-top:8px}
 .sx-camera-actions{display:flex;gap:12px;justify-content:center}
