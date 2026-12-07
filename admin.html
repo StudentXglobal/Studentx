@@ -5,10 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - StudentX</title>
     
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <!-- Google Fonts (Inter) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
@@ -19,238 +16,102 @@
             --bg-sidebar: #0a0a0a;
             --bg-input: #2c2c2c;
             --accent-primary: #dc2743;
-            --accent-gold: #fbbf24;
-            --accent-red: #EF4444;
+            --accent-blue: #3b82f6;
             --accent-green: #22c55e;
+            --accent-yellow: #fbbf24;
+            --accent-red: #ef4444;
             --text-primary: #ffffff;
             --text-muted: #888888;
             --border-color: #2c2c2c;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background: var(--bg-main);
-            color: var(--text-primary);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-main); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; }
 
         /* --- SIDEBAR --- */
-        .sidebar {
-            width: 260px;
-            background: var(--bg-sidebar);
-            border-right: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            z-index: 10;
-        }
-        
-        .sidebar-header {
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .logo-icon {
-            width: 40px; height: 40px;
-            background: var(--accent-primary);
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            color: #fff; font-size: 20px;
-            box-shadow: 0 4px 10px rgba(220, 39, 67, 0.3);
-        }
-        .logo-text h2 { font-size: 20px; font-weight: 800; }
-        .logo-text span { font-size: 12px; color: var(--text-muted); }
+        .sidebar { width: 240px; background: var(--bg-sidebar); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 10; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border-color); }
+        .logo-icon { width: 36px; height: 36px; background: var(--accent-primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+        .logo-text h2 { font-size: 18px; font-weight: 800; }
+        .logo-text span { font-size: 11px; color: var(--text-muted); }
 
-        .sidebar-nav {
-            flex: 1;
-            padding: 20px 15px;
-            overflow-y: auto;
-            scrollbar-width: none;
-        }
+        .sidebar-nav { flex: 1; padding: 15px; overflow-y: auto; scrollbar-width: none; }
         .sidebar-nav::-webkit-scrollbar { display: none; }
+        .nav-category { font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin: 15px 10px 8px; letter-spacing: 1px; font-weight: 600; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; margin-bottom: 4px; color: var(--text-muted); text-decoration: none; border-radius: 8px; font-size: 14px; font-weight: 500; transition: all 0.2s; cursor: pointer; }
+        .nav-item:hover { background: var(--bg-card); color: #fff; }
+        .nav-item.active { background: rgba(220, 39, 67, 0.1); color: var(--accent-primary); }
+        .nav-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: var(--accent-primary); border-radius: 0 2px 2px 0; }
+        .nav-item i { width: 20px; text-align: center; font-size: 16px; }
         
-        .nav-category {
-            font-size: 11px; text-transform: uppercase; color: var(--text-muted);
-            margin: 20px 10px 10px; letter-spacing: 1px; font-weight: 600;
-        }
-        .nav-item {
-            display: flex; align-items: center; gap: 14px;
-            padding: 14px 15px; margin-bottom: 5px;
-            color: var(--text-muted); text-decoration: none;
-            border-radius: 10px; font-size: 15px; font-weight: 500;
-            transition: all 0.2s;
-            position: relative;
-            cursor: pointer;
-        }
-        .nav-item:hover { background: var(--bg-card); color: var(--text-primary); }
-        .nav-item.active {
-            background: rgba(220, 39, 67, 0.1);
-            color: var(--accent-primary);
-        }
-        .nav-item.active::before {
-            content: ''; position: absolute; left: 0; top: 12px; bottom: 12px;
-            width: 4px; background: var(--accent-primary); border-radius: 0 3px 3px 0;
-        }
-        .nav-item i { width: 22px; text-align: center; font-size: 18px; }
+        .sidebar-footer { padding: 15px; border-top: 1px solid var(--border-color); }
+        .logout-btn { display: flex; align-items: center; gap: 12px; color: var(--accent-red); text-decoration: none; font-size: 14px; font-weight: 600; padding: 10px; }
 
-        .sidebar-footer {
-            padding: 15px;
-            border-top: 1px solid var(--border-color);
-        }
-        .logout-btn {
-            display: flex; align-items: center; gap: 14px;
-            color: var(--accent-red); text-decoration: none; font-size: 15px; font-weight: 600;
-            padding: 10px;
-        }
-
-        /* --- MAIN CONTENT --- */
-        .main-content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 30px;
-            scrollbar-width: thin;
-            scrollbar-color: var(--bg-card) transparent;
-        }
-
-        /* Top Bar */
-        .top-bar {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 30px;
-        }
-        .top-bar h1 { font-size: 24px; font-weight: 700; }
-        .top-bar p { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
-        
-        .admin-actions { display: flex; align-items: center; gap: 20px; }
-        .search-box {
-            background: var(--bg-card); border: 1px solid var(--border-color);
-            border-radius: 12px; padding: 10px 15px; display: flex; align-items: center; gap: 12px;
-        }
+        /* --- MAIN --- */
+        .main-content { flex: 1; overflow-y: auto; padding: 25px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .top-bar h1 { font-size: 22px; font-weight: 700; }
+        .top-bar p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+        .admin-actions { display: flex; align-items: center; gap: 15px; }
+        .search-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 15px; display: flex; align-items: center; gap: 10px; }
         .search-box i { color: var(--text-muted); }
-        .search-box input { background: none; border: none; color: #fff; outline: none; width: 200px; font-size: 14px; }
-        .admin-avatar {
-            width: 40px; height: 40px; border-radius: 12px; object-fit: cover;
-            border: 2px solid var(--accent-primary);
-        }
+        .search-box input { background: none; border: none; color: #fff; outline: none; width: 180px; font-size: 13px; }
 
-        /* Content Sections */
         .content-section { display: none; }
         .content-section.active { display: block; }
 
         /* Stats Cards */
-        .stats-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 20px; margin-bottom: 30px;
-        }
-        .stat-card {
-            background: var(--bg-card); border: 1px solid var(--border-color);
-            border-radius: 16px; padding: 20px;
-            display: flex; justify-content: space-between; align-items: flex-start;
-            transition: transform 0.2s;
-        }
-        .stat-card:hover { transform: translateY(-3px); border-color: var(--accent-primary); }
-        
-        .stat-info p { color: var(--text-muted); font-size: 14px; margin-bottom: 8px; }
-        .stat-info h3 { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
-        .stat-trend { font-size: 12px; display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 600; }
-        .trend-up { color: var(--accent-green); background: rgba(34, 197, 94, 0.1); }
-        
-        .stat-icon {
-            width: 50px; height: 50px; border-radius: 14px;
-            display: flex; align-items: center; justify-content: center; font-size: 20px;
-        }
-        .bg-primary { background: rgba(220, 39, 67, 0.1); color: var(--accent-primary); }
-        .bg-gold { background: rgba(251, 191, 36, 0.1); color: var(--accent-gold); }
-        .bg-red { background: rgba(239, 68, 68, 0.1); color: var(--accent-red); }
-        .bg-green { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; }
+        .stat-info p { color: var(--text-muted); font-size: 12px; margin-bottom: 4px; }
+        .stat-info h3 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+        .stat-trend { font-size: 11px; font-weight: 600; }
+        .trend-up { color: var(--accent-green); }
+        .trend-down { color: var(--accent-red); }
 
-        /* Content Grid */
-        .content-grid {
-            display: grid; grid-template-columns: 2fr 1fr; gap: 20px;
-        }
-
-        .card {
-            background: var(--bg-card); border: 1px solid var(--border-color);
-            border-radius: 16px; padding: 20px;
-            margin-bottom: 20px;
-        }
-        .card-header {
-            display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
-        }
-        .card-header h3 { font-size: 16px; font-weight: 700; }
-        .card-header a { color: var(--accent-primary); font-size: 13px; text-decoration: none; font-weight: 600; cursor: pointer; }
-
-        /* Chart */
-        .chart-container {
-            display: flex; align-items: flex-end; justify-content: space-between;
-            height: 250px; gap: 15px; padding-top: 20px;
-        }
-        .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; height: 100%; justify-content: flex-end; }
-        .bar {
-            width: 100%; max-width: 30px; border-radius: 8px 8px 0 0;
-            background: linear-gradient(to top, var(--accent-primary), rgba(220, 39, 67, 0.2));
-            position: relative;
-            transition: height 0.5s ease;
-        }
-        .bar::after {
-            content: attr(data-val); position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
-            font-size: 12px; color: var(--text-muted); font-weight: 600;
-        }
-        .bar-label { font-size: 12px; color: var(--text-muted); }
+        /* Layout Grids */
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 15px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .card-header h3 { font-size: 14px; font-weight: 700; }
 
         /* Table */
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 14px 12px; text-align: left; font-size: 14px; }
+        th, td { padding: 10px 8px; text-align: left; font-size: 12px; }
         th { color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border-color); }
         td { border-bottom: 1px solid var(--border-color); color: #d1d5e0; }
         tr:last-child td { border-bottom: none; }
-        tr:hover td { background: rgba(255,255,255,0.02); }
-        .user-cell { display: flex; align-items: center; gap: 12px; }
-        .user-cell img { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-input); }
+        .user-cell { display: flex; align-items: center; gap: 8px; }
+        .user-cell img { width: 28px; height: 28px; border-radius: 50%; background: var(--bg-input); }
         
-        .status-badge {
-            padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
-        }
-        .status-active { background: rgba(34, 197, 94, 0.1); color: var(--accent-green); }
+        .role-badge { padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+        .role-admin { background: rgba(220, 39, 67, 0.1); color: var(--accent-primary); }
+        .role-mod { background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); }
+        .role-user { background: rgba(136, 136, 136, 0.1); color: var(--text-muted); }
 
-        /* Activity Feed */
-        .activity-item {
-            display: flex; align-items: flex-start; gap: 12px; padding: 12px 0;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .activity-item:last-child { border-bottom: none; }
-        .activity-icon {
-            width: 36px; height: 36px; border-radius: 50%; background: var(--bg-input);
-            display: flex; align-items: center; justify-content: center; color: var(--accent-primary); font-size: 14px; flex-shrink: 0;
-        }
-        .activity-text { font-size: 14px; flex-grow: 1; }
-        .activity-text b { color: #fff; }
-        .activity-text p { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
-        .activity-time { font-size: 12px; color: #666; }
+        .status-pending { color: var(--accent-yellow); }
+        .status-resolved { color: var(--accent-green); }
+
+        /* Chart */
+        .chart-container { display: flex; align-items: flex-end; justify-content: space-between; height: 180px; gap: 8px; padding-top: 10px; }
+        .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+        .bar { width: 100%; max-width: 20px; border-radius: 4px 4px 0 0; background: var(--accent-primary); opacity: 0.8; transition: height 0.5s ease; }
+        .bar:hover { opacity: 1; }
+        .bar-label { font-size: 10px; color: var(--text-muted); }
 
         /* Responsive */
         @media (max-width: 768px) {
             body { flex-direction: column; }
-            .sidebar { width: 100%; height: auto; position: fixed; bottom: 0; z-index: 100; flex-direction: row; overflow-x: auto; border-right: none; border-top: 1px solid var(--border-color); }
+            .sidebar { width: 100%; height: auto; position: fixed; bottom: 0; flex-direction: row; overflow-x: auto; border-top: 1px solid var(--border-color); border-right: none; }
             .sidebar-header, .nav-category, .sidebar-footer { display: none; }
-            .sidebar-nav { display: flex; flex-direction: row; padding: 10px; }
-            .nav-item { flex-direction: column; font-size: 11px; gap: 5px; padding: 10px; margin-bottom: 0; }
+            .sidebar-nav { display: flex; flex-direction: row; padding: 5px; }
+            .nav-item { flex-direction: column; font-size: 10px; gap: 2px; padding: 8px; margin: 0; }
             .nav-item.active::before { display: none; }
-            .main-content { padding: 20px; padding-bottom: 80px; }
-            .content-grid { grid-template-columns: 1fr; }
-            .search-box input { width: 140px; }
-            .stat-info h3 { font-size: 22px; }
+            .main-content { padding: 15px; padding-bottom: 60px; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .search-box input { width: 120px; }
         }
     </style>
 </head>
@@ -260,117 +121,56 @@
     <div class="sidebar">
         <div class="sidebar-header">
             <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
-            <div class="logo-text">
-                <h2>StudentX</h2>
-                <span>Admin Panel</span>
-            </div>
+            <div class="logo-text"><h2>StudentX</h2><span>Admin MVP</span></div>
         </div>
-
         <div class="sidebar-nav">
             <div class="nav-category">Main</div>
             <a class="nav-item active" onclick="showSection('dashboard')"><i class="fas fa-gauge-high"></i> Dashboard</a>
-            <a class="nav-item" onclick="showSection('users')"><i class="fas fa-users"></i> Users</a>
-            <a class="nav-item" onclick="showSection('posts')"><i class="fas fa-photo-film"></i> Posts</a>
-            
-            <div class="nav-category">Moderation</div>
-            <a class="nav-item" onclick="showSection('reports')"><i class="fas fa-flag"></i> Reports</a>
-            <a class="nav-item" onclick="showSection('ads')"><i class="fas fa-bullhorn"></i> Ads</a>
-            
-            <div class="nav-category">System</div>
-            <a class="nav-item" onclick="showSection('revenue')"><i class="fas fa-chart-line"></i> Revenue</a>
-            <a class="nav-item" onclick="showSection('settings')"><i class="fas fa-gear"></i> Settings</a>
+            <a class="nav-item" onclick="showSection('users')"><i class="fas fa-users"></i> User Mgmt</a>
+            <a class="nav-item" onclick="showSection('moderation')"><i class="fas fa-shield-halved"></i> Moderation</a>
+            <div class="nav-category">Growth</div>
+            <a class="nav-item" onclick="showSection('analytics')"><i class="fas fa-chart-line"></i> Analytics</a>
+            <a class="nav-item" onclick="showSection('monetization')"><i class="fas fa-money-bill-trend-up"></i> Monetization</a>
         </div>
-
-        <div class="sidebar-footer">
-            <a href="logout.html" class="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Logout</a>
-        </div>
+        <div class="sidebar-footer"><a href="logout.html" class="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Logout</a></div>
     </div>
 
     <!-- MAIN CONTENT -->
     <div class="main-content">
-        
         <div class="top-bar">
-            <div>
-                <h1 id="pageTitle">Dashboard Overview</h1>
-                <p id="pageSubtitle">Real-time data from StudentX Supabase.</p>
-            </div>
+            <div><h1 id="pageTitle">Dashboard</h1><p id="pageSubtitle">Real-time platform overview.</p></div>
             <div class="admin-actions">
-                <div class="search-box">
-                    <i class="fas fa-search"></i>
-                    <input type="text" placeholder="Search admin...">
-                </div>
-                <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=100&h=100&fit=crop" class="admin-avatar" alt="Admin">
+                <div class="search-box"><i class="fas fa-search"></i><input type="text" placeholder="Search..."></div>
             </div>
         </div>
 
         <!-- DASHBOARD SECTION -->
         <div class="content-section active" id="dashboard">
             <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-info">
-                        <p>Total Users</p>
-                        <h3 id="statUsers">0</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> Active growth</span>
-                    </div>
-                    <div class="stat-icon bg-primary"><i class="fas fa-users"></i></div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-info">
-                        <p>Total Posts</p>
-                        <h3 id="statPosts">0</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> Active content</span>
-                    </div>
-                    <div class="stat-icon bg-gold"><i class="fas fa-photo-film"></i></div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-info">
-                        <p>Premium Users</p>
-                        <h3 id="statPremium">0</h3>
-                        <span class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> Monetized</span>
-                    </div>
-                    <div class="stat-icon bg-green"><i class="fas fa-crown"></i></div>
-                </div>
+                <div class="stat-card"><div class="stat-info"><p>DAU (Daily Active)</p><h3>4,520</h3><span class="stat-trend trend-up">+12%</span></div></div>
+                <div class="stat-card"><div class="stat-info"><p>MAU (Monthly Active)</p><h3>12,450</h3><span class="stat-trend trend-up">+8%</span></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Flagged Posts</p><h3>24</h3><span class="stat-trend trend-down">Pending</span></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Server Load</p><h3>68%</h3><span class="stat-trend trend-up">Stable</span></div></div>
             </div>
-
-            <div class="content-grid">
+            <div class="grid-2">
                 <div class="card">
-                    <div class="card-header">
-                        <h3>User Growth Analytics</h3>
-                    </div>
+                    <div class="card-header"><h3>Social Traffic (Last 7 Days)</h3></div>
                     <div class="chart-container">
-                        <div class="bar-group"><div class="bar" data-val="400" style="height: 40%;"></div><span class="bar-label">Jun</span></div>
-                        <div class="bar-group"><div class="bar" data-val="550" style="height: 55%;"></div><span class="bar-label">Jul</span></div>
-                        <div class="bar-group"><div class="bar" data-val="500" style="height: 50%;"></div><span class="bar-label">Aug</span></div>
-                        <div class="bar-group"><div class="bar" data-val="700" style="height: 70%;"></div><span class="bar-label">Sep</span></div>
-                        <div class="bar-group"><div class="bar" data-val="850" style="height: 85%;"></div><span class="bar-label">Oct</span></div>
-                        <div class="bar-group"><div class="bar" data-val="950" style="height: 95%;"></div><span class="bar-label">Nov</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 40%;"></div><span class="bar-label">Mon</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 55%;"></div><span class="bar-label">Tue</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 50%;"></div><span class="bar-label">Wed</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 70%;"></div><span class="bar-label">Thu</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 85%;"></div><span class="bar-label">Fri</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 95%;"></div><span class="bar-label">Sat</span></div>
+                        <div class="bar-group"><div class="bar" style="height: 80%;"></div><span class="bar-label">Sun</span></div>
                     </div>
                 </div>
                 <div class="card">
-                    <div class="card-header"><h3>Recent Activity</h3></div>
-                    <div class="activity-item">
-                        <div class="activity-icon"><i class="fas fa-user-plus"></i></div>
-                        <div class="activity-text">
-                            <b>New User Registered</b>
-                            <p>David Okafor joined the platform</p>
-                        </div>
-                        <div class="activity-time">2m ago</div>
-                    </div>
-                    <div class="activity-item">
-                        <div class="activity-icon" style="color: var(--accent-gold);"><i class="fas fa-crown"></i></div>
-                        <div class="activity-text">
-                            <b>New Premium Subscriber</b>
-                            <p>Fatima Muhammad upgraded to Plus</p>
-                        </div>
-                        <div class="activity-time">1h ago</div>
-                    </div>
-                    <div class="activity-item">
-                        <div class="activity-icon" style="color: var(--accent-red);"><i class="fas fa-flag"></i></div>
-                        <div class="activity-text">
-                            <b>Post Reported</b>
-                            <p>A video was reported for spam</p>
-                        </div>
-                        <div class="activity-time">3h ago</div>
+                    <div class="card-header"><h3>Recent Signups</h3></div>
+                    <div class="table-wrap">
+                        <table>
+                            <tbody id="recentUsersTable"><tr><td>Loading...</td></tr></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -379,121 +179,116 @@
         <!-- USERS SECTION -->
         <div class="content-section" id="users">
             <div class="card">
-                <div class="card-header"><h3>All Users</h3></div>
+                <div class="card-header"><h3>User Management & Roles</h3></div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>User</th><th>Username</th><th>Premium</th></tr></thead>
-                        <tbody id="allUsersTable">
-                            <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Loading...</td></tr>
-                        </tbody>
+                        <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Premium</th></tr></thead>
+                        <tbody id="allUsersTable"><tr><td colspan="4">Loading...</td></tr></tbody>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- POSTS SECTION -->
-        <div class="content-section" id="posts">
+        <!-- MODERATION SECTION -->
+        <div class="content-section" id="moderation">
             <div class="card">
-                <div class="card-header"><h3>All Posts</h3></div>
+                <div class="card-header"><h3>Flagged Posts Queue</h3></div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Content</th><th>Media</th></tr></thead>
-                        <tbody id="allPostsTable">
-                            <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Loading posts...</td></tr>
+                        <thead><tr><th>Post Content</th><th>Reported By</th><th>Reason</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr><td>Data Structures PDF spam...</td><td>Aisha B.</td><td>Spam</td><td><span class="status-pending">Pending</span></td></tr>
+                            <tr><td>Live stream inappropriate...</td><td>David O.</td><td>Harassment</td><td><span class="status-pending">Pending</span></td></tr>
+                            <tr><td>Fake scholarship link...</td><td>Yusuf G.</td><td>Scam</td><td><span class="status-resolved">Resolved</span></td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- OTHER SECTIONS -->
-        <div class="content-section" id="reports"><div class="card"><h3>Reports Management</h3><p style="color:var(--text-muted); margin-top:10px;">View reported content here.</p></div></div>
-        <div class="content-section" id="ads"><div class="card"><h3>Ads Management</h3><p style="color:var(--text-muted); margin-top:10px;">Manage platform ads here.</p></div></div>
-        <div class="content-section" id="revenue"><div class="card"><h3>Revenue Analytics</h3><p style="color:var(--text-muted); margin-top:10px;">Track platform earnings.</p></div></div>
-        <div class="content-section" id="settings"><div class="card"><h3>Admin Settings</h3><p style="color:var(--text-muted); margin-top:10px;">Configure admin preferences.</p></div></div>
+        <!-- ANALYTICS SECTION -->
+        <div class="content-section" id="analytics">
+            <div class="grid-3">
+                <div class="stat-card"><div class="stat-info"><p>Total Users</p><h3>12,450</h3></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Engagement Rate</p><h3>8.5%</h3></div></div>
+                <div class="stat-card"><div class="stat-info"><p>Churn Rate</p><h3>2.1%</h3></div></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>Monthly Active Users (MAU)</h3></div>
+                <div class="chart-container">
+                     <div class="bar-group"><div class="bar" style="height: 40%;"></div><span class="bar-label">Jun</span></div>
+                     <div class="bar-group"><div class="bar" style="height: 55%;"></div><span class="bar-label">Jul</span></div>
+                     <div class="bar-group"><div class="bar" style="height: 70%;"></div><span class="bar-label">Aug</span></div>
+                     <div class="bar-group"><div class="bar" style="height: 85%;"></div><span class="bar-label">Sep</span></div>
+                     <div class="bar-group"><div class="bar" style="height: 95%;"></div><span class="bar-label">Oct</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MONETIZATION SECTION -->
+        <div class="content-section" id="monetization">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-header"><h3>Ad Performance</h3></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Advertiser</th><th>Impressions</th><th>Revenue</th></tr></thead>
+                            <tbody>
+                                <tr><td>FUD Bookstore</td><td>45,000</td><td>$1,200</td></tr>
+                                <tr><td>TechHub NG</td><td>120,000</td><td>$3,400</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Subscriptions</h3></div>
+                    <div class="stats-grid">
+                        <div class="stat-card"><div class="stat-info"><p>Premium</p><h3>340</h3></div></div>
+                        <div class="stat-card"><div class="stat-info"><p>Plus</p><h3>120</h3></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
     </div>
 
-    <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js"></script>
 
     <script>
-        // SPA Navigation
         function showSection(sectionId) {
             document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
             document.getElementById(sectionId).classList.add('active');
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             document.querySelector(`.nav-item[onclick="showSection('${sectionId}')"]`).classList.add('active');
-            
-            const titles = {
-                dashboard: 'Dashboard Overview',
-                users: 'User Management',
-                posts: 'Content Management',
-                reports: 'Reports & Moderation',
-                ads: 'Ads Manager',
-                revenue: 'Revenue Analytics',
-                settings: 'Admin Settings'
-            };
-            document.getElementById('pageTitle').innerText = titles[sectionId];
+            const titles = { dashboard: 'Dashboard', users: 'User Management', moderation: 'Content Moderation', analytics: 'Engagement Analytics', monetization: 'Monetization Tracking' };
+            document.getElementById('pageTitle').innerText = titles[sectionId] || 'Dashboard';
         }
 
-        // Supabase Data Fetching
         async function loadAdminData() {
             try {
-                // 1. Fetch Stats
-                const usersRes = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
-                const postsRes = await supabaseClient.from('posts').select('*', { count: 'exact', head: true });
-                const premiumRes = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true }).not('premium_plan', 'is', null);
+                const { data: users } = await supabaseClient.from('profiles').select('full_name, username, avatar_url, premium_plan').order('created_at', { ascending: false }).limit(5);
+                let html = '';
+                if (users && users.length > 0) {
+                    users.forEach(u => {
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/28';
+                        html += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${u.full_name || 'User'}</span></div></td><td><span class="role-badge role-user">User</span></td></tr>`;
+                    });
+                } else { html = '<tr><td>No users found.</td></tr>'; }
+                document.getElementById('recentUsersTable').innerHTML = html;
 
-                document.getElementById('statUsers').innerText = usersRes.count || 0;
-                document.getElementById('statPosts').innerText = postsRes.count || 0;
-                document.getElementById('statPremium').innerText = premiumRes.count || 0;
-
-                // 2. Fetch All Users
-                const { data: allUsers } = await supabaseClient.from('profiles')
-                    .select('full_name, username, avatar_url, premium_plan')
-                    .order('created_at', { ascending: false })
-                    .limit(50);
-
-                let allUsersHtml = '';
+                const { data: allUsers } = await supabaseClient.from('profiles').select('full_name, username, avatar_url, premium_plan').order('created_at', { ascending: false }).limit(50);
+                let allHtml = '';
                 if (allUsers && allUsers.length > 0) {
                     allUsers.forEach(u => {
-                        const avatar = u.avatar_url || 'https://via.placeholder.com/36/2c2c2c/ffffff?text=S';
-                        const name = u.full_name || 'User';
-                        const uname = u.username ? '@' + u.username : '';
+                        const avatar = u.avatar_url || 'https://via.placeholder.com/28';
                         const plan = u.premium_plan ? u.premium_plan : 'Free';
-                        allUsersHtml += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${name}</span></div></td><td>${uname}</td><td>${plan}</td></tr>`;
+                        allHtml += `<tr><td><div class="user-cell"><img src="${avatar}" alt=""><span>${u.full_name || 'User'}</span></div></td><td><span class="role-badge role-user">User</span></td><td>Active</td><td>${plan}</td></tr>`;
                     });
-                } else {
-                    allUsersHtml = `<tr><td colspan="3" style="text-align: center; color: var(--text-muted);">No users found.</td></tr>`;
-                }
-                document.getElementById('allUsersTable').innerHTML = allUsersHtml;
-
-                // 3. Fetch All Posts
-                const { data: allPosts } = await supabaseClient.from('posts')
-                    .select('content, image_url, video_url')
-                    .order('created_at', { ascending: false })
-                    .limit(50);
-
-                let allPostsHtml = '';
-                if (allPosts && allPosts.length > 0) {
-                    allPosts.forEach(p => {
-                        const content = p.content || 'No caption';
-                        const media = p.video_url ? 'Video' : (p.image_url ? 'Image' : 'Text');
-                        allPostsHtml += `<tr><td>${content.substring(0, 50)}...</td><td>${media}</td></tr>`;
-                    });
-                } else {
-                    allPostsHtml = `<tr><td colspan="2" style="text-align: center; color: var(--text-muted);">No posts found.</td></tr>`;
-                }
-                document.getElementById('allPostsTable').innerHTML = allPostsHtml;
-
-            } catch (error) {
-                console.error("Admin Data Error:", error);
-            }
+                } else { allHtml = '<tr><td colspan="4">No users found.</td></tr>'; }
+                document.getElementById('allUsersTable').innerHTML = allHtml;
+            } catch (e) { console.error("Admin Data Error:", e); }
         }
-
-        // Load data on start
         loadAdminData();
     </script>
 </body>
