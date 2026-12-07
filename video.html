@@ -569,7 +569,7 @@ async function loadStudentXFaceAI(){
   status.textContent="AI lenses need a compatible browser/device. Color filters remain available.";
  }finally{sxFaceModelLoading=false;}
 }
-\nfunction showCameraTool(name,button){
+function showCameraTool(name,button){
  document.querySelectorAll(".sx-tool-tabs button").forEach(b=>b.classList.toggle("active",b===button));
  document.querySelectorAll(".sx-tool-panel").forEach(p=>p.classList.remove("active"));
  const panel=document.getElementById("sxPanel"+name.charAt(0).toUpperCase()+name.slice(1));
