@@ -626,11 +626,14 @@ async function openVideoCamera(){
  }catch(e){console.error("StudentX camera:",e); alert(e.message||"Please allow camera and microphone access."); closeVideoCamera();}
 }
 async function switchVideoCamera(){
- sxCameraFacing=sxCameraFacing==="user"?"environment":"user";
- if(sxRecorder&&sxRecorder.state==="recording"){alert("Stop recording before switching camera.");return;}
- if(sxCameraStream) sxCameraStream.getTracks().forEach(t=>t.stop());
- sxCameraStream=null; await openVideoCamera();
-}
+  if(sxRecorder&&sxRecorder.state==="recording"){alert("Stop recording before switching camera.");return;}
+  const nextFacing=sxCameraFacing==="user"?"environment":"user";
+  cancelAnimationFrame(sxDrawFrame);
+  if(sxCameraStream) sxCameraStream.getTracks().forEach(t=>t.stop());
+  sxCameraStream=null;
+  sxCameraFacing=nextFacing;
+  await openVideoCamera();
+ }
 function startVideoRecording(){
  if(!sxCameraStream){alert("Camera is not ready.");return;}
  if(!window.MediaRecorder){alert("Video recording is not supported by this browser.");return;}
