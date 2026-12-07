@@ -501,8 +501,7 @@ onclick="window.location.href='profile.html'">
 <script>
 /* STUDENTX IN-PAGE CAMERA + FILTERED RECORDING */
 let sxCameraStream=null, sxRecorder=null, sxRecordChunks=[], sxCameraFacing="environment";
-let sxCurrentFilter="none", sxCurrentEffect="none", sxDrawFrame=0, sxRecordStarted=0, sxTimerHandle=null;
-let sxFilterStrength=100, sxSmooth=35, sxBright=20, sxCameraCanvasStream=null;
+let sxCurrentFilter="none", sxDrawFrame=0, sxRecordStarted=0, sxTimerHandle=null;
 const sxFilterCss={
  none:"none", warm:"sepia(.35) saturate(1.35) contrast(1.05)",
  cool:"saturate(.88) hue-rotate(14deg) brightness(1.05)",
@@ -511,24 +510,9 @@ const sxFilterCss={
  golden:"sepia(.3) saturate(1.65) hue-rotate(-8deg) brightness(1.08)",
  dream:"saturate(1.2) brightness(1.12) contrast(.88)"
 };
-function showCameraTool(name,button){
- document.querySelectorAll(".sx-tool-tabs button").forEach(b=>b.classList.toggle("active",b===button));
- document.querySelectorAll(".sx-tool-panel").forEach(p=>p.classList.remove("active"));
- const panel=document.getElementById("sxPanel"+name.charAt(0).toUpperCase()+name.slice(1));
- if(panel)panel.classList.add("active");
-}
-function setFilterStrength(value){sxFilterStrength=Number(value);document.getElementById("sxStrengthValue").textContent=value+"%";}
-function setBeauty(type,value){
- if(type==="smooth"){sxSmooth=Number(value);document.getElementById("sxSmoothValue").textContent=value+"%";}
- if(type==="bright"){sxBright=Number(value);document.getElementById("sxBrightValue").textContent=value+"%";}
-}
-function setCameraEffect(name,button){
- sxCurrentEffect=name;
- document.querySelectorAll(".sx-effects-strip button").forEach(b=>b.classList.toggle("active",b===button));
-}
 function setVideoFilter(name,button){
  sxCurrentFilter=name;
- document.querySelectorAll("#sxFilterStrip button").forEach(b=>b.classList.toggle("active",b===button));
+ document.querySelectorAll("#sxFilterStrip button").forEach(el=>el.classList.toggle("active",el===button));
 }
 function sxRenderCameraFrame(){
  const video=document.getElementById("sxCameraPreview"), canvas=document.getElementById("sxCameraCanvas");
@@ -539,17 +523,12 @@ function sxRenderCameraFrame(){
  ctx.save();
  if(sxCurrentEffect==="mirror"){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
  ctx.filter="none";ctx.globalAlpha=1;ctx.drawImage(video,0,0,canvas.width,canvas.height);
- const amount=sxFilterStrength/100;
+ const amount=1;
  if(amount>0&&sxCurrentFilter!=="none"){
   ctx.filter=sxFilterCss[sxCurrentFilter]||"none";ctx.globalAlpha=amount;ctx.drawImage(video,0,0,canvas.width,canvas.height);
  }
  ctx.restore();ctx.save();
- if(sxSmooth>0){ctx.globalAlpha=sxSmooth/100*.18;ctx.filter="blur("+(sxSmooth/100*2)+"px)";ctx.drawImage(video,0,0,canvas.width,canvas.height);ctx.filter="none";ctx.globalAlpha=1;}
- if(sxBright>0){ctx.fillStyle="rgba(255,255,255,"+(sxBright/100*.16)+")";ctx.fillRect(0,0,canvas.width,canvas.height);}
- if(sxCurrentEffect==="glow"){ctx.globalCompositeOperation="screen";ctx.fillStyle="rgba(255,220,245,.13)";ctx.fillRect(0,0,canvas.width,canvas.height);}
- if(sxCurrentEffect==="vignette"){const g=ctx.createRadialGradient(canvas.width/2,canvas.height/2,canvas.height*.18,canvas.width/2,canvas.height/2,canvas.height*.72);g.addColorStop(0,"transparent");g.addColorStop(1,"rgba(0,0,0,.55)");ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);}
- if(sxCurrentEffect==="soft"){ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(0,0,canvas.width,canvas.height);}
- if(sxCurrentEffect==="film"){ctx.fillStyle="rgba(20,12,0,.10)";ctx.fillRect(0,0,canvas.width,canvas.height);}
+ // TikTok-style color presets only: no beauty sliders or extra visual effects.
  ctx.restore();
  sxDrawFrame=requestAnimationFrame(sxRenderCameraFrame);
 }
@@ -2459,44 +2438,16 @@ document
       <video id="sxCameraPreview" autoplay muted playsinline style="display:none"></video><canvas id="sxCameraCanvas"></canvas>
       <div class="sx-camera-timer" id="sxCameraTimer">00:00</div>
     </div>
-    <div class="sx-camera-tools">
-      <div class="sx-tool-tabs">
-        <button class="active" type="button" onclick="showCameraTool('filters',this)">Filters</button>
-        <button type="button" onclick="showCameraTool('beauty',this)">Beauty</button>
-        <button type="button" onclick="showCameraTool('effects',this)">Effects</button>
-      </div>
-      <div class="sx-tool-panel active" id="sxPanelFilters">
-        <div class="sx-filter-strip" id="sxFilterStrip">
-          <button type="button" class="active" onclick="setVideoFilter('none',this)"><i class="fas fa-circle"></i><span>Original</span></button>
-          <button type="button" onclick="setVideoFilter('warm',this)"><i class="fas fa-sun"></i><span>Warm</span></button>
-          <button type="button" onclick="setVideoFilter('cool',this)"><i class="fas fa-snowflake"></i><span>Cool</span></button>
-          <button type="button" onclick="setVideoFilter('vintage',this)"><i class="fas fa-camera-retro"></i><span>Retro</span></button>
-          <button type="button" onclick="setVideoFilter('mono',this)"><i class="fas fa-adjust"></i><span>B&W</span></button>
-          <button type="button" onclick="setVideoFilter('cinematic',this)"><i class="fas fa-film"></i><span>Cinema</span></button>
-          <button type="button" onclick="setVideoFilter('golden',this)"><i class="fas fa-star"></i><span>Golden</span></button>
-          <button type="button" onclick="setVideoFilter('dream',this)"><i class="fas fa-cloud"></i><span>Dream</span></button>
-        </div>
-      </div>
-      <div class="sx-tool-panel" id="sxPanelBeauty">
-        <label class="sx-slider-label">Smooth skin <b id="sxSmoothValue">35%</b></label>
-        <input type="range" min="0" max="100" value="35" oninput="setBeauty('smooth',this.value)">
-        <label class="sx-slider-label">Brighten <b id="sxBrightValue">20%</b></label>
-        <input type="range" min="0" max="100" value="20" oninput="setBeauty('bright',this.value)">
-      </div>
-      <div class="sx-tool-panel" id="sxPanelEffects">
-        <div class="sx-filter-strip sx-effects-strip">
-          <button type="button" class="active" onclick="setCameraEffect('none',this)"><i class="fas fa-ban"></i><span>None</span></button>
-          <button type="button" onclick="setCameraEffect('glow',this)"><i class="fas fa-magic"></i><span>Glow</span></button>
-          <button type="button" onclick="setCameraEffect('vignette',this)"><i class="fas fa-circle-half-stroke"></i><span>Vignette</span></button>
-          <button type="button" onclick="setCameraEffect('soft',this)"><i class="fas fa-cloud"></i><span>Soft Focus</span></button>
-          <button type="button" onclick="setCameraEffect('mirror',this)"><i class="fas fa-clone"></i><span>Mirror</span></button>
-          <button type="button" onclick="setCameraEffect('film',this)"><i class="fas fa-grain"></i><span>Film</span></button>
-        </div>
-      </div>
-      <div class="sx-strength">
-        <span>Intensity</span><input id="sxStrength" type="range" min="0" max="100" value="100" oninput="setFilterStrength(this.value)"><b id="sxStrengthValue">100%</b>
-      </div>
-    </div>
+    <div class="sx-filter-strip" id="sxFilterStrip">
+      <button type="button" class="active" onclick="setVideoFilter('none',this)"><i class="sx-filter-thumb sx-original"></i><span>Original</span></button>
+      <button type="button" onclick="setVideoFilter('warm',this)"><i class="sx-filter-thumb sx-warm"></i><span>Warm</span></button>
+      <button type="button" onclick="setVideoFilter('cool',this)"><i class="sx-filter-thumb sx-cool"></i><span>Cool</span></button>
+      <button type="button" onclick="setVideoFilter('vintage',this)"><i class="sx-filter-thumb sx-retro"></i><span>Retro</span></button>
+      <button type="button" onclick="setVideoFilter('mono',this)"><i class="sx-filter-thumb sx-mono"></i><span>B&W</span></button>
+      <button type="button" onclick="setVideoFilter('cinematic',this)"><i class="sx-filter-thumb sx-cinema"></i><span>Cinema</span></button>
+      <button type="button" onclick="setVideoFilter('golden',this)"><i class="sx-filter-thumb sx-golden"></i><span>Golden</span></button>
+      <button type="button" onclick="setVideoFilter('dream',this)"><i class="sx-filter-thumb sx-dream"></i><span>Dream</span></button>
+    </div>    </div>
     <div class="sx-camera-actions">
       <button type="button" id="sxRecordBtn" onclick="startVideoRecording()">● Record</button>
       <button type="button" id="sxStopBtn" onclick="stopVideoRecording()" disabled>■ Stop</button>
@@ -2513,22 +2464,19 @@ document
 #sxCameraPreview{width:100%;height:100%;object-fit:cover}
 .sx-camera-timer{position:absolute;top:14px;left:14px;background:#0009;padding:6px 10px;border-radius:18px;font-variant-numeric:tabular-nums}
 #sxCameraCanvas{width:100%;height:100%;object-fit:cover;display:block}
-.sx-camera-tools{background:#11111a;border-radius:16px;padding:10px 12px;margin-top:10px}
-.sx-tool-tabs{display:flex;justify-content:center;gap:28px;border-bottom:1px solid #30303b}
-.sx-tool-tabs button{border:0;background:none;color:#999;padding:9px 4px 11px;font-weight:700}
-.sx-tool-tabs button.active{color:#fff;border-bottom:2px solid #fff}
-.sx-tool-panel{display:none}.sx-tool-panel.active{display:block}
-.sx-filter-strip{display:flex;gap:12px;overflow-x:auto;padding:13px 0 7px;scrollbar-width:none}
-.sx-filter-strip button{flex:0 0 62px;border:0;background:none;color:#ddd;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px}
-.sx-filter-strip button i{width:43px;height:43px;border:2px solid #555568;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#292943,#161622);font-size:17px}
-.sx-filter-strip button.active i{border:2px solid #fff;background:linear-gradient(135deg,#6d35ff,#287cff)}
+.sx-filter-strip{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 8px;scrollbar-width:none}
+.sx-filter-strip button{flex:0 0 58px;border:0;background:none;color:#c9c9d2;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px;padding:0}
+.sx-filter-thumb{display:block;width:48px;height:48px;border:2px solid transparent;border-radius:50%;background:linear-gradient(135deg,#555,#191923);box-shadow:0 1px 5px #0008}
+.sx-filter-strip button.active .sx-filter-thumb{border:2px solid #fff;box-shadow:0 0 0 1px #888}
 .sx-filter-strip button.active span{color:#fff;font-weight:700}
-.sx-strength{display:flex;align-items:center;gap:9px;color:#aaa;font-size:11px;padding:5px 0 2px}
-.sx-strength input,.sx-tool-panel input{flex:1;accent-color:#8c62ff;min-width:0}
-.sx-strength b,.sx-slider-label b{color:#fff;min-width:35px;text-align:right}
-.sx-slider-label{display:flex;justify-content:space-between;color:#ddd;font-size:12px;margin:13px 0 4px}
-.sx-tool-panel>input{width:100%}
-.sx-effects-strip{padding-top:18px}
+.sx-original{background:linear-gradient(135deg,#d69a77,#573c34)}
+.sx-warm{background:linear-gradient(135deg,#ffc16e,#9d4c26);filter:sepia(.35)}
+.sx-cool{background:linear-gradient(135deg,#8bd5ff,#384c9b)}
+.sx-retro{background:linear-gradient(135deg,#c9a16b,#72513e);filter:sepia(.6)}
+.sx-mono{background:linear-gradient(135deg,#eee,#333);filter:grayscale(1)}
+.sx-cinema{background:linear-gradient(135deg,#e5b46c,#172c43);filter:contrast(1.25)}
+.sx-golden{background:linear-gradient(135deg,#ffe38c,#c66a24)}
+.sx-dream{background:linear-gradient(135deg,#f4b9e6,#7e8cce)}
 .sx-camera-hint{margin-top:8px}
 .sx-camera-actions{display:flex;gap:12px;justify-content:center}
 .sx-camera-actions button{border:0;border-radius:24px;padding:13px 26px;background:#6d35ff;color:#fff;font-weight:700}
