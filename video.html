@@ -330,6 +330,54 @@ async function publishVideo() {
   loadVideos();
 }
 
+// ==========================================
+// TAB LISTENERS (Following, For You, Live)
+// ==========================================
+document.getElementById('forYouTab').addEventListener('click', function() {
+  document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
+  this.classList.add('active');
+  loadVideos(); // Load all videos
+});
+
+document.getElementById('followingTab').addEventListener('click', async function() {
+  document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
+  this.classList.add('active');
+  if (!currentUser) { alert('Please login first'); return; }
+  
+  const feed = document.getElementById('videoFeed');
+  feed.innerHTML = '<div class="video-message">Loading following...</div>';
+  
+  // Fetch users that I follow
+  const { data: follows } = await supabaseClient.from('followers').select('following_id').eq('follower_id', currentUser.id);
+  const ids = (follows || []).map(f => f.following_id);
+  
+  if (!ids.length) {
+    feed.innerHTML = '<div class="video-message">You are not following anyone yet.</div>';
+    return;
+  }
+  
+  // Filter videos to only show followed users
+  const followingVideos = videos.filter(v => ids.includes(v.user_id));
+  
+  if (!followingVideos.length) {
+    feed.innerHTML = '<div class="video-message">No videos from people you follow.</div>';
+    return;
+  }
+  
+  // Temporarily render following videos
+  const originalVideos = videos;
+  videos = followingVideos;
+  renderVideos();
+  videos = originalVideos;
+});
+
+document.getElementById('liveTab').addEventListener('click', function() {
+  window.location.href = 'live.html'; // Redirect to Live page
+});
+
+// ==========================================
+// INIT
+// ==========================================
 async function init() { await loadCurrentUser(); await loadVideos(); }
 init();
 </script>
