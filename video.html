@@ -50,6 +50,17 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
 
 .video-message { height: 100%; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 14px; }
 
+/* --- LIVE GRID (Inside video.html) --- */
+.live-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 80px 10px 80px; }
+.live-card { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 3/4; cursor: pointer; background: #111; }
+.live-card img { width: 100%; height: 100%; object-fit: cover; }
+.live-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, transparent 40%, rgba(0,0,0,0.8) 100%); }
+.lc-badge { position: absolute; top: 8px; left: 8px; background: var(--sx-red); color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; z-index: 2; display: flex; align-items: center; gap: 3px; }
+.lc-viewers { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.5); font-size: 10px; padding: 2px 6px; border-radius: 4px; z-index: 2; }
+.lc-info { position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; align-items: center; gap: 6px; z-index: 2; }
+.lc-avatar { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #fff; }
+.lc-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* --- CAPCUT RECORDING MODAL --- */
 .sx-camera-modal { position: fixed; inset: 0; z-index: 10020; background: #000; display: none; flex-direction: column; }
 .sx-camera-modal.show { display: flex; }
@@ -162,6 +173,7 @@ async function loadCurrentUser() {
 async function loadVideos() {
   const feed = document.getElementById('videoFeed');
   feed.innerHTML = '<div class="video-message">Loading...</div>';
+  feed.style.scrollSnapType = 'y mandatory'; // Re-enable snap for videos
   const { data, error } = await supabaseClient.from('videos').select('*').order('created_at', { ascending: false });
   if (error) { feed.innerHTML = '<div class="video-message">Error loading.</div>'; return; }
   videos = data || [];
@@ -333,12 +345,15 @@ async function publishVideo() {
 // ==========================================
 // TAB LISTENERS (Following, For You, Live)
 // ==========================================
+
+// For You Tab
 document.getElementById('forYouTab').addEventListener('click', function() {
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
   loadVideos(); // Load all videos
 });
 
+// Following Tab
 document.getElementById('followingTab').addEventListener('click', async function() {
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
@@ -346,8 +361,8 @@ document.getElementById('followingTab').addEventListener('click', async function
   
   const feed = document.getElementById('videoFeed');
   feed.innerHTML = '<div class="video-message">Loading following...</div>';
+  feed.style.scrollSnapType = 'y mandatory';
   
-  // Fetch users that I follow
   const { data: follows } = await supabaseClient.from('followers').select('following_id').eq('follower_id', currentUser.id);
   const ids = (follows || []).map(f => f.following_id);
   
@@ -356,7 +371,6 @@ document.getElementById('followingTab').addEventListener('click', async function
     return;
   }
   
-  // Filter videos to only show followed users
   const followingVideos = videos.filter(v => ids.includes(v.user_id));
   
   if (!followingVideos.length) {
@@ -364,15 +378,46 @@ document.getElementById('followingTab').addEventListener('click', async function
     return;
   }
   
-  // Temporarily render following videos
   const originalVideos = videos;
   videos = followingVideos;
   renderVideos();
   videos = originalVideos;
 });
 
-document.getElementById('liveTab').addEventListener('click', function() {
-  window.location.href = 'live.html'; // Redirect to Live page
+// Live Tab (Now renders Live Grid inside video.html)
+document.getElementById('liveTab').addEventListener('click', async function() {
+  document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
+  this.classList.add('active');
+  
+  const feed = document.getElementById('videoFeed');
+  feed.style.scrollSnapType = 'none'; // Disable snap for grid
+  feed.innerHTML = '<div class="video-message" style="height:100vh;">Loading live streams...</div>';
+  
+  // Mock Live Data (Replace with Supabase live streams table if available)
+  const liveStreams = [
+    {id: 1, name: 'Fatima', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=600&fit=crop', viewers: '1.2K'},
+    {id: 2, name: 'David', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&h=600&fit=crop', viewers: '845'},
+    {id: 3, name: 'Aisha', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=400&h=600&fit=crop', viewers: '3.4K'},
+    {id: 4, name: 'Yusuf', avatar: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1532104173425-5b05215f4d35?w=400&h=600&fit=crop', viewers: '567'}
+  ];
+  
+  let html = '<div class="live-grid">';
+  liveStreams.forEach(s => {
+    html += `
+      <div class="live-card" onclick="window.location.href='view-live.html?id=${s.id}'">
+        <img src="${s.bg}" alt="Live">
+        <div class="lc-badge"><i class="fas fa-circle" style="font-size: 5px;"></i> LIVE</div>
+        <div class="lc-viewers"><i class="fas fa-eye"></i> ${s.viewers}</div>
+        <div class="lc-info">
+          <img src="${s.avatar}" class="lc-avatar">
+          <span class="lc-name">${s.name}</span>
+        </div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  
+  feed.innerHTML = html;
 });
 
 // ==========================================
