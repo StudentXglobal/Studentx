@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudentX StudyHub — Learn. Discover. Achieve.</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-main:#02051A;
+  --bg-sec:#0D1442;
+  --bg-card:#0F1640;
+  --bg-elev:#16205A;
+  --grad-a:#2E38A3;
+  --grad-b:#4552E6;
+  --primary:linear-gradient(135deg,#2E38A3 0%,#4552E6 100%);
+  --accent:#4552E6;
+  --accent-soft:rgba(69,82,230,.14);
+  --gold:#F5B642;
+  --green:#27C498;
+  --red:#FF5C73;
+  --text:#FFFFFF;
+  --text-muted:#9AA3D2;
+  --text-dim:#6B73A6;
+  --border:rgba(120,135,220,.16);
+  --radius:16px;
+  --radius-sm:12px;
+  --shadow:0 8px 28px rgba(2,5,26,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg-main);
+  color:var(--text);
+  min-height:100vh;
+  padding-bottom:78px;
+  overflow-x:hidden;
+}
+body.no-scroll{overflow:hidden}
+h1,h2,h3,h4{font-family:'Poppins',sans-serif;letter-spacing:-.3px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit}
+img{display:block;max-width:100%}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(120,135,220,.25);border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===== APP SHELL ===== */
+.app{max-width:560px;margin:0 auto;position:relative}
+
+/* ===== TOP APP BAR ===== */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(180deg,rgba(2,5,26,.96),rgba(2,5,26,.78));
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-row{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;
+  background:var(--primary);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 16px rgba(69,82,230,.35);
+  flex-shrink:0;
+}
+.brand-mark i{color:#fff;font-size:17px}
+.brand-text h1{font-size:16px;font-weight:800;font-family:'Inter',sans-serif;line-height:1.1}
+.brand-text span{font-size:11px;color:var(--text-muted);display:block;margin-top:2px;letter-spacing:.3px}
+.topbar-actions{display:flex;align-items:center;gap:6px}
+.icon-btn{
+  width:38px;height:38px;border-radius:11px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(120,135,220,.08);color:var(--text);
+  border:1px solid var(--border);font-size:15px;position:relative;flex-shrink:0;
+}
+.icon-btn:hover{background:rgba(120,135,220,.16)}
+.icon-btn .dot{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+
+/* ===== WELCOME ===== */
+.welcome{padding:18px 16px 6px}
+.welcome-row{display:flex;align-items:center;gap:13px}
+.avatar{
+  width:48px;height:48px;border-radius:50%;object-fit:cover;
+  border:2px solid var(--accent);flex-shrink:0;background:var(--bg-elev);
+}
+.welcome-name{font-size:13px;color:var(--text-muted)}
+.welcome-name b{display:block;font-size:17px;color:var(--text);font-weight:700;margin-top:1px}
+.welcome-tag{
+  margin-top:8px;display:inline-flex;align-items:center;gap:7px;
+  font-size:12px;color:var(--text-muted);
+}
+.welcome-tag i{color:var(--gold)}
+
+/* ===== SEARCH ===== */
+.search-wrap{padding:14px 16px 4px}
+.search{
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg-sec);border:1px solid var(--border);
+  border-radius:14px;padding:13px 15px;
+}
+.search i{color:var(--text-dim);font-size:15px}
+.search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:14px}
+.search input::placeholder{color:var(--text-dim)}
+.search .filter-btn{
+  width:30px;height:30px;border-radius:9px;background:var(--accent-soft);
+  color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+
+/* ===== QUICK ACTIONS ===== */
+.quick-actions{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  padding:14px 12px 4px;
+}
+.qa{
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:14px 4px 12px;border-radius:14px;
+  background:var(--bg-card);border:1px solid var(--border);
+  text-align:center;transition:transform .15s;
+}
+.qa:active{transform:scale(.95)}
+.qa-icon{
+  width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;
+}
+.qa-icon.a1{background:linear-gradient(135deg,#2E38A3,#4552E6)}
+.qa-icon.a2{background:linear-gradient(135deg,#5B2EA3,#8E52E6)}
+.qa-icon.a3{background:linear-gradient(135deg,#0E7C7B,#27C498)}
+.qa-icon.a4{background:linear-gradient(135deg,#A3641E,#F5B642)}
+.qa span{font-size:11px;color:var(--text-muted);font-weight:500;line-height:1.2}
+
+/* ===== SECTION ===== */
+.section{padding:18px 0 4px}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px 12px;
+}
+.section-head h2{font-size:15px;font-weight:700;font-family:'Inter',sans-serif}
+.section-head .more{
+  font-size:12px;color:var(--accent);font-weight:600;
+  display:flex;align-items:center;gap:4px;
+}
+
+/* ===== HORIZONTAL SCROLL ===== */
+.hscroll{
+  display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:0 16px 6px;scrollbar-width:none;
+}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start;flex-shrink:0}
+
+/* ===== CARD: FEATURED COURSE ===== */
+.fcard{
+  width:240px;border-radius:var(--radius);overflow:hidden;
+  background:var(--bg-card);border:1px solid var(--border);
+  box-shadow:var(--shadow);
+}
+.fcard-cover{position:relative;height:128px;background:var(--bg-elev)}
+.fcard-cover img{width:100%;height:100%;object-fit:cover}
+.fcard-cover .badge{
+  position:absolute;top:10px;left:10px;
+  background:var(--primary);color:#fff;font-size:10px;font-weight:700;
+  padding:4px 9px;border-radius:6px;letter-spacing:.4px;
+}
+.fcard-body{padding:12px 13px 14px}
+.fcard-tag{font-size:10px;color:var(--accent);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.fcard-title{font-size:14px;font-weight:700;margin-top:4px;line-height:1.3;font-family:'Inter',sans-serif}
+.fcard-meta{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;color:var(--text-muted)}
+.fcard-meta i{font-size:10px}
+.fcard-foot{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:10px;border-top:1px solid var(--border)}
+.fcard-foot .inst{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text-muted);min-width:0}
+.fcard-foot .inst img{width:22px;height:22px;border-radius:50%;flex-shrink:0}
+.fcard-foot .inst b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard-foot .btn-enrol{
+  background:var(--primary);color:#fff;font-size:11px;font-weight:700;
+  padding:7px 14px;border-radius:9px;flex-shrink:0;
+}
+
+/* ===== CARD: RESOURCE (vertical) ===== */
+.rcard{
+  width:150px;border-radius:var(--radius-sm);overflow:hidden;
+  background:var(--bg-card);border:1px solid var(--border);
+}
+.rcard-cover{position:relative;height:110px;background:var(--bg-elev)}
+.rcard-cover img{width:100%;height:100%;object-fit:cover}
+.rcard-cover .type{
+  position:absolute;top:8px;left:8px;
+  background:rgba(2,5,26,.78);color:#fff;font-size:9px;font-weight:700;
+  padding:3px 7px;border-radius:5px;text-transform:uppercase;letter-spacing:.3px;
+}
+.rcard-cover .fav{
+  position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;
+  background:rgba(2,5,26,.55);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:11px;backdrop-filter:blur(4px);
+}
+.rcard-cover .fav.on{color:var(--red)}
+.rcard-body{padding:9px 10px 11px}
+.rcard-title{font-size:12px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px}
+.rcard-meta{font-size:10px;color:var(--text-muted);margin-top:5px}
+.rcard-stat{display:flex;align-items:center;gap:9px;margin-top:6px;font-size:10px;color:var(--text-dim)}
+.rcard-stat span{display:flex;align-items:center;gap:3px}
+
+/* ===== CONTINUE LEARNING ===== */
+.cl-card{
+  width:200px;border-radius:var(--radius-sm);overflow:hidden;
+  background:var(--bg-card);border:1px solid var(--border);position:relative;
+}
+.cl-cover{height:104px;background:var(--bg-elev);position:relative}
+.cl-cover img{width:100%;height:100%;object-fit:cover}
+.cl-bar{position:absolute;bottom:0;left:0;right:0;height:5px;background:rgba(2,5,26,.5)}
+.cl-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--grad-a),var(--grad-b))}
+.cl-body{padding:10px 12px 12px}
+.cl-pct{font-size:10px;color:var(--accent);font-weight:700}
+.cl-title{font-size:13px;font-weight:600;margin-top:3px;line-height:1.3}
+.cl-meta{font-size:10px;color:var(--text-muted);margin-top:5px}
+
+/* ===== PAST QUESTIONS STRIP ===== */
+.pq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 6px}
+.pq{
+  border-radius:var(--radius-sm);padding:14px 8px 13px;text-align:center;
+  background:var(--bg-card);border:1px solid var(--border);transition:transform .15s;
+}
+.pq:active{transform:scale(.96)}
+.pq-icon{width:42px;height:42px;border-radius:12px;margin:0 auto 9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.pq-name{font-size:11px;font-weight:700}
+.pq-count{font-size:9px;color:var(--text-dim);margin-top:2px}
+
+/* ===== AI ENTRY ===== */
+.ai-banner{
+  margin:4px 16px 4px;border-radius:var(--radius);padding:18px 18px 16px;
+  background:linear-gradient(120deg,#2E38A3 0%,#5B2EA3 60%,#8E52E6 100%);
+  position:relative;overflow:hidden;max-width:calc(100% - 32px);
+}
+.ai-banner::after{
+  content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;
+  background:rgba(255,255,255,.08);
+}
+.ai-banner::before{
+  content:"";position:absolute;right:30px;bottom:-50px;width:90px;height:90px;border-radius:50%;
+  background:rgba(255,255,255,.06);
+}
+.ai-row{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.ai-orb{
+  width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex-shrink:0;
+  backdrop-filter:blur(4px);
+}
+.ai-text h3{font-size:15px;font-weight:700;font-family:'Inter',sans-serif}
+.ai-text p{font-size:11px;color:rgba(255,255,255,.82);margin-top:3px;line-height:1.4}
+.ai-go{
+  margin-top:13px;display:inline-flex;align-items:center;gap:7px;
+  background:#fff;color:#2E38A3;font-size:12px;font-weight:700;
+  padding:9px 16px;border-radius:10px;position:relative;z-index:1;
+}
+
+/* ===== LEARNING PROGRESS ===== */
+.progress-card{
+  margin:0 16px 6px;border-radius:var(--radius);padding:16px 16px 14px;
+  background:var(--bg-card);border:1px solid var(--border);
+}
+.progress-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.progress-top h3{font-size:14px;font-weight:700}
+.progress-top span{font-size:11px;color:var(--accent);font-weight:700}
+.progress-ring-wrap{display:flex;align-items:center;gap:18px}
+.progress-ring{position:relative;width:88px;height:88px;flex-shrink:0}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring .pct{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;font-size:20px;font-weight:800;color:var(--text);
+}
+.progress-ring .pct small{font-size:9px;color:var(--text-muted);font-weight:500;margin-top:1px}
+.progress-stats{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pstat{padding:9px 10px;border-radius:11px;background:rgba(120,135,220,.06);border:1px solid var(--border)}
+.pstat b{font-size:17px;font-weight:800;display:block}
+.pstat span{font-size:10px;color:var(--text-muted);margin-top:1px;display:block}
+
+/* ===== BOTTOM NAV ===== */
+.bnav{
+  position:fixed;bottom:0;left:0;right:0;z-index:200;
+  height:62px;display:flex;align-items:center;justify-content:space-around;
+  background:rgba(2,5,26,.96);backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);
+  max-width:560px;margin:0 auto;
+}
+.nb{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:var(--text-dim);font-size:10px;font-weight:500;cursor:pointer;
+}
+.nb i{font-size:19px}
+.nb.on{color:#fff}
+.nb.on i{color:var(--accent)}
+
+/* ===== LIST (library) ===== */
+.lcard{
+  display:flex;gap:12px;padding:12px;margin:0 16px 10px;border-radius:var(--radius-sm);
+  background:var(--bg-card);border:1px solid var(--border);align-items:stretch;
+}
+.lcard-cover{width:62px;height:82px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--bg-elev);position:relative}
+.lcard-cover img{width:100%;height:100%;object-fit:cover}
+.lcard-cover .pdf-tag{
+  position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:8px;font-weight:800;
+  color:#fff;background:rgba(220,39,67,.85);padding:2px 0;letter-spacing:.5px;
+}
+.lcard-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.lcard-title{font-size:13px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lcard-desc{font-size:11px;color:var(--text-muted);margin-top:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.lcard-meta{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:10px;color:var(--text-dim);flex-wrap:wrap}
+.lcard-meta span{display:flex;align-items:center;gap:3px}
+.lcard-meta .chip{background:var(--accent-soft);color:var(--accent);padding:2px 7px;border-radius:5px;font-weight:600}
+.lcard-actions{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:6px}
+.lcard-actions .l-fav{width:32px;height:32px;border-radius:9px;background:rgba(120,135,220,.08);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-size:13px}
+.lcard-actions .l-fav.on{color:var(--red);background:rgba(255,92,115,.12)}
+.lcard-actions .l-dl{width:32px;height:32px;border-radius:9px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+
+/* ===== VIEW SWITCH ===== */
+.view{display:none}
+.view.active{display:block}
+
+/* ===== LIBRARY FILTER BAR ===== */
+.filter-bar{
+  position:sticky;top:0;z-index:30;background:var(--bg-main);
+  border-bottom:1px solid var(--border);padding:10px 16px;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+}
+.filter-bar::-webkit-scrollbar{display:none}
+.chip-f{
+  flex-shrink:0;padding:8px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  background:var(--bg-card);color:var(--text-muted);border:1px solid var(--border);white-space:nowrap;
+}
+.chip-f.on{background:var(--primary);color:#fff;border-color:transparent}
+
+/* ===== EMPTY / LOADING / ERROR ===== */
+.state{padding:50px 30px;text-align:center}
+.state i{font-size:38px;color:var(--text-dim);margin-bottom:14px;display:block}
+.state h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.state p{font-size:12px;color:var(--text-muted);line-height:1.5;max-width:280px;margin:0 auto}
+.state button{margin-top:14px;background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:9px 18px;border-radius:10px}
+.skeleton{
+  background:linear-gradient(90deg,var(--bg-card) 25%,var(--bg-elev) 37%,var(--bg-card) 63%);
+  background-size:400% 100%;animation:sk 1.4s infinite;}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.sk-card{width:150px;height:200px;border-radius:var(--radius-sm);margin-right:12px}
+.sk-list{height:96px;border-radius:var(--radius-sm);margin:0 16px 10px}
+
+/* ===== MODALS ===== */
+.overlay{
+  position:fixed;inset:0;z-index:500;background:rgba(2,5,26,.78);
+  backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;
+}
+.overlay.show{display:flex}
+.sheet{
+  width:100%;max-width:560px;background:var(--bg-sec);
+  border-top-left-radius:22px;border-top-right-radius:22px;
+  border:1px solid var(--border);border-bottom:none;
+  max-height:92vh;overflow-y:auto;animation:slideUp .28s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:42px;height:4px;border-radius:3px;background:rgba(120,135,220,.35);margin:12px auto 6px}
+.sheet-head{padding:6px 18px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.sheet-head h3{font-size:15px;font-weight:700}
+.sheet-head .close{width:30px;height:30px;border-radius:9px;background:rgba(120,135,220,.1);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-muted)}
+.sheet-body{padding:16px 18px 24px}
+
+/* ===== FORM ===== */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:7px}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:11px;padding:12px 14px;color:var(--text);font-size:13px;outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field input::placeholder,.field textarea::placeholder{color:var(--text-dim)}
+.field textarea{resize:vertical;min-height:70px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-primary{
+  width:100%;background:var(--primary);color:#fff;font-weight:700;font-size:14px;
+  padding:14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed}
+.upload-drop{
+  border:2px dashed var(--border);border-radius:14px;padding:24px 16px;text-align:center;
+  background:var(--bg-card);transition:all .2s;cursor:pointer;
+}
+.upload-drop:hover{border-color:var(--accent);background:rgba(69,82,230,.05)}
+.upload-drop i{font-size:28px;color:var(--accent);margin-bottom:10px}
+.upload-drop h4{font-size:13px;font-weight:600}
+.upload-drop p{font-size:11px;color:var(--text-muted);margin-top:4px}
+.upload-drop.has-file{border-style:solid;border-color:var(--green);background:rgba(39,196,152,.06)}
+.upload-drop.has-file i{color:var(--green)}
+
+/* ===== PDF VIEWER ===== */
+.viewer{position:fixed;inset:0;z-index:600;background:var(--bg-main);display:none;flex-direction:column}
+.viewer.show{display:flex}
+.viewer-bar{
+  height:54px;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:var(--bg-sec);border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.viewer-bar .vb-title{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer-bar .vb-btn{
+  width:36px;height:36px;border-radius:10px;background:rgba(120,135,220,.1);
+  display:flex;align-items:center;justify-content:center;font-size:14px;
+}
+.viewer-bar .vb-btn.dl{background:var(--primary);color:#fff}
+.viewer-frame{flex:1;border:none;width:100%;background:#1a1a2e}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--bg-elev);border:1px solid var(--border);color:var(--text);
+  padding:11px 18px;border-radius:12px;font-size:12px;font-weight:600;z-index:800;
+  opacity:0;pointer-events:none;transition:all .3s;display:flex;align-items:center;gap:8px;max-width:90vw;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast i.ok{color:var(--green)}
+.toast i.err{color:var(--red)}
+
+/* ===== TABS ===== */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--bg-main);position:sticky;top:0;z-index:40}
+.tab{
+  flex:1;padding:13px 4px;text-align:center;font-size:13px;font-weight:600;color:var(--text-muted);
+  border-bottom:2px solid transparent;cursor:pointer;
+}
+.tab.on{color:#fff;border-bottom-color:var(--accent)}
+
+/* ===== AUTH GUARD ===== */
+.guard{
+  position:fixed;inset:0;z-index:999;background:var(--bg-main);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;padding:30px;text-align:center;
+}
+.guard .brand-mark{width:60px;height:60px;border-radius:16px;margin-bottom:18px}
+.guard h2{font-size:18px;margin-bottom:8px}
+.guard p{font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.5}
+.guard button{background:var(--primary);color:#fff;font-weight:700;font-size:14px;padding:13px 28px;border-radius:12px}
+
+@media(min-width:700px){
+  .app{max-width:560px}
+}
+@media(max-width:360px){
+  .quick-actions{grid-template-columns:repeat(4,1fr);gap:6px}
+  .qa span{font-size:10px}
+  .fcard{width:220px}
+  .rcard{width:138px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== AUTH GUARD (hidden once user loads) ===== -->
+<div class="guard" id="guard" style="display:none">
+  <div class="brand-mark"><i class="fas fa-book-open"></i></div>
+  <h2>Sign in to StudyHub</h2>
+  <p>You need to be signed in to your StudentX account to access learning materials, upload PDFs and track your progress.</p>
+  <button onclick="window.location.href='login.html'">Go to Login</button>
+</div>
+
+<div class="app" id="app" style="display:none">
+
+  <!-- ===== TOP APP BAR ===== -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="brand-mark"><i class="fas fa-book-open"></i></div>
+        <div class="brand-text">
+          <h1>StudentX StudyHub</h1>
+          <span>Learn. Discover. Achieve.</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="openUpload()" title="Upload PDF"><i class="fas fa-plus"></i></button>
+        <button class="icon-btn" onclick="openLibrary()" title="Library"><i class="fas fa-layer-group"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== TAB SWITCH (Dashboard / Library) ===== -->
+  <div class="tabs">
+    <div class="tab on" data-view="dashboard" onclick="switchView('dashboard')">Dashboard</div>
+    <div class="tab" data-view="library" onclick="switchView('library')">Library</div>
+    <div class="tab" data-view="saved" onclick="switchView('saved')">Saved</div>
+  </div>
+
+  <!-- =========================================== -->
+  <!-- ============ DASHBOARD VIEW =============== -->
+  <!-- =========================================== -->
+  <section class="view active" id="view-dashboard">
+
+    <!-- WELCOME -->
+    <div class="welcome">
+      <div class="welcome-row">
+        <img id="welcomeAvatar" class="avatar" src="" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="welcome-name">Welcome back,<b id="welcomeName">Student</b></div>
+          <div class="welcome-tag"><i class="fas fa-bolt"></i> <span id="welcomeStreak">Keep your learning streak going today</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-wrap">
+      <div class="search">
+        <i class="fas fa-search"></i>
+        <input id="dashSearch" type="text" placeholder="Search materials, courses, books..." oninput="onDashSearch(this.value)">
+        <button class="filter-btn" onclick="openLibrary()" title="Browse library"><i class="fas fa-sliders"></i></button>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="quick-actions">
+      <button class="qa" onclick="openLibrary('textbook')">
+        <div class="qa-icon a1"><i class="fas fa-book"></i></div>
+        <span>Library</span>
+      </button>
+      <button class="qa" onclick="openLibrary('past_question')">
+        <div class="qa-icon a2"><i class="fas fa-file-pen"></i></div>
+        <span>Past Q</span>
+      </button>
+      <button class="qa" onclick="toast('Courses (Phase 3)','ok')">
+        <div class="qa-icon a3"><i class="fas fa-graduation-cap"></i></div>
+        <span>Courses</span>
+      </button>
+      <button class="qa" onclick="toast('StudyHub AI (Phase 5)','ok')">
+        <div class="qa-icon a4"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <span>AI Tutor</span>
+      </button>
+    </div>
+
+    <!-- FEATURED COURSES -->
+    <div class="section">
+      <div class="section-head">
+        <h2>Featured Courses</h2>
+        <a class="more" onclick="toast('Courses (Phase 3)','ok')">See all <i class="fas fa-chevron-right"></i></a>
+      </div>
+      <div class="hscroll" id="featuredScroll">
+        <div class="sk-card skeleton"></div><div class="sk-card skeleton"></div>
+      </div>
+    </div>
+
+    <!-- CONTINUE LEARNING -->
+    <div class="section" id="continueSection" style="display:none">
+      <div class="section-head">
+        <h2>Continue Learning</h2>
+        <a class="more" onclick="toast('Courses (Phase 3)','ok')">All courses <i class="fas fa-chevron-right"></i></a>
+      </div>
+      <div class="hscroll" id="continueScroll"></div>
+    </div>
+
+    <!-- AI ENTRY -->
+    <div class="section">
+      <div class="ai-banner">
+        <div class="ai-row">
+          <div class="ai-orb"><i class="fas fa-wand-magic-sparkles"></i></div>
+          <div class="ai-text">
+            <h3>StudyHub AI</h3>
+            <p>Ask questions, summarise PDFs, generate quizzes & flashcards, get step-by-step solutions.</p>
+          </div>
+        </div>
+        <button class="ai-go" onclick="toast('StudyHub AI launches in Phase 5','ok')">
+          <i class="fas fa-arrow-right"></i> Open AI Tutor
+        </button>
+      </div>
+    </div>
+
+    <!-- RECENTLY UPLOADED -->
+    <div class="section">
+      <div class="section-head">
+        <h2>Recently Uploaded</h2>
+        <a class="more" onclick="openLibrary()">View all <i class="fas fa-chevron-right"></i></a>
+      </div>
+      <div class="hscroll" id="recentScroll">
+        <div class="sk-card skeleton"></div><div class="sk-card skeleton"></div><div class="sk-card skeleton"></div>
+      </div>
+    </div>
+
+    <!-- LEARNING PROGRESS -->
+    <div class="section">
+      <div class="section-head"><h2>Your Learning Progress</h2></div>
+      <div class="progress-card">
+        <div class="progress-top">
+          <h3>This week</h3>
+          <span id="progPct">0%</span>
+        </div>
+        <div class="progress-ring-wrap">
+          <div class="progress-ring">
+            <svg width="88" height="88" viewBox="0 0 88 88">
+              <circle cx="44" cy="44" r="38" stroke="rgba(120,135,220,.15)" stroke-width="8" fill="none"/>
+              <circle id="progRing" cx="44" cy="44" r="38" stroke="url(#g)" stroke-width="8" fill="none"
+                stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"/>
+              <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#2E38A3"/>
+                  <stop offset="100%" stop-color="#4552E6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="pct"><span id="progNum">0</span><small>completed</small></div>
+          </div>
+          <div class="progress-stats">
+            <div class="pstat"><b id="statSaved">0</b><span>Saved</span></div>
+            <div class="pstat"><b id="statDownloads">0</b><span>Downloads</span></div>
+            <div class="pstat"><b id="statViewed">0</b><span>Viewed</span></div>
+            <div class="pstat"><b id="statCourses">0</b><span>Courses</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECOMMENDED -->
+    <div class="section">
+      <div class="section-head"><h2>Recommended for You</h2></div>
+      <div class="hscroll" id="recommendedScroll">
+        <div class="sk-card skeleton"></div><div class="sk-card skeleton"></div>
+      </div>
+    </div>
+
+    <!-- POPULAR TEXTBOOKS -->
+    <div class="section">
+      <div class="section-head">
+        <h2>Popular Textbooks</h2>
+        <a class="more" onclick="openLibrary('textbook')">More <i class="fas fa-chevron-right"></i></a>
+      </div>
+      <div class="hscroll" id="popularScroll">
+        <div class="sk-card skeleton"></div><div class="sk-card skeleton"></div>
+      </div>
+    </div>
+
+    <!-- PAST QUESTIONS -->
+    <div class="section">
+      <div class="section-head">
+        <h2>Past Examination Questions</h2>
+        <a class="more" onclick="openLibrary('past_question')">Browse <i class="fas fa-chevron-right"></i></a>
+      </div>
+      <div class="pq-grid">
+        <button class="pq" onclick="openLibrary('past_question','jamb')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#2E38A3,#4552E6)"><i class="fas fa-file-pen"></i></div>
+          <div class="pq-name">JAMB</div><div class="pq-count">UTME</div>
+        </button>
+        <button class="pq" onclick="openLibrary('past_question','waec')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#0E7C7B,#27C498)"><i class="fas fa-file-pen"></i></div>
+          <div class="pq-name">WAEC</div><div class="pq-count">SSCE</div>
+        </button>
+        <button class="pq" onclick="openLibrary('past_question','neco')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#A3641E,#F5B642)"><i class="fas fa-file-pen"></i></div>
+          <div class="pq-name">NECO</div><div class="pq-count">SSCE</div>
+        </button>
+        <button class="pq" onclick="openLibrary('past_question','university')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#5B2EA3,#8E52E6)"><i class="fas fa-university"></i></div>
+          <div class="pq-name">University</div><div class="pq-count">Exams</div>
+        </button>
+        <button class="pq" onclick="openLibrary('past_question','departmental')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#A3266E,#E6458E)"><i class="fas fa-building-columns"></i></div>
+          <div class="pq-name">Dept</div><div class="pq-count">Papers</div>
+        </button>
+        <button class="pq" onclick="toast('CBT practice (Phase 4)','ok')">
+          <div class="pq-icon" style="background:linear-gradient(135deg,#0D1442,#2E38A3)"><i class="fas fa-laptop-code"></i></div>
+          <div class="pq-name">CBT</div><div class="pq-count">Practice</div>
+        </button>
+      </div>
+    </div>
+
+    <div style="height:24px"></div>
+  </section>
+
+  <!-- =========================================== -->
+  <!-- ============ LIBRARY VIEW ================= -->
+  <!-- =========================================== -->
+  <section class="view" id="view-library">
+    <div class="filter-bar" id="filterBar">
+      <div class="chip-f on" data-type="all" onclick="setFilter(this,'all')">All</div>
+      <div class="chip-f" data-type="textbook" onclick="setFilter(this,'textbook')">Textbooks</div>
+      <div class="chip-f" data-type="lecture_note" onclick="setFilter(this,'lecture_note')">Lecture Notes</div>
+      <div class="chip-f" data-type="handout" onclick="setFilter(this,'handout')">Handouts</div>
+      <div class="chip-f" data-type="research" onclick="setFilter(this,'research')">Research</div>
+      <div class="chip-f" data-type="past_question" onclick="setFilter(this,'past_question')">Past Questions</div>
+    </div>
+
+    <div style="padding:12px 16px">
+      <div class="search">
+        <i class="fas fa-search"></i>
+        <input id="libSearch" type="text" placeholder="Search by title, subject, course code..." oninput="onLibSearch(this.value)">
+      </div>
+    </div>
+
+    <div id="libraryList">
+      <div class="sk-list skeleton"></div>
+      <div class="sk-list skeleton"></div>
+      <div class="sk-list skeleton"></div>
+    </div>
+    <div style="height:30px"></div>
+  </section>
+
+  <!-- =========================================== -->
+  <!-- ============ SAVED VIEW =================== -->
+  <!-- =========================================== -->
+  <section class="view" id="view-saved">
+    <div style="padding:18px 16px 6px">
+      <h2 style="font-size:16px">Saved Resources</h2>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:4px">Your bookmarked learning materials</p>
+    </div>
+    <div id="savedList">
+      <div class="sk-list skeleton"></div>
+      <div class="sk-list skeleton"></div>
+    </div>
+    <div style="height:30px"></div>
+  </section>
+
+</div>
+
+<!-- ===== BOTTOM NAV ===== -->
+<nav class="bnav">
+  <div class="nb" onclick="go('home.html')"><i class="fas fa-home"></i><span>Home</span></div>
+  <div class="nb" onclick="go('video.html')"><i class="fas fa-video"></i><span>Video</span></div>
+  <div class="nb" onclick="go('chat.html')"><i class="fas fa-comment-dots"></i><span>Chat</span></div>
+  <div class="nb on" onclick="go('studyhub.html')"><i class="fas fa-book-open"></i><span>StudyHub</span></div>
+  <div class="nb" onclick="go('profile.html')"><i class="fas fa-user"></i><span>Profile</span></div>
+</nav>
+
+<!-- ===== UPLOAD SHEET ===== -->
+<div class="overlay" id="uploadOverlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Upload Learning Material</h3>
+      <button class="close" onclick="closeUpload()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>PDF File *</label>
+        <div class="upload-drop" id="dropZone" onclick="document.getElementById('pdfInput').click()">
+          <i class="fas fa-cloud-arrow-up"></i>
+          <h4 id="dropTitle">Tap to choose a PDF</h4>
+          <p id="dropSub">Max 25MB · PDF only</p>
+        </div>
+        <input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="onPdfPick(event)">
+      </div>
+      <div class="field">
+        <label>Title *</label>
+        <input type="text" id="upTitle" placeholder="e.g. Introduction to Calculus">
+      </div>
+      <div class="field">
+        <label>Description</label>
+        <textarea id="upDesc" placeholder="Short summary of what this material covers"></textarea>
+      </div>
+      <div class="field">
+        <label>Resource Type</label>
+        <select id="upType">
+          <option value="lecture_note">Lecture Note</option>
+          <option value="textbook">Textbook</option>
+          <option value="handout">Handout</option>
+          <option value="research">Research Material</option>
+          <option value="past_question">Past Question</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Subject</label><input type="text" id="upSubject" placeholder="Mathematics"></div>
+        <div class="field"><label>Course Code</label><input type="text" id="upCode" placeholder="MTH101"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Institution</label><input type="text" id="upInst" placeholder="University of Lagos"></div>
+        <div class="field"><label>Faculty</label><input type="text" id="upFac" placeholder="Science"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Department</label><input type="text" id="upDept" placeholder="Mathematics"></div>
+        <div class="field"><label>Academic Level</label>
+          <select id="upLevel">
+            <option value="general">General</option>
+            <option value="100">100 Level</option>
+            <option value="200">200 Level</option>
+            <option value="300">300 Level</option>
+            <option value="400">400 Level</option>
+            <option value="500">500 Level</option>
+            <option value="postgraduate">Postgraduate</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" id="examWrap" style="display:none">
+        <label>Examination Type</label>
+        <select id="upExam">
+          <option value="">— Select —</option>
+          <option value="jamb">JAMB (UTME)</option>
+          <option value="waec">WAEC (SSCE)</option>
+          <option value="neco">NECO (SSCE)</option>
+          <option value="university">University Exam</option>
+          <option value="departmental">Departmental Exam</option>
+        </select>
+      </div>
+      <button class="btn-primary" id="uploadBtn" onclick="submitUpload()">
+        <i class="fas fa-cloud-arrow-up"></i> Upload Material
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PDF VIEWER ===== -->
+<div class="viewer" id="viewer">
+  <div class="viewer-bar">
+    <button class="vb-btn" onclick="closeViewer()"><i class="fas fa-arrow-left"></i></button>
+    <div class="vb-title" id="viewerTitle">Document</div>
+    <button class="vb-btn dl" onclick="downloadCurrent()" title="Download"><i class="fas fa-download"></i></button>
+    <button class="vb-btn" onclick="toggleFavFromViewer()" title="Save"><i class="far fa-bookmark" id="viewerFav"></i></button>
+  </div>
+  <iframe class="viewer-frame" id="viewerFrame" src=""></iframe>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"><i class="fas fa-check-circle ok"></i><span id="toastMsg">Done</span></div>
+
+<!-- ===== SUPABASE ===== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://acragelglvdnqhvbjcgx.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_O2kgvCZ8CxPKghH7MJn7nw_R-l61YuH";
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const BUCKET="studyhub-pdfs";
+const RES_TABLE="studyhub_resources";
+const BM_TABLE="studyhub_bookmarks";
+const DL_TABLE="studyhub_downloads";
+const VW_TABLE="studyhub_views";
+const PR_TABLE="studyhub_course_progress";
+
+// Cover image pool (realistic educational photography, no cartoons)
+const COVERS=[
+  "https://images.unsplash.com/photo-1532012197267-da84d127e7c5?w=400&q=70",
+  "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=400&q=70",
+  "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=400&q=70",
+  "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=400&q=70",
+  "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&q=70",
+  "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&q=70",
+  "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=400&q=70",
+  "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=400&q=70",
+  "https://images.unsplash.com/photo-1554475901-4539dd07cce7?w=400&q=70",
+  "https://images.unsplash.com/photo-1517842645767-c639042777db?w=400&q=70",
+  "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=400&q=70",
+  "https://images.unsplash.com/photo-1494256997604-768d1f608cac?w=400&q=70"
+];
+function coverFor(r){
+  if(r.cover_url) return r.cover_url;
+  return COVERS[(r.id?hashStr(r.id):Math.floor(Math.random()*COVERS.length))%COVERS.length];
+}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+
+const DEFAULT_AVATAR="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&q=70";
+
+let currentUser=null;
+let currentProfile=null;
+let allResources=[];
+let savedIds=new Set();
+let currentFilter='all';
+let currentSearch='';
+let libSearch='';
+let currentViewerResource=null;
+
+/* ============ INIT ============ */
+async function init(){
+  try{
+    const {data:{user},error}=await supabaseClient.auth.getUser();
+    if(error||!user){
+      document.getElementById('guard').style.display='flex';
+      return;
+    }
+    currentUser=user;
+    await loadProfile();
+    document.getElementById('app').style.display='block';
+    await loadSavedIds();
+    await Promise.all([loadFeatured(),loadRecent(),loadRecommended(),loadPopular(),loadLibrary(),loadSaved(),loadProgress(),loadContinueLearning()]);
+  }catch(e){
+    console.error('init error',e);
+    document.getElementById('guard').style.display='flex';
+    document.querySelector('#guard p').textContent='Could not reach StudyHub. Please check your connection and sign in again.';
+  }
+}
+
+async function loadProfile(){
+  try{
+    const {data}=await supabaseClient.from('profiles').select('full_name,username,avatar_url').eq('id',currentUser.id).single();
+    currentProfile=data||{};
+  }catch(e){currentProfile={}}
+  const name=(currentProfile.full_name||currentProfile.username||(currentUser.email||'Student').split('@')[0]);
+  document.getElementById('welcomeName').textContent=name;
+  const av=currentProfile.avatar_url||DEFAULT_AVATAR;
+  document.getElementById('welcomeAvatar').src=av;
+}
+
+/* ============ SAVED IDS ============ */
+async function loadSavedIds(){
+  savedIds.clear();
+  try{
+    const {data}=await supabaseClient.from(BM_TABLE).select('resource_id').eq('user_id',currentUser.id);
+    (data||[]).forEach(r=>savedIds.add(r.resource_id));
+  }catch(e){console.warn('loadSavedIds',e)}
+}
+
+/* ============ FEATURED ============ */
+async function loadFeatured(){
+  const el=document.getElementById('featuredScroll');
+  try{
+    const {data,error}=await supabaseClient.from(RES_TABLE)
+      .select('*').eq('is_published',true).eq('is_featured',true)
+      .order('created_at',{ascending:false}).limit(8);
+    if(error)throw error;
+    if(!data||!data.length){el.innerHTML=emptyInline('No featured courses yet');return}
+    // Group by subject to look like "courses"
+    el.innerHTML=data.map(r=>featuredCardHTML(r)).join('');
+  }catch(e){
+    el.innerHTML=emptyInline('Could not load featured courses',true,'loadFeatured()');
+  }
+}
+function featuredCardHTML(r){
+  const cover=coverFor(r);
+  const inst=r.institution||r.department||'StudentX';
+  return `<div class="fcard" onclick="openResource('${r.id}')">
+    <div class="fcard-cover"><img src="${cover}" alt="" loading="lazy"><span class="badge">FEATURED</span></div>
+    <div class="fcard-body">
+      <div class="fcard-tag">${escapeHtml(r.subject||r.resource_type||'Course')}</div>
+      <div class="fcard-title">${escapeHtml(r.title)}</div>
+      <div class="fcard-meta">
+        <span><i class="fas fa-book"></i> ${r.page_count||'PDF'}</span>
+        <span><i class="fas fa-download"></i> ${fmtNum(r.download_count||0)}</span>
+      </div>
+      <div class="fcard-foot">
+        <div class="inst"><img src="${DEFAULT_AVATAR}" alt=""><b>${escapeHtml(inst)}</b></div>
+        <button class="btn-enrol" onclick="event.stopPropagation();openResource('${r.id}')">Open</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ============ RECENT ============ */
+async function loadRecent(){
+  const el=document.getElementById('recentScroll');
+  try{
+    const {data,error}=await supabaseClient.from(RES_TABLE)
+      .select('*').eq('is_published',true)
+      .order('created_at',{ascending:false}).limit(10);
+    if(error)throw error;
+    if(!data||!data.length){el.innerHTML=emptyInline('Be the first to upload');return}
+    el.innerHTML=data.map(r=>resourceCardHTML(r)).join('');
+  }catch(e){
+    el.innerHTML=emptyInline('Could not load recent uploads',true,'loadRecent()');
+  }
+}
+
+/* ============ RECOMMENDED ============ */
+async function loadRecommended(){
+  const el=document.getElementById('recommendedScroll');
+  try{
+    const {data,error}=await supabaseClient.from(RES_TABLE)
+      .select('*').eq('is_published',true)
+      .order('download_count',{ascending:false}).limit(8);
+    if(error)throw error;
+    if(!data||!data.length){el.innerHTML=emptyInline('Nothing to recommend yet');return}
+    el.innerHTML=data.map(r=>resourceCardHTML(r)).join('');
+  }catch(e){
+    el.innerHTML=emptyInline('Could not load recommendations',true,'loadRecommended()');
+  }
+}
+
+/* ============ POPULAR TEXTBOOKS ============ */
+async function loadPopular(){
+  const el=document.getElementById('popularScroll');
+  try{
+    const {data,error}=await supabaseClient.from(RES_TABLE)
+      .select('*').eq('is_published',true).eq('resource_type','textbook')
+      .order('download_count',{ascending:false}).limit(8);
+    if(error)throw error;
+    if(!data||!data.length){el.innerHTML=emptyInline('No textbooks yet');return}
+    el.innerHTML=data.map(r=>resourceCardHTML(r)).join('');
+  }catch(e){
+    el.innerHTML=emptyInline('Could not load textbooks',true,'loadPopular()');
+  }
+}
+
+function resourceCardHTML(r){
+  const cover=coverFor(r);
+  const fav=savedIds.has(r.id);
+  return `<div class="rcard" onclick="openResource('${r.id}')">
+    <div class="rcard-cover">
+      <img src="${cover}" alt="" loading="lazy">
+      <span class="type">${typeLabel(r.resource_type)}</span>
+      <button class="fav ${fav?'on':''}" onclick="event.stopPropagation();toggleFav('${r.id}',this)"><i class="${fav?'fas':'far'} fa-bookmark"></i></button>
+    </div>
+    <div class="rcard-body">
+      <div class="rcard-title">${escapeHtml(r.title)}</div>
+      <div class="rcard-meta">${escapeHtml(r.subject||r.course_code||'Material')}</div>
+      <div class="rcard-stat">
+        <span><i class="fas fa-download"></i> ${fmtNum(r.download_count||0)}</span>
+        <span><i class="fas fa-eye"></i> ${fmtNum(r.view_count||0)}</span>
+      </div>
+    </div>
+  </div>`;
+}
+function typeLabel(t){
+  return {textbook:'Book',lecture_note:'Note',handout:'Handout',research:'Research',past_question:'Past Q',other:'Doc'}[t]||'Doc';
+}
+
+/* ============ LIBRARY ============ */
+async function loadLibrary(){
+  const el=document.getElementById('libraryList');
+  el.innerHTML='<div class="sk-list skeleton"></div><div class="sk-list skeleton"></div><div class="sk-list skeleton"></div>';
+  try{
+    let q=supabaseClient.from(RES_TABLE).select('*').eq('is_published',true);
+    if(currentFilter!=='all') q=q.eq('resource_type',currentFilter);
+    q=q.order('created_at',{ascending:false}).limit(60);
+    const {data,error}=await q;
+    if(error)throw error;
+    allResources=data||[];
+    renderLibrary();
+  }catch(e){
+    el.innerHTML=`<div class="state"><i class="fas fa-triangle-exclamation"></i><h3>Could not load library</h3><p>${escapeHtml(e.message||'Unknown error')}</p><button onclick="loadLibrary()">Try again</button></div>`;
+  }
+}
+function renderLibrary(){
+  const el=document.getElementById('libraryList');
+  let list=allResources;
+  if(libSearch){
+    const s=libSearch.toLowerCase();
+    list=list.filter(r=>[r.title,r.subject,r.course_code,r.institution,r.department,r.faculty].filter(Boolean).join(' ').toLowerCase().includes(s));
+  }
+  if(!list.length){
+    el.innerHTML=`<div class="state"><i class="fas fa-folder-open"></i><h3>No materials found</h3><p>Try a different search term or filter, or upload a new material to the library.</p><button onclick="openUpload()"><i class="fas fa-plus"></i> Upload Material</button></div>`;
+    return;
+  }
+  el.innerHTML=list.map(r=>libraryCardHTML(r)).join('');
+}
+function libraryCardHTML(r){
+  const cover=coverFor(r);
+  const fav=savedIds.has(r.id);
+  return `<div class="lcard" onclick="openResource('${r.id}')">
+    <div class="lcard-cover"><img src="${cover}" alt="" loading="lazy"><span class="pdf-tag">PDF</span></div>
+    <div class="lcard-body">
+      <div>
+        <div class="lcard-title">${escapeHtml(r.title)}</div>
+        <div class="lcard-desc">${escapeHtml(r.description||r.subject||'Learning material')}</div>
+      </div>
+      <div class="lcard-meta">
+        ${r.course_code?`<span class="chip">${escapeHtml(r.course_code)}</span>`:''}
+        ${r.subject?`<span><i class="fas fa-tag"></i> ${escapeHtml(r.subject)}</span>`:''}
+        ${r.academic_level&&r.academic_level!=='general'?`<span><i class="fas fa-layer-group"></i> ${r.academic_level} Lvl</span>`:''}
+      </div>
+    </div>
+    <div class="lcard-actions">
+      <button class="l-fav ${fav?'on':''}" onclick="event.stopPropagation();toggleFav('${r.id}',this)"><i class="${fav?'fas':'far'} fa-bookmark"></i></button>
+      <button class="l-dl" onclick="event.stopPropagation();downloadResource('${r.id}')"><i class="fas fa-download"></i></button>
+    </div>
+  </div>`;
+}
+
+/* ============ SAVED VIEW ============ */
+async function loadSaved(){
+  const el=document.getElementById('savedList');
+  el.innerHTML='<div class="sk-list skeleton"></div><div class="sk-list skeleton"></div>';
+  try{
+    if(!savedIds.size){
+      el.innerHTML=`<div class="state"><i class="far fa-bookmark"></i><h3>No saved materials yet</h3><p>Tap the bookmark icon on any resource to save it here for quick access.</p><button onclick="switchView('library')">Browse Library</button></div>`;
+      return;
+    }
+    const ids=Array.from(savedIds);
+    const {data,error}=await supabaseClient.from(RES_TABLE).select('*').in('id',ids);
+    if(error)throw error;
+    if(!data||!data.length){
+      el.innerHTML=`<div class="state"><i class="far fa-bookmark"></i><h3>No saved materials yet</h3><p>Tap the bookmark icon on any resource to save it here for quick access.</p><button onclick="switchView('library')">Browse Library</button></div>`;
+      return;
+    }
+    el.innerHTML=data.map(r=>libraryCardHTML(r)).join('');
+  }catch(e){
+    el.innerHTML=`<div class="state"><i class="fas fa-triangle-exclamation"></i><h3>Could not load saved</h3><p>${escapeHtml(e.message||'')}</p><button onclick="loadSaved()">Try again</button></div>`;
+  }
+}
+
+/* ============ CONTINUE LEARNING ============ */
+async function loadContinueLearning(){
+  const el=document.getElementById('continueSection');
+  try{
+    const {data,error}=await supabaseClient.from(PR_TABLE)
+      .select('*').eq('user_id',currentUser.id)
+      .order('last_opened_at',{ascending:false}).limit(6);
+    if(error)throw error;
+    if(!data||!data.length){return}
+    el.style.display='block';
+    document.getElementById('continueScroll').innerHTML=data.map(c=>{
+      const pct=Math.round(c.progress_pct||0);
+      return `<div class="cl-card" onclick="toast('Courses (Phase 3)','ok')">
+        <div class="cl-cover"><img src="${c.course_cover||COVERS[0]}" alt="" loading="lazy">
+          <div class="cl-bar"><i style="width:${pct}%"></i></div>
+        </div>
+        <div class="cl-body">
+          <div class="cl-pct">${pct}% complete</div>
+          <div class="cl-title">${escapeHtml(c.course_title)}</div>
+          <div class="cl-meta">${escapeHtml(c.instructor_name||'StudentX Course')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){/* silent - phase 3 not active */}
+}
+
+/* ============ PROGRESS ============ */
+async function loadProgress(){
+  try{
+    const [bm,dl,vw,pr]=await Promise.all([
+      supabaseClient.from(BM_TABLE).select('id', {count:'exact', head:true}).eq('user_id',currentUser.id),
+      supabaseClient.from(DL_TABLE).select('id', {count:'exact', head:true}).eq('user_id',currentUser.id),
+      supabaseClient.from(VW_TABLE).select('id', {count:'exact', head:true}).eq('user_id',currentUser.id),
+      supabaseClient.from(PR_TABLE).select('progress_pct', {count:'exact', head:true}).eq('user_id',currentUser.id)
+    ]);
+    const b=bm.count||0,d=dl.count||0,v=vw.count||0,p=pr.count||0;
+    document.getElementById('statSaved').textContent=b;
+    document.getElementById('statDownloads').textContent=d;
+    document.getElementById('statViewed').textContent=v;
+    document.getElementById('statCourses').textContent=p;
+    // Weekly completion rate (simple heuristic from activity)
+    const pct=Math.min(100,Math.round((d+v+p*5+b*2)/3));
+    document.getElementById('progPct').textContent=pct+'%';
+    document.getElementById('progNum').textContent=pct;
+    const ring=document.getElementById('progRing');
+    const circ=2*Math.PI*38;
+    ring.style.strokeDashoffset=circ-(circ*pct/100);
+  }catch(e){console.warn('progress',e)}
+}
+
+/* ============ VIEW SWITCH ============ */
+function switchView(v){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('active',s.id==='view-'+v));
+  window.scrollTo(0,0);
+  if(v==='saved') loadSaved();
+  if(v==='library'&&!allResources.length) loadLibrary();
+}
+function openLibrary(type,exam){
+  switchView('library');
+  if(type){
+    currentFilter=type;
+    document.querySelectorAll('.chip-f').forEach(c=>c.classList.toggle('on',c.dataset.type===type));
+  }
+  if(exam){
+    // map exam filter via search chip - we'll just search by exam name
+    libSearch=exam;
+    document.getElementById('libSearch').value=exam;
+  }
+  loadLibrary();
+}
+function setFilter(el,type){
+  document.querySelectorAll('.chip-f').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  currentFilter=type;
+  loadLibrary();
+}
+function onLibSearch(v){libSearch=v;renderLibrary()}
+function onDashSearch(v){
+  if(v.length>1){
+    switchView('library');
+    document.getElementById('libSearch').value=v;
+    libSearch=v;
+    if(!allResources.length) loadLibrary(()=>renderLibrary());
+    else renderLibrary();
+  }
+}
+
+/* ============ OPEN RESOURCE ============ */
+async function openResource(id){
+  const {data,error}=await supabaseClient.from(RES_TABLE).select('*').eq('id',id).single();
+  if(error||!data){toast('Could not open material','err');return}
+  currentViewerResource=data;
+  document.getElementById('viewerTitle').textContent=data.title;
+  document.getElementById('viewerFrame').src=data.file_url+'#toolbar=1&navpanes=0';
+  const fav=savedIds.has(id);
+  document.getElementById('viewerFav').className=fav?'fas fa-bookmark':'far fa-bookmark';
+  document.getElementById('viewer').classList.add('show');
+  document.body.classList.add('no-scroll');
+  // log view
+  try{
+    await supabaseClient.from(VW_TABLE).insert({user_id:currentUser.id,resource_id:id});
+    await supabaseClient.from(RES_TABLE).update({view_count:(data.view_count||0)+1}).eq('id',id);
+  }catch(e){}
+}
+function closeViewer(){
+  document.getElementById('viewer').classList.remove('show');
+  document.getElementById('viewerFrame').src='';
+  document.body.classList.remove('no-scroll');
+  currentViewerResource=null;
+}
+
+/* ============ DOWNLOAD ============ */
+async function downloadResource(id){
+  const r=allResources.find(x=>x.id===id)||currentViewerResource;
+  if(!r){const {data}=await supabaseClient.from(RES_TABLE).select('*').eq('id',id).single();if(data){return downloadResourceDirect(data)}return}
+  return downloadResourceDirect(r);
+}
+async function downloadResourceDirect(r){
+  try{
+    // log download
+    await supabaseClient.from(DL_TABLE).insert({user_id:currentUser.id,resource_id:r.id});
+    // trigger browser download
+    const a=document.createElement('a');
+    a.href=r.file_url;
+    a.download=(r.title||'document').replace(/[^\w\-]+/g,'_')+'.pdf';
+    a.target='_blank';
+    document.body.appendChild(a);a.click();a.remove();
+    toast('Download started','ok');
+    loadProgress();
+  }catch(e){toast('Download failed','err')}
+}
+function downloadCurrent(){if(currentViewerResource)downloadResourceDirect(currentViewerResource)}
+
+/* ============ FAVOURITES ============ */
+async function toggleFav(id,btnEl){
+  if(savedIds.has(id)){
+    try{await supabaseClient.from(BM_TABLE).delete().eq('user_id',currentUser.id).eq('resource_id',id);savedIds.delete(id);toast('Removed from saved','ok')}catch(e){toast('Could not remove','err')}
+  }else{
+    try{await supabaseClient.from(BM_TABLE).insert({user_id:currentUser.id,resource_id:id});savedIds.add(id);toast('Saved to favourites','ok')}catch(e){toast('Could not save','err')}
+  }
+  // refresh icons
+  document.querySelectorAll(`[onclick*="${id}"]`).forEach(()=>{});
+  if(btnEl){
+    const on=savedIds.has(id);
+    btnEl.classList.toggle('on',on);
+    btnEl.querySelector('i').className=on?'fas fa-bookmark':'far fa-bookmark';
+  }
+  // refresh views
+  loadRecent();loadRecommended();loadPopular();
+  if(document.getElementById('view-saved').classList.contains('active'))loadSaved();
+  if(document.getElementById('view-library').classList.contains('active'))renderLibrary();
+  loadProgress();
+}
+function toggleFavFromViewer(){
+  if(!currentViewerResource)return;
+  toggleFav(currentViewerResource.id,null);
+  const on=savedIds.has(currentViewerResource.id);
+  document.getElementById('viewerFav').className=on?'fas fa-bookmark':'far fa-bookmark';
+}
+
+/* ============ UPLOAD ============ */
+let pickedFile=null;
+function openUpload(){
+  document.getElementById('uploadOverlay').classList.add('show');
+  document.body.classList.add('no-scroll');
+}
+function closeUpload(){
+  document.getElementById('uploadOverlay').classList.remove('show');
+  document.body.classList.remove('no-scroll');
+}
+function onPdfPick(e){
+  const f=e.target.files[0];
+  if(!f)return;
+  if(f.type!=='application/pdf'){toast('Please choose a PDF file','err');return}
+  if(f.size>25*1024*1024){toast('File too large (max 25MB)','err');return}
+  pickedFile=f;
+  const dz=document.getElementById('dropZone');
+  dz.classList.add('has-file');
+  document.getElementById('dropTitle').textContent=f.name;
+  document.getElementById('dropSub').textContent=fmtSize(f.size)+' · ready to upload';
+  // auto-fill title
+  if(!document.getElementById('upTitle').value){
+    document.getElementById('upTitle').value=f.name.replace(/\.pdf$/i,'').replace(/[_\-]+/g,' ');
+  }
+}
+// show exam field when past_question selected
+document.addEventListener('change',e=>{
+  if(e.target&&e.target.id==='upType'){
+    document.getElementById('examWrap').style.display=e.target.value==='past_question'?'block':'none';
+  }
+});
+
+async function submitUpload(){
+  if(!pickedFile){toast('Choose a PDF first','err');return}
+  const title=document.getElementById('upTitle').value.trim();
+  if(!title){toast('Enter a title','err');return}
+  const btn=document.getElementById('uploadBtn');
+  btn.disabled=true;
+  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading...';
+  try{
+    // 1. upload file to storage
+    const ext='pdf';
+    const path=`${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+    const up=await supabaseClient.storage.from(BUCKET).upload(path,pickedFile,{contentType:'application/pdf',upsert:false});
+    if(up.error)throw up.error;
+    const {data:pub}=supabaseClient.storage.from(BUCKET).getPublicUrl(path);
+    const fileUrl=pub.publicUrl;
+    // 2. insert resource row
+    const row={
+      title,
+      description:document.getElementById('upDesc').value.trim()||null,
+      file_url:fileUrl,
+      file_size_bytes:pickedFile.size,
+      resource_type:document.getElementById('upType').value,
+      subject:document.getElementById('upSubject').value.trim()||null,
+      course_code:document.getElementById('upCode').value.trim()||null,
+      institution:document.getElementById('upInst').value.trim()||null,
+      faculty:document.getElementById('upFac').value.trim()||null,
+      department:document.getElementById('upDept').value.trim()||null,
+      academic_level:document.getElementById('upLevel').value,
+      exam_type:document.getElementById('upExam').value||null,
+      uploaded_by:currentUser.id,
+      uploader_name:currentProfile.full_name||currentProfile.username||(currentUser.email||'').split('@')[0]
+    };
+    const {data:ins,error:insErr}=await supabaseClient.from(RES_TABLE).insert(row).select().single();
+    if(insErr)throw insErr;
+    toast('Material uploaded!','ok');
+    closeUpload();
+    resetUploadForm();
+    // refresh
+    loadRecent();loadLibrary();loadRecommended();loadProgress();
+  }catch(e){
+    console.error(e);
+    toast(e.message||'Upload failed','err');
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='<i class="fas fa-cloud-arrow-up"></i> Upload Material';
+  }
+}
+function resetUploadForm(){
+  pickedFile=null;
+  document.getElementById('pdfInput').value='';
+  document.getElementById('dropZone').classList.remove('has-file');
+  document.getElementById('dropTitle').textContent='Tap to choose a PDF';
+  document.getElementById('dropSub').textContent='Max 25MB · PDF only';
+  ['upTitle','upDesc','upSubject','upCode','upInst','upFac','upDept'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('upType').value='lecture_note';
+  document.getElementById('upLevel').value='general';
+  document.getElementById('upExam').value='';
+  document.getElementById('examWrap').style.display='none';
+}
+
+/* ============ HELPERS ============ */
+function fmtNum(n){return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':String(n)}
+function fmtSize(b){if(b<1024)return b+'B';if(b<1048576)return (b/1024).toFixed(0)+'KB';return (b/1048576).toFixed(1)+'MB'}
+function escapeHtml(s){return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function emptyInline(text,retry,fn){
+  return `<div class="rcard" style="width:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px 14px;color:var(--text-muted);font-size:12px">
+    <div>${escapeHtml(text)}${retry&&fn?`<br><button onclick="${fn}" style="margin-top:8px;color:var(--accent);font-size:11px;font-weight:600">Retry</button>`:''}</div></div>`;
+}
+function toast(msg,type){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.querySelector('i').className=type==='err'?'fas fa-circle-exclamation err':'fas fa-check-circle ok';
+  t.classList.add('show');
+  clearTimeout(window._tt);
+  window._tt=setTimeout(()=>t.classList.remove('show'),2400);
+}
+function go(url){window.location.href=url}
+
+// close overlay on backdrop click
+document.getElementById('uploadOverlay').addEventListener('click',e=>{if(e.target.id==='uploadOverlay')closeUpload()});
+
+// start
+init();
+</script>
+</body>
+</html>
