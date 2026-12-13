@@ -128,6 +128,28 @@ main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px
 .ai h2 svg{color:var(--accent)}
 .ai p{color:var(--text2);font-size:14px;margin:4px 0 12px}
 
+/* StudyHub AI chat */
+.ai-page{display:flex;flex-direction:column;gap:14px}
+.ai-hero-panel{padding:20px;border-radius:18px;border:1px solid var(--border);background:linear-gradient(135deg,rgba(220,39,67,.16),rgba(220,39,67,.035))}
+.ai-hero-panel h1{font-size:22px;display:flex;align-items:center;gap:9px}
+.ai-hero-panel h1 svg{color:var(--accent)}
+.ai-hero-panel p{color:var(--text2);font-size:14px;margin-top:5px}
+.ai-chat-panel{display:flex;flex-direction:column;gap:12px;min-height:260px;max-height:min(54vh,560px);overflow-y:auto;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--soft);scroll-behavior:smooth}
+.ai-message{max-width:min(92%,760px);padding:12px 14px;border-radius:15px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-message.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+.ai-message.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--border);border-bottom-left-radius:5px}
+.ai-message.pending{color:var(--text2);font-style:italic}
+.ai-compose{display:flex;align-items:flex-end;gap:9px;padding:10px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+.ai-compose textarea{flex:1;min-width:0;min-height:48px;max-height:160px;resize:vertical;padding:11px 12px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:14px}
+.ai-compose textarea::placeholder{color:var(--text2)}
+.ai-send{flex:none;min-height:44px;padding:0 18px;border-radius:12px;background:var(--grad);color:#fff;font-weight:700}
+.ai-send:disabled{opacity:.55;cursor:not-allowed}
+.ai-suggestions{display:flex;gap:8px;flex-wrap:wrap}
+.ai-suggestion{padding:9px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;font-weight:600}
+.ai-suggestion:hover{border-color:var(--accent);color:var(--accent)}
+.ai-disclaimer{font-size:12px;color:var(--text2)}
+@media(max-width:520px){.ai-compose{align-items:stretch}.ai-send{padding:0 14px}.ai-chat-panel{min-height:220px}}
+
 /* Library */
 .pagehead h1{font-size:22px;letter-spacing:-.02em}
 .pagehead p{color:var(--text2);font-size:14px}
@@ -400,6 +422,8 @@ const S = {
   lib: {q: "", faculty: "", level: "", subject: "", type: "", sort: "newest", items: [], total: 0, status: "idle", error: null, limit: 12, more: false}
 };
 const user = () => S.session && S.session.user;
+let studyAiMessages = [];
+let studyAiBusy = false;
 const memo = (k, fn) => (S.memo[k] ||= fn());
 
 /* ---------- reusable UI pieces ---------- */
@@ -609,6 +633,69 @@ async function fetchLib(append = false) {
   if (S.view === "library") renderLib();
 }
 
+function viewStudyAI() {
+  const welcome = studyAiMessages.length ? "" :
+    '<div class="ai-message assistant">Hi! I am StudentX StudyHub AI. Ask me to explain a topic step by step, summarise notes you paste here, create practice questions, or help plan your revision. You can chat in English or Hausa.</div>';
+  const messages = studyAiMessages.map(m =>
+    '<div class="ai-message ' + (m.role === "user" ? "user" : "assistant") + '">' + esc(m.content) + '</div>'
+  ).join("");
+  const pending = studyAiBusy ? '<div class="ai-message assistant pending">Thinking…</div>' : "";
+  $("#app").innerHTML = `
+    <section class="ai-page">
+      <div class="ai-hero-panel">
+        <h1>${ic("ai", 23)} StudyHub AI</h1>
+        <p>Your academic assistant for explanations, revision, summaries and practice questions.</p>
+      </div>
+      <div class="ai-chat-panel" id="studyAiChat" role="log" aria-live="polite" aria-label="StudyHub AI conversation">${welcome}${messages}${pending}</div>
+      <form class="ai-compose" id="studyAiForm">
+        <label class="sr" for="studyAiInput">Ask StudyHub AI a question</label>
+        <textarea id="studyAiInput" rows="2" maxlength="6000" placeholder="Ask a study question… (Enter to send, Shift + Enter for a new line)" ${studyAiBusy ? "disabled" : ""}></textarea>
+        <button class="ai-send" id="studyAiSend" type="submit" ${studyAiBusy ? "disabled" : ""}>${studyAiBusy ? "Sending…" : "Send"}</button>
+      </form>
+      <div class="ai-suggestions" aria-label="Suggested prompts">
+        <button class="ai-suggestion" type="button" data-act="ai-prompt" data-prompt="Explain photosynthesis step by step in simple English.">Explain a topic</button>
+        <button class="ai-suggestion" type="button" data-act="ai-prompt" data-prompt="Create 5 algebra practice questions with answers and explanations.">Practice questions</button>
+        <button class="ai-suggestion" type="button" data-act="ai-prompt" data-prompt="Help me create a 7-day revision plan.">Revision plan</button>
+      </div>
+      <p class="ai-disclaimer">AI can make mistakes. Verify important academic facts. For now, paste your notes into the chat; direct PDF analysis is not enabled yet.</p>
+    </section>`;
+  const chat = $("#studyAiChat");
+  if (chat) chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendStudyAI(promptOverride) {
+  if (studyAiBusy) return;
+  const input = $("#studyAiInput");
+  const prompt = String(promptOverride ?? (input ? input.value : "")).trim();
+  if (!prompt) return;
+  if (prompt.length > 6000) { toast("Your question is too long. Please shorten it."); return; }
+  if (DEMO || !sb || !user()) { toast("Sign in to your StudentX account to use StudyHub AI."); return; }
+
+  studyAiMessages.push({role:"user", content:prompt});
+  studyAiBusy = true;
+  viewStudyAI();
+  try {
+    const result = await sb.functions.invoke("studyhub-ai", {
+      body:{messages:studyAiMessages.slice(-10)}
+    });
+    if (result.error) {
+      let message = result.error.message || "The AI service could not be reached.";
+      if (result.data && result.data.error) message = result.data.error;
+      throw new Error(message);
+    }
+    if (!result.data || !result.data.answer) {
+      throw new Error(result.data && result.data.error ? result.data.error : "No response received. Please try again.");
+    }
+    studyAiMessages.push({role:"assistant", content:String(result.data.answer)});
+  } catch (error) {
+    console.error("StudentX StudyHub AI:", error);
+    studyAiMessages.push({role:"assistant", content:"I could not complete that request. " + errMsg(error)});
+  } finally {
+    studyAiBusy = false;
+    if (S.view === "ai") viewStudyAI();
+  }
+}
+
 function viewSoon(v) {
   $("#app").innerHTML = `<div class="pagehead"><h1>${esc(v.label === "Groups" ? "Study Communities" : v.label === "AI" ? "StudyHub AI" : v.label === "CBT" ? "Past Questions and CBT" : v.label === "Learning" ? "My Learning" : v.label)}</h1></div>
     <div class="card state" style="margin-top:14px"><b>Scheduled for Phase ${v.phase}</b>${esc(v.blurb)}<br><button class="btn primary" data-act="nav" data-view="home">Back to dashboard</button></div>`;
@@ -619,6 +706,7 @@ function render() {
   $("#shTabs").innerHTML = VIEWS.map(v => `<button data-act="nav" data-view="${v.id}" ${S.view === v.id ? 'aria-current="page"' : ""}>${ic(v.icon, 18)}<span>${v.label}</span></button>`).join("");
   if (S.view === "home") viewHome();
   else if (S.view === "library") viewLibrary();
+  else if (S.view === "ai") viewStudyAI();
   else viewSoon(VIEWS.find(v => v.id === S.view));
   window.scrollTo(0, 0);
 }
@@ -686,6 +774,7 @@ document.addEventListener("click", e => {
   if (a === "close-modal") { if (e.target.closest(".modal") && !e.target.closest(".mclose")) return; closeModal(); return; }
   e.stopPropagation();
   if (a === "nav") { closeModal(); go(t.dataset.view); }
+  else if (a === "ai-prompt") { const input = $("#studyAiInput"); if (input) { input.value = t.dataset.prompt || ""; input.focus(); } }
   else if (a === "open-res") openRes(t.dataset.id);
   else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
   else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
@@ -703,9 +792,10 @@ document.addEventListener("change", e => {
 document.addEventListener("submit", e => {
   if (e.target.id === "homeSearch") { e.preventDefault(); S.lib.q = new FormData(e.target).get("q").trim(); S.lib.status = "idle"; go("library"); }
   if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
+  if (e.target.id === "studyAiForm") { e.preventDefault(); sendStudyAI(); }
 });
 document.addEventListener("input", debounce(e => { if (e.target.id === "libQ") { S.lib.q = e.target.value.trim(); fetchLib(); } }, 350));
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").firstChild) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").firstChild) closeModal(); if (e.target && e.target.id === "studyAiInput" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendStudyAI(); } });
 document.addEventListener("error", e => {
   const img = e.target; if (img && img.tagName === "IMG" && img.dataset.fb !== undefined) {
     const d = document.createElement("div"); d.className = "fb"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.fb; img.replaceWith(d);
