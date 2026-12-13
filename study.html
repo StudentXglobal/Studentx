@@ -344,7 +344,7 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
     let rows;
     if (DEMO) rows = DEMO_DATA.resources;
     else {
-      const {data, error} = await sb.from("sh_resources").select("faculty,level,subject").eq("is_published", true).limit(2000);
+      const {data, error} = await sb.from("studyhub_resources").select("faculty,academic_level,subject").eq("is_published", true).limit(2000);
       if (error) throw error;
       rows = data || [];
     }
@@ -360,8 +360,8 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
   async setFavourite(user, id, on) {
     if (DEMO) { on ? demoFavs.add(id) : demoFavs.delete(id); return; }
     const res = on
-      ? await sb.from("sh_favourites").upsert({user_id: user.id, resource_id: id}, {onConflict: "user_id,resource_id"})
-      : await sb.from("sh_favourites").delete().eq("user_id", user.id).eq("resource_id", id);
+      ? await sb.from("studyhub_bookmarks").upsert({user_id: user.id, resource_id: id}, {onConflict: "user_id,resource_id"})
+      : await sb.from("studyhub_bookmarks").delete().eq("user_id", user.id).eq("resource_id", id);
     if (res.error) throw res.error;
   },
   async featuredCourses() {
