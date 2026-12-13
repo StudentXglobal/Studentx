@@ -159,6 +159,7 @@ a{color:inherit;text-decoration:none}
 <div class="tab" id="tab-courses" onclick="switchTab('courses')">Courses</div>
 <div class="tab" id="tab-resources" onclick="switchTab('resources')">Resources</div>
 <div class="tab" id="tab-deadlines" onclick="switchTab('deadlines')">Deadlines</div>
+<div class="tab" id="tab-cbt" onclick="switchTab('cbt')">Past Questions &amp; CBT</div>
 </div>
 
 <div id="content"><div class="sec"><div class="skeleton"></div><div class="skeleton"></div></div></div>
@@ -314,6 +315,37 @@ a{color:inherit;text-decoration:none}
         <button class="btn main" id="dlSaveBtn" onclick="saveDeadline()">Add Deadline</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- CBT QUESTION BUILDER -->
+<div class="ov" id="cbtQuestionOv" onclick="if(event.target===this)closeSheet('cbtQuestionOv')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Add CBT question</span><i class="fas fa-times" onclick="closeSheet('cbtQuestionOv')"></i></div>
+    <div class="form">
+      <label>Question</label><textarea id="cbtQText" rows="3" maxlength="5000" placeholder="Enter question"></textarea>
+      <label>Option A</label><input id="cbtOpt0" maxlength="1000" placeholder="Option A">
+      <label>Option B</label><input id="cbtOpt1" maxlength="1000" placeholder="Option B">
+      <label>Option C</label><input id="cbtOpt2" maxlength="1000" placeholder="Option C">
+      <label>Option D</label><input id="cbtOpt3" maxlength="1000" placeholder="Option D">
+      <div class="row2">
+        <div><label>Correct answer</label><select id="cbtCorrect"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>
+        <div><label>Marks</label><input id="cbtMarks" type="number" min="1" max="100" value="1"></div>
+      </div>
+      <label>Explanation (optional)</label><textarea id="cbtExplanation" rows="2" maxlength="3000" placeholder="Explain the correct answer"></textarea>
+      <div class="btns"><button class="btn" onclick="closeSheet('cbtQuestionOv')">Cancel</button><button class="btn main" id="cbtQuestionSave" onclick="saveCbtQuestion()">Save question</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- CBT EXAM PLAYER -->
+<div class="viewer-ov" id="cbtPlayer" onclick="if(event.target===this)confirmCloseCbt()">
+  <div class="sheet" style="height:100%;max-height:100%;border-radius:0;overflow:auto">
+    <div class="sheet-title" style="position:sticky;top:0;background:var(--card);z-index:3">
+      <span id="cbtPlayerTitle">CBT Exam</span><button class="btn" onclick="confirmCloseCbt()">Close</button>
+    </div>
+    <div id="cbtPlayerBody" style="padding:16px 20px"></div>
   </div>
 </div>
 
@@ -498,7 +530,7 @@ function populateCourseSelects(){
 ========================================================= */
 function switchTab(tab){
   currentTab = tab;
-  ["overview","courses","resources","deadlines"].forEach(t => $("tab-" + t).classList.toggle("on", t === tab));
+  ["overview","courses","resources","deadlines","cbt"].forEach(t => { const el=$("tab-"+t); if(el) el.classList.toggle("on", t === tab); });
   renderTab();
 }
 
@@ -506,7 +538,8 @@ function renderTab(){
   if (currentTab === "overview") renderOverview();
   else if (currentTab === "courses") renderCoursesTab();
   else if (currentTab === "resources") renderResourcesTab();
-  else renderDeadlinesTab();
+  else if (currentTab === "deadlines") renderDeadlinesTab();
+  else if (currentTab === "cbt") renderCbtTab();
 }
 
 /* =========================================================
@@ -1026,6 +1059,216 @@ async function deleteResource(id){
   toast("Resource deleted");
   await loadAll();
   renderTab();
+}
+
+/* =========================================================
+   PAST QUESTIONS & CBT — PHASE 4
+========================================================= */
+let cbtExams = [];
+let activeCbtExam = null;
+let activeCbtAttempt = null;
+let activeCbtQuestions = [];
+let activeCbtAnswers = {};
+let cbtTimerHandle = null;
+let cbtSubmitting = false;
+
+async function loadCbtExams(){
+  const r = await supabaseClient.from("studyhub_cbt_exams")
+    .select("id,title,description,subject,duration_minutes,pass_percentage,is_published,created_at,course_id")
+    .order("created_at",{ascending:false});
+  if(r.error) throw r.error;
+  cbtExams = r.data || [];
+}
+
+function renderCbtTab(){
+  $("content").innerHTML = '<div class="sec"><div class="center"><i class="fas fa-spinner fa-spin"></i><b>Loading CBT exams...</b></div></div>';
+  loadCbtExams().then(()=>{
+    let html = '';
+    if(isStudyHubAdmin){
+      html += `<div class="sec"><div class="sec-head"><div class="sec-title">Admin · Exam Manager</div></div>
+        <div class="form" style="padding:0">
+          <label>Exam title</label><input id="cbtNewTitle" maxlength="160" placeholder="e.g. CSC 201 Past Questions">
+          <div class="row2"><div><label>Subject</label><input id="cbtNewSubject" maxlength="100" placeholder="Computer Science"></div><div><label>Duration (minutes)</label><input id="cbtNewDuration" type="number" min="1" max="300" value="30"></div></div>
+          <label>Description</label><textarea id="cbtNewDescription" rows="2" maxlength="2000" placeholder="Exam instructions or details"></textarea>
+          <div class="row2"><div><label>Course (optional)</label><select id="cbtNewCourse"><option value="">No linked course</option>${allCourses.map(c=>`<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("")}</select></div><div><label>Pass mark (%)</label><input id="cbtNewPass" type="number" min="0" max="100" value="50"></div></div>
+          <button class="btn main" id="cbtCreateBtn" onclick="createCbtExam()"><i class="fas fa-plus"></i> Create exam</button>
+        </div></div>`;
+    }
+    html += '<div class="sec"><div class="sec-head"><div class="sec-title">Available Past Questions &amp; CBT</div></div>';
+    if(!cbtExams.length) html += '<div class="center"><i class="fas fa-file-circle-question"></i><b>No exams available yet</b>Past questions and practice tests will appear here when published.</div>';
+    else html += cbtExams.map(exam=>{
+      const questionCount = Number(exam.question_count || 0);
+      return `<div class="resource" style="align-items:flex-start;margin-bottom:10px">
+        <div class="res-ic" style="background:var(--accent)18;color:var(--accent)"><i class="fas fa-file-circle-question"></i></div>
+        <div class="res-info" style="min-width:0"><div class="res-name">${esc(exam.title)}</div>
+          <div class="res-meta">${esc(exam.subject || "General")} · ${Number(exam.duration_minutes)} min · Pass mark ${Number(exam.pass_percentage)}%</div>
+          <div class="res-meta">${esc(exam.description || "")}</div>
+          ${isStudyHubAdmin ? `<div class="res-meta">${exam.is_published ? "Published" : "Draft"} · ${questionCount} questions</div>` : ""}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${isStudyHubAdmin ? `<button class="btn" onclick="openCbtQuestionBuilder('${esc(exam.id)}')">Add question</button><button class="btn" onclick="toggleCbtPublish('${esc(exam.id)}',${!exam.is_published})">${exam.is_published ? "Unpublish" : "Publish"}</button>` : ""}
+          ${exam.is_published ? `<button class="btn main" onclick="startCbtExam('${esc(exam.id)}')">Start exam</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    html += '</div><div class="sec"><div class="sec-head"><div class="sec-title">My CBT Results</div></div><div id="cbtMyResults"><div class="center">Loading your attempts...</div></div></div>';
+    $("content").innerHTML = html;
+    loadMyCbtResults();
+  }).catch(e=>{
+    console.error("CBT exams load:",e);
+    $("content").innerHTML = '<div class="center"><i class="fas fa-triangle-exclamation"></i><b>Could not load CBT exams</b>'+esc(e.message || "Please try again.")+'<button class="cta" onclick="renderCbtTab()">Retry</button></div>';
+  });
+}
+
+async function loadMyCbtResults(){
+  const host=$("cbtMyResults"); if(!host) return;
+  const r=await supabaseClient.from("studyhub_cbt_attempts")
+    .select("id,status,score,total_marks,percentage,passed,submitted_at,exam:studyhub_cbt_exams(title)")
+    .eq("user_id",me.id).eq("status","submitted").order("submitted_at",{ascending:false}).limit(20);
+  if(r.error){console.warn("CBT results:",r.error);host.textContent="Your results could not be loaded.";return;}
+  host.innerHTML=(r.data||[]).length ? r.data.map(a=>`<div class="resource"><div class="res-info"><div class="res-name">${esc(a.exam?.title || "CBT exam")}</div><div class="res-meta">${Number(a.score||0)} / ${Number(a.total_marks||0)} marks · ${Number(a.percentage||0)}%</div></div><span class="badge">${a.passed ? "Passed" : "Not passed"}</span></div>`).join("") : '<div class="center">No submitted attempts yet.</div>';
+}
+
+async function createCbtExam(){
+  const title=$("cbtNewTitle").value.trim(), duration=Number($("cbtNewDuration").value), pass=Number($("cbtNewPass").value);
+  if(title.length<3){toast("Enter an exam title");return;}
+  if(!Number.isInteger(duration)||duration<1||duration>300){toast("Duration must be 1–300 minutes");return;}
+  if(!Number.isFinite(pass)||pass<0||pass>100){toast("Pass mark must be 0–100");return;}
+  const btn=$("cbtCreateBtn");btn.disabled=true;btn.textContent="Creating...";
+  try{
+    const r=await supabaseClient.from("studyhub_cbt_exams").insert({title,subject:$("cbtNewSubject").value.trim()||null,description:$("cbtNewDescription").value.trim()||null,duration_minutes:duration,pass_percentage:pass,course_id:$("cbtNewCourse").value||null,created_by:me.id}).select("id").single();
+    if(r.error)throw r.error;
+    toast("Exam created. Add questions before publishing.");
+    renderCbtTab();
+  }catch(e){console.error(e);toast(e.message||"Could not create exam");}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-plus"></i> Create exam';}
+}
+
+function openCbtQuestionBuilder(examId){
+  activeCbtExam=examId;
+  ["cbtQText","cbtOpt0","cbtOpt1","cbtOpt2","cbtOpt3","cbtExplanation"].forEach(id=>$(id).value="");
+  $("cbtMarks").value="1";$("cbtCorrect").value="0";
+  openSheet("cbtQuestionOv");
+}
+
+async function saveCbtQuestion(){
+  const textValue=$("cbtQText").value.trim();
+  const optionTexts=[0,1,2,3].map(i=>$("cbtOpt"+i).value.trim());
+  const marks=Number($("cbtMarks").value), correct=Number($("cbtCorrect").value);
+  if(!activeCbtExam||!textValue||optionTexts.some(x=>!x)){toast("Enter the question and all four options");return;}
+  if(!Number.isFinite(marks)||marks<=0||marks>100){toast("Marks must be between 1 and 100");return;}
+  const btn=$("cbtQuestionSave");btn.disabled=true;btn.textContent="Saving...";
+  try{
+    const orderRes=await supabaseClient.from("studyhub_cbt_questions").select("question_order").eq("exam_id",activeCbtExam).order("question_order",{ascending:false}).limit(1);
+    if(orderRes.error)throw orderRes.error;
+    const nextOrder=Number(orderRes.data?.[0]?.question_order||0)+1;
+    const q=await supabaseClient.from("studyhub_cbt_questions").insert({exam_id:activeCbtExam,question_text:textValue,explanation:$("cbtExplanation").value.trim()||null,marks,question_order:nextOrder}).select("id").single();
+    if(q.error)throw q.error;
+    const options=await supabaseClient.from("studyhub_cbt_options").insert(optionTexts.map((option_text,i)=>({question_id:q.data.id,option_text,option_order:i+1}))).select("id,option_order");
+    if(options.error)throw options.error;
+    const correctOption=options.data.find(o=>o.option_order===correct+1);
+    const key=await supabaseClient.from("studyhub_cbt_answer_key").insert({question_id:q.data.id,correct_option_id:correctOption.id});
+    if(key.error)throw key.error;
+    toast("Question saved");
+    closeSheet("cbtQuestionOv");renderCbtTab();
+  }catch(e){console.error("CBT question save:",e);toast(e.message||"Could not save question. Check the exam question data.");}
+  finally{btn.disabled=false;btn.textContent="Save question";}
+}
+
+async function toggleCbtPublish(id,publish){
+  try{
+    if(publish){
+      const q=await supabaseClient.from("studyhub_cbt_questions").select("id").eq("exam_id",id);
+      if(q.error)throw q.error;
+      if((q.data||[]).length===0){toast("Add at least one question before publishing");return;}
+      const opts=await supabaseClient.from("studyhub_cbt_options").select("id,question_id").in("question_id",q.data.map(x=>x.id));
+      if(opts.error)throw opts.error;
+      const counts={};(opts.data||[]).forEach(o=>counts[o.question_id]=(counts[o.question_id]||0)+1);
+      if(q.data.some(x=>(counts[x.id]||0)<2)){toast("Each question needs at least two options");return;}
+      const keys=await supabaseClient.from("studyhub_cbt_answer_key").select("question_id").in("question_id",q.data.map(x=>x.id));
+      if(keys.error)throw keys.error;
+      if(q.data.some(x=>!(keys.data||[]).some(k=>k.question_id===x.id))){toast("Set a correct answer for every question");return;}
+    }
+    const r=await supabaseClient.from("studyhub_cbt_exams").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",id);
+    if(r.error)throw r.error;
+    toast(publish?"Exam published":"Exam unpublished");renderCbtTab();
+  }catch(e){console.error(e);toast(e.message||"Could not update exam");}
+}
+
+async function startCbtExam(examId){
+  if(activeCbtAttempt){toast("Finish or close your current exam first");return;}
+  try{
+    const exam=cbtExams.find(x=>x.id===examId);
+    if(!exam||!exam.is_published)throw new Error("This exam is not available.");
+    const [q,attempt]=await Promise.all([
+      supabaseClient.from("studyhub_cbt_questions").select("id,question_text,marks,question_order").eq("exam_id",examId).order("question_order",{ascending:true}),
+      supabaseClient.from("studyhub_cbt_attempts").insert({exam_id:examId,user_id:me.id}).select("id,started_at").single()
+    ]);
+    if(q.error)throw q.error;if(attempt.error)throw attempt.error;
+    if(!(q.data||[]).length){await supabaseClient.from("studyhub_cbt_attempts").delete().eq("id",attempt.data.id);throw new Error("This exam has no questions yet.");}
+    const opts=await supabaseClient.from("studyhub_cbt_options").select("id,question_id,option_text,option_order").in("question_id",q.data.map(x=>x.id)).order("option_order",{ascending:true});
+    if(opts.error)throw opts.error;
+    activeCbtExam=exam;activeCbtAttempt=attempt.data;activeCbtQuestions=q.data.map(item=>({...item,options:(opts.data||[]).filter(o=>o.question_id===item.id)}));
+    activeCbtAnswers={};cbtSubmitting=false;
+    $("cbtPlayerTitle").textContent=exam.title;
+    $("cbtPlayer").classList.add("show");document.body.style.overflow="hidden";
+    renderCbtPlayer();startCbtTimer();
+  }catch(e){console.error(e);toast(e.message||"Could not start exam");}
+}
+
+function renderCbtPlayer(){
+  if(!activeCbtAttempt)return;
+  const answered=Object.keys(activeCbtAnswers).length;
+  $("cbtPlayerBody").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px"><div class="res-meta">${answered}/${activeCbtQuestions.length} answered</div><div id="cbtTimer" style="font-weight:800;color:var(--accent);font-size:18px">--:--</div></div>
+    ${activeCbtQuestions.map((q,i)=>`<div class="sec" style="margin:0 0 14px;padding:14px;background:var(--card-2);border-radius:12px"><div class="res-meta">Question ${i+1} · ${Number(q.marks)} mark(s)</div><div style="font-weight:600;margin:8px 0 12px;white-space:pre-wrap">${esc(q.question_text)}</div>
+      ${q.options.map((o,j)=>`<label style="display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:9px;margin:7px 0;cursor:pointer"><input type="radio" name="cbt_${q.id}" value="${esc(o.id)}" ${activeCbtAnswers[q.id]===o.id?"checked":""} onchange="chooseCbtAnswer('${esc(q.id)}','${esc(o.id)}')"><span>${String.fromCharCode(65+j)}. ${esc(o.option_text)}</span></label>`).join("")}
+    </div>`).join("")}
+    <button class="btn main" style="width:100%;margin:12px 0 30px" id="cbtSubmitBtn" onclick="submitCbtExam()">Submit exam</button>`;
+}
+
+async function chooseCbtAnswer(questionId,optionId){
+  if(!activeCbtAttempt||cbtSubmitting)return;
+  activeCbtAnswers[questionId]=optionId;
+  const r=await supabaseClient.from("studyhub_cbt_answers").upsert({attempt_id:activeCbtAttempt.id,question_id:questionId,selected_option_id:optionId,answered_at:new Date().toISOString()},{onConflict:"attempt_id,question_id"});
+  if(r.error){console.error("CBT answer save:",r.error);toast("Answer could not be saved. Please retry.");}
+  const count=Object.keys(activeCbtAnswers).length, label=$("cbtPlayerBody").querySelector(".res-meta");
+  if(label)label.textContent=count+"/"+activeCbtQuestions.length+" answered";
+}
+
+function startCbtTimer(){
+  clearInterval(cbtTimerHandle);
+  const deadline=new Date(activeCbtAttempt.started_at).getTime()+Number(activeCbtExam.duration_minutes)*60000;
+  const tick=()=>{
+    const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    const el=$("cbtTimer");if(el)el.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+    if(left<=0){clearInterval(cbtTimerHandle);toast("Time is up. Submitting your exam.");submitCbtExam(true);}
+  };
+  tick();cbtTimerHandle=setInterval(tick,1000);
+}
+
+async function submitCbtExam(auto=false){
+  if(!activeCbtAttempt||cbtSubmitting)return;
+  if(!auto&&!confirm("Submit your exam now? You cannot change answers after submission."))return;
+  cbtSubmitting=true;clearInterval(cbtTimerHandle);
+  const btn=$("cbtSubmitBtn");if(btn){btn.disabled=true;btn.textContent="Submitting...";}
+  try{
+    const r=await supabaseClient.from("studyhub_cbt_attempts").update({status:"submitted"}).eq("id",activeCbtAttempt.id).eq("user_id",me.id).eq("status","in_progress").select("id,score,total_marks,percentage,passed,submitted_at").single();
+    if(r.error)throw r.error;
+    const result=r.data;
+    $("cbtPlayerBody").innerHTML=`<div class="center"><i class="fas fa-${result.passed?"circle-check":"clipboard-check"}" style="color:var(--accent);font-size:38px"></i><b>${result.passed?"Congratulations! You passed":"Exam submitted"}</b><div style="font-size:32px;font-weight:800;color:var(--accent);margin:12px 0">${Number(result.percentage||0)}%</div><div>${Number(result.score||0)} / ${Number(result.total_marks||0)} marks</div><p style="color:var(--muted);margin-top:8px">${result.passed?"You achieved the pass mark.":"Keep practising and try again."}</p><button class="btn main" style="margin-top:18px" onclick="closeCbtPlayer(true)">View my results</button></div>`;
+    activeCbtAttempt=null;activeCbtQuestions=[];activeCbtAnswers={};await loadMyCbtResults();
+  }catch(e){console.error("CBT submit:",e);toast(e.message||"Could not submit exam. Your answers are saved.");cbtSubmitting=false;if(btn){btn.disabled=false;btn.textContent="Retry submit";}}
+}
+
+function confirmCloseCbt(){
+  if(!activeCbtAttempt){closeCbtPlayer(false);return;}
+  if(confirm("Leave this exam? Your current answers will be saved, but the timer will keep running.")){closeCbtPlayer(false);}
+}
+function closeCbtPlayer(refresh){
+  clearInterval(cbtTimerHandle);$("cbtPlayer").classList.remove("show");document.body.style.overflow="";
+  activeCbtAttempt=null;activeCbtExam=null;activeCbtQuestions=[];activeCbtAnswers={};cbtSubmitting=false;
+  if(refresh)renderCbtTab();
 }
 
 /* =========================================================
