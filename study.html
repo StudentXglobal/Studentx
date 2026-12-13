@@ -248,7 +248,7 @@ const errMsg = e => (e && (e.message || e.error_description)) || "Something went
 const DEMO_DATA = (() => {
   const now = Date.now(), day = 864e5;
   const mk = (i, title, subject, inst, fac, dept, lvl, code, type, up, ago, dl) => ({
-    id: "demo-r" + i, title, description: "Sample description for layout preview. In production this text comes from the sh_resources table.",
+    id: "demo-r" + i, title, description: "Sample description for layout preview. In production this text comes from the studyhub_resources table.",
     cover_url: null, subject, institution: inst, faculty: fac, department: dept, level: lvl, course_code: code,
     resource_type: type, uploader_name: up, created_at: new Date(now - ago * day).toISOString(), download_count: dl, is_published: true
   });
