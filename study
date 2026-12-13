@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>StudyHub | StudentX</title>
+<meta name="description" content="StudyHub by StudentX. Connect, Learn, Share.">
+<!-- StudentX shared scripts. Edit the two paths below to match where theme.js and nav.js live in your project. -->
+<script src="theme.js"></script>
+<style>
+:root{
+  --bg:#F0F2F5; --card:#FFFFFF; --text:#050505; --text2:#65676B; --border:#E4E6EB; --soft:#F5F6F8;
+  --accent:#DC2743;
+  --grad:linear-gradient(45deg,#F09433 0%,#E6683C 25%,#DC2743 50%,#CC2366 75%,#BC1888 100%);
+  --shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
+  --radius:14px;
+  --font:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+[data-theme="dark"],[data-bs-theme="dark"],.dark,.dark-mode,.dark-theme{
+  --bg:#121212; --card:#1E1E1E; --text:#FFFFFF; --text2:#888888; --border:#2E2E2E; --soft:#262626;
+  --shadow:none;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.45;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Top bar */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top))}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+.brand .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:0}
+.spacer{flex:1}
+.iconbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);border:1px solid var(--border)}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden;flex:none}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.lg{width:60px;height:60px;font-size:22px}
+
+/* StudyHub section tabs (in-page; the app-wide navigation comes from StudentX nav.js) */
+.subnav{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--border);
+  display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+.subnav::-webkit-scrollbar{display:none}
+.subnav button{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap;border:1px solid transparent;flex:none}
+.subnav button:hover{color:var(--accent)}
+.subnav button[aria-current="page"]{color:#fff;background:var(--grad)}
+
+main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+/* Welcome */
+.welcome{padding:18px;display:flex;gap:14px;align-items:center;position:relative;overflow:hidden}
+.welcome::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--grad)}
+.welcome h1{font-size:20px;letter-spacing:-.01em}
+.welcome p{color:var(--text2);font-size:14px}
+
+.searchform{display:flex;gap:8px;margin-top:14px}
+.field{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0 12px;min-height:46px}
+.field:focus-within{border-color:var(--accent)}
+.field input{flex:1;background:none;border:0;outline:0;min-width:0;height:44px}
+.field svg{color:var(--text2);flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;font-size:14px;border:1px solid var(--border);background:var(--card)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--grad);color:#fff;border-color:transparent}
+.btn.primary:hover{filter:brightness(1.07);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* Sections */
+.sec{margin-top:26px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.sec-head h2{font-size:18px;letter-spacing:-.01em}
+.link{color:var(--accent);font-weight:700;font-size:13px}
+.link:hover{text-decoration:underline}
+.two{display:grid;gap:0}
+@media(min-width:900px){.two{grid-template-columns:1.6fr 1fr;gap:20px}.two .sec{margin-top:26px}}
+
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:min(74%,250px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+.rail>*{scroll-snap-align:start}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+@media(min-width:700px){.rail{grid-auto-flow:row;grid-auto-columns:unset;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));overflow:visible;margin:0;padding:0}}
+
+/* Resource / course cards */
+.rc{display:flex;flex-direction:column;overflow:hidden;text-align:left;width:100%;transition:border-color .15s,transform .15s}
+.rc:hover{border-color:var(--accent);transform:translateY(-2px)}
+.cover{aspect-ratio:16/10;background:var(--soft);position:relative;overflow:hidden}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover .fb{width:100%;height:100%;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:.04em;color:#fff;background:var(--grad);opacity:.92}
+.badge{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.favbtn{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center}
+.favbtn:hover{background:var(--accent)}
+.favbtn[aria-pressed="true"]{background:var(--accent)}
+.rc-body{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.rc-title{font-weight:700;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{color:var(--text2);font-size:12px}
+.rc-foot{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;color:var(--text2);font-size:12px}
+.bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;border:1px solid var(--border)}
+.bar>i{display:block;height:100%;background:var(--grad)}
+
+/* Continue / progress */
+.list{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:12px;padding:12px;align-items:center;width:100%;text-align:left}
+.row .thumb{width:84px;aspect-ratio:16/10;border-radius:10px;overflow:hidden;flex:none;background:var(--soft)}
+.row .thumb img{width:100%;height:100%;object-fit:cover}
+.row .thumb .fb{width:100%;height:100%;display:grid;place-items:center;color:#fff;background:var(--grad);font-weight:800}
+.row .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.row .t{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--text2)}
+.ring-wrap{padding:0 14px 14px}
+
+.exam{padding:14px;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
+.exam:hover{border-color:var(--accent)}
+.exam .body-tag{align-self:flex-start;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;background:var(--grad);letter-spacing:.04em}
+
+/* AI entry */
+.ai{padding:18px;margin-top:16px;position:relative;overflow:hidden}
+.ai::after{content:"";position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;background:var(--grad);opacity:.14}
+.ai h2{font-size:17px;display:flex;align-items:center;gap:8px}
+.ai h2 svg{color:var(--accent)}
+.ai p{color:var(--text2);font-size:14px;margin:4px 0 12px}
+
+/* Library */
+.pagehead h1{font-size:22px;letter-spacing:-.02em}
+.pagehead p{color:var(--text2);font-size:14px}
+.filters{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:12px}
+@media(min-width:700px){.filters{grid-template-columns:repeat(5,1fr)}}
+.sel{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--border);background:var(--card);padding:0 10px}
+.sel:focus-visible,.sel:hover{border-color:var(--accent)}
+.resultsbar{display:flex;justify-content:space-between;align-items:center;margin:14px 0 10px;color:var(--text2);font-size:13px;gap:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text)}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.tab{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:700;white-space:nowrap;color:var(--text2)}
+.tab[aria-pressed="true"]{background:var(--grad);color:#fff;border-color:transparent}
+.tab:hover{border-color:var(--accent)}
+
+/* States */
+.state{padding:28px 18px;text-align:center;color:var(--text2);font-size:14px}
+.state b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.state .btn{margin-top:12px}
+.sk{background:linear-gradient(90deg,var(--soft) 25%,var(--border) 37%,var(--soft) 63%);background-size:400% 100%;animation:sk 1.3s infinite;border-radius:10px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skcard{height:210px;border:1px solid var(--border);border-radius:var(--radius)}
+.skrow{height:76px}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}.rc{transition:none}}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:var(--card);color:var(--text);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;border:1px solid var(--border)}
+@media(min-width:700px){.overlay{align-items:center}.modal{border-radius:20px}}
+.modal .cover{aspect-ratio:16/8}
+.mbody{padding:18px;display:flex;flex-direction:column;gap:14px}
+.mbody h2{font-size:20px;letter-spacing:-.01em}
+.mclose{position:absolute;right:10px;top:10px}
+.mwrap{position:relative}
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dl div{font-size:13px}
+.dl dt{color:var(--text2);font-size:12px}
+.dl dd{font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--text2)}
+
+.demo{background:var(--grad);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:6px 12px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+
+@media(min-width:900px){main{padding:24px}.toast{bottom:24px}}
+</style>
+</head>
+<body>
+<div id="demoBanner" class="demo" hidden>Demo mode: sample data for previewing the layout only. Remove ?demo=1 to use your Supabase data.</div>
+<header class="topbar">
+  <div class="brand"><span class="g">StudyHub</span><small>by StudentX</small></div>
+  <div class="spacer"></div>
+  <div class="avatar" id="topAvatar" aria-hidden="true"></div>
+</header>
+<nav class="subnav" id="shTabs" aria-label="StudyHub sections"></nav>
+<main id="app" tabindex="-1"></main>
+<script src="nav.js" defer></script>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+
+<script>
+/* ===========================================================
+   CONFIGURATION: edit this block when you place the file in StudentX.
+   If StudentX already creates a Supabase client, expose it as
+   window.STUDENTX_SUPABASE before this script runs and leave the keys empty.
+   Only the public anon key goes here. Never put a service-role key in a browser file.
+   =========================================================== */
+window.STUDYHUB_CONFIG = Object.assign({
+  SUPABASE_URL: "",
+  SUPABASE_ANON_KEY: "",
+  LOGIN_URL: "/login",
+  PROFILE_TABLE: "profiles",
+  PROFILE_NAME_FIELD: "full_name",
+  PROFILE_AVATAR_FIELD: "avatar_url",
+  PROFILE_DEPARTMENT_FIELD: "department"
+}, window.STUDYHUB_CONFIG || {});
+</script>
+
+<script>
+(() => {
+"use strict";
+const CFG = window.STUDYHUB_CONFIG;
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  library:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V22h16v-2.5"/>',
+  courses:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+  cbt:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  ai:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/>',
+  community:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  mylearning:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  bookmark:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  close:'<path d="M18 6L6 18M6 6l12 12"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'
+};
+const ic = (n, sz = 20, fill = false) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+const fmtDate = d => { try { return new Date(d).toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"}); } catch { return ""; } };
+const initials = s => String(s || "S").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "S";
+const TYPE_LABEL = {textbook:"Textbook", lecture_note:"Lecture note", handout:"Handout", research:"Research"};
+const num = n => Number(n || 0).toLocaleString();
+function toast(msg) {
+  const r = $("#toastRoot"); r.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+  clearTimeout(toast.t); toast.t = setTimeout(() => r.innerHTML = "", 3200);
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+const errMsg = e => (e && (e.message || e.error_description)) || "Something went wrong.";
+
+/* ---------- demo data (preview only, used when ?demo=1) ---------- */
+const DEMO_DATA = (() => {
+  const now = Date.now(), day = 864e5;
+  const mk = (i, title, subject, inst, fac, dept, lvl, code, type, up, ago, dl) => ({
+    id: "demo-r" + i, title, description: "Sample description for layout preview. In production this text comes from the sh_resources table.",
+    cover_url: null, subject, institution: inst, faculty: fac, department: dept, level: lvl, course_code: code,
+    resource_type: type, uploader_name: up, created_at: new Date(now - ago * day).toISOString(), download_count: dl, is_published: true
+  });
+  const resources = [
+    mk(1,"Principles of Organic Chemistry","Chemistry","University of Ibadan","Science","Chemistry","200 Level","CHM 201","textbook","Amina Yusuf",1,1840),
+    mk(2,"Engineering Mathematics I Lecture Notes","Mathematics","University of Lagos","Engineering","Civil Engineering","100 Level","MTH 101","lecture_note","Tunde Bello",2,960),
+    mk(3,"Introduction to Microeconomics","Economics","Ahmadu Bello University","Social Sciences","Economics","100 Level","ECO 101","textbook","Chioma Obi",3,2210),
+    mk(4,"Human Anatomy Revision Handout","Anatomy","University of Nigeria, Nsukka","Medicine","Anatomy","200 Level","ANA 201","handout","Ibrahim Musa",4,745),
+    mk(5,"Data Structures and Algorithms","Computer Science","Covenant University","Science","Computer Science","300 Level","CSC 301","textbook","Grace Adeyemi",5,3120),
+    mk(6,"Research Methods in Education","Education","University of Ilorin","Education","Educational Foundations","400 Level","EDU 405","research","Sadiq Aliyu",6,310),
+    mk(7,"General Physics Mechanics Notes","Physics","University of Benin","Science","Physics","100 Level","PHY 101","lecture_note","Ngozi Eze",7,1280),
+    mk(8,"Financial Accounting Fundamentals","Accounting","Obafemi Awolowo University","Management Sciences","Accounting","200 Level","ACC 201","textbook","Femi Ojo",8,2650),
+    mk(9,"Constitutional Law Case Handbook","Law","University of Lagos","Law","Public Law","300 Level","LAW 303","handout","Zainab Lawal",9,520),
+    mk(10,"Senior Secondary Biology Compendium","Biology","","Science","Biology","Secondary","BIO SS3","textbook","Kelechi Nwosu",10,3890)
+  ];
+  const courses = [
+    {id:"demo-c1",title:"Calculus for Beginners",description:"Limits, derivatives and integrals.",category:"Mathematics",instructor_name:"Dr. Halima Sani",thumbnail_url:null,lesson_count:24,duration_minutes:420,is_featured:true},
+    {id:"demo-c2",title:"Introduction to Python Programming",description:"Programming fundamentals.",category:"Computer Science",instructor_name:"Engr. David Okafor",thumbnail_url:null,lesson_count:32,duration_minutes:610,is_featured:true},
+    {id:"demo-c3",title:"Academic Writing and Research Skills",description:"Structure, citation and argument.",category:"General Studies",instructor_name:"Prof. Ruth Akinde",thumbnail_url:null,lesson_count:12,duration_minutes:180,is_featured:true}
+  ];
+  const enrolments = [
+    {id:"demo-e1",course_id:"demo-c2",progress_percent:42,completed_lessons:13,last_accessed_at:new Date(now - 0.2 * day).toISOString(),course:courses[1]},
+    {id:"demo-e2",course_id:"demo-c1",progress_percent:15,completed_lessons:4,last_accessed_at:new Date(now - 2 * day).toISOString(),course:courses[0]}
+  ];
+  const exams = [
+    {id:"demo-x1",title:"Use of English",exam_body:"JAMB",subject:"English Language",year:2023,question_count:60,duration_minutes:45},
+    {id:"demo-x2",title:"Mathematics",exam_body:"WAEC",subject:"Mathematics",year:2022,question_count:50,duration_minutes:60},
+    {id:"demo-x3",title:"Biology",exam_body:"NECO",subject:"Biology",year:2022,question_count:60,duration_minutes:50},
+    {id:"demo-x4",title:"CHM 201 Test",exam_body:"University",subject:"Chemistry",year:2024,question_count:40,duration_minutes:40}
+  ];
+  return {resources, courses, enrolments, exams};
+})();
+
+/* ---------- data layer ---------- */
+let sb = null;
+const demoFavs = new Set(["demo-r3"]);
+
+async function initBackend() {
+  if (DEMO) return;
+  if (window.STUDENTX_SUPABASE) { sb = window.STUDENTX_SUPABASE; return; }
+  if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) { const e = new Error("config"); e.code = "CONFIG"; throw e; }
+  const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  sb = mod.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+}
+
+const api = {
+  async session() {
+    if (DEMO) return {user: {id: "demo-user", email: "student@example.com"}};
+    const {data, error} = await sb.auth.getSession();
+    if (error) throw error;
+    return data.session;
+  },
+  async profile(user) {
+    if (DEMO) return {[CFG.PROFILE_NAME_FIELD]: "Amina Yusuf", [CFG.PROFILE_AVATAR_FIELD]: null, [CFG.PROFILE_DEPARTMENT_FIELD]: "Chemistry"};
+    try {
+const {data} = await sb.from(CFG.PROFILE_TABLE).select("*").eq("id", user.id).maybeSingle();
+      return data || {};
+    } catch { return {}; }
+  },
+  async resources(o = {}) {
+    const limit = o.limit || 12, offset = o.offset || 0;
+    if (DEMO) {
+      let a = DEMO_DATA.resources.slice();
+      const t = (o.text || "").toLowerCase().trim();
+      if (t) a = a.filter(r => ["title","subject","institution","department","course_code"].some(k => String(r[k] || "").toLowerCase().includes(t)));
+      for (const k of ["faculty","level","subject"]) if (o[k]) a = a.filter(r => r[k] === o[k]);
+      if (o.type) a = a.filter(r => r.resource_type === o.type);
+      if (o.department) a = a.filter(r => String(r.department || "").toLowerCase().includes(o.department.toLowerCase()));
+const col = o.orderBy || "created_at", asc = !!o.asc;
+      a.sort((x, y) => (x[col] > y[col] ? 1 : -1) * (asc ? 1 : -1));
+      await new Promise(r => setTimeout(r, 250));
+      return {items: a.slice(offset, offset + limit), total: a.length};
+    }
+    let q = sb.from("sh_resources").select("*", {count: "exact"}).eq("is_published", true);
+    if (o.type) q = q.eq("resource_type", o.type);
+    for (const k of ["faculty","level","subject"]) if (o[k]) q = q.eq(k, o[k]);
+    if (o.department) q = q.ilike("department", "%" + o.department.replace(/[%,()*\\]/g, " ").trim() + "%");
+    if (o.ids) q = q.in("id", o.ids);
+    const t = (o.text || "").replace(/[%,()*\\]/g, " ").trim();
+    if (t) {
+      const p = `%${t}%`;
+            q = q.or(["title","subject","institution","department","course_code"].map(c => `${c}.ilike.${p}`).join(","));
+    }
+    q = q.order(o.orderBy || "created_at", {ascending: !!o.asc}).range(offset, offset + limit - 1);
+    const {data, error, count} = await q;
+    if (error) throw error;
+    return {items: data || [], total: count ?? (data || []).length};
+  },
+  async facets() {
+    let rows;
+    if (DEMO) rows = DEMO_DATA.resources;
+    else {
+      const {data, error} = await sb.from("sh_resources").select("faculty,level,subject").eq("is_published", true).limit(2000);
+      if (error) throw error;
+      rows = data || [];
+    }
+    const u = k => [...new Set(rows.map(r => r[k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
+    return {faculty: u("faculty"), level: u("level"), subject: u("subject")};
+  },
+  async favouriteIds(user) {
+    if (DEMO) return new Set(demoFavs);
+    const {data, error} = await sb.from("sh_favourites").select("resource_id").eq("user_id", user.id);
+    if (error) throw error;
+    return new Set((data || []).map(r => r.resource_id));
+  },
+  async setFavourite(user, id, on) {
+    if (DEMO) { on ? demoFavs.add(id) : demoFavs.delete(id); return; }
+    const res = on
+      ? await sb.from("sh_favourites").upsert({user_id: user.id, resource_id: id}, {onConflict: "user_id,resource_id"})
+      : await sb.from("sh_favourites").delete().eq("user_id", user.id).eq("resource_id", id);
+    if (res.error) throw res.error;
+  },
+  async featuredCourses() {
+    if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.courses; }
+    const {data, error} = await sb.from("sh_courses").select("*").eq("is_published", true).eq("is_featured", true).order("created_at", {ascending: false}).limit(8);
+    if (error) throw error;
+    return data || [];
+  },
+  async enrolments(user) {
+    if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.enrolments; }
+    const {data, error} = await sb.from("sh_enrolments").select("*, course:sh_courses(*)").eq("user_id", user.id).order("last_accessed_at", {ascending: false, nullsFirst: false});
+    if (error) throw error;
+    return data || [];
+  },
+  async examSets() {
+    if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.exams; }
+    const {data, error} = await sb.from("sh_exam_sets").select("*").eq("is_published", true).order("created_at", {ascending: false}).limit(8);
+if (error) throw error;
+    return data || [];
+  }
+};
+
+/* ---------- state ---------- */
+const VIEWS = [
+  {id:"home", label:"Home", icon:"home"},
+  {id:"library", label:"Library", icon:"library"},
+  {id:"courses", label:"Courses", icon:"courses", phase:3, blurb:"Browse course categories, watch video lessons and recorded lectures, enrol, bookmark and track completed lessons."},
+  {id:"cbt", label:"CBT", icon:"cbt", phase:4, blurb:"Practise JAMB, WAEC, NECO, university and departmental questions with a countdown timer, automatic marking and explanations."},
+  {id:"ai", label:"AI", icon:"ai", phase:5, blurb:"Ask academic questions, summarise PDFs, generate quizzes and flashcards, and get step-by-step maths explanations."},
+  {id:"community", label:"Groups", icon:"community", phase:6, blurb:"Join academic communities, create study groups, share notes and discuss assignments."},
+  {id:"mylearning", label:"Learning", icon:"mylearning", phase:7, blurb:"Saved resources, download history, enrolled and completed courses, quiz history and your full progress dashboard."}
+];
+const S = {
+  view: "home", session: null, profile: {}, favs: new Set(), sec: {}, memo: {}, cache: new Map(),
+  facets: {faculty: [], level: [], subject: []},
+  lib: {q: "", faculty: "", level: "", subject: "", type: "", sort: "newest", items: [], total: 0, status: "idle", error: null, limit: 12, more: false}
+};
+const user = () => S.session && S.session.user;
+const memo = (k, fn) => (S.memo[k] ||= fn());
+
+/* ---------- reusable UI pieces ---------- */
+function coverHtml(url, label, cls = "") {
+  const fb = `<div class="fb" aria-hidden="true">${esc(initials(label).slice(0, 2))}</div>`;
+  return url ? `<img src="${esc(url)}" alt="" loading="lazy" data-fb="${esc(initials(label).slice(0, 2))}">` : fb;
+}
+const skeletons = (n, cls = "skcard") => `<div class="grid">${Array.from({length: n}, () => `<div class="sk ${cls}"></div>`).join("")}</div>`;
+const skRows = n => `<div class="list">${Array.from({length: n}, () => `<div class="sk skrow"></div>`).join("")}</div>`;
+const empty = (t, d) => `<div class="card state"><b>${esc(t)}</b>${esc(d)}</div>`;
+const errorBox = (msg, key) => `<div class="card state" role="alert"><b>Could not load this section</b>${esc(msg)}<br><button class="btn sm" data-act="retry" data-key="${esc(key)}">Try again</button></div>`;
+
+function resourceCard(r) {
+  const saved = S.favs.has(r.id);
+  S.cache.set(r.id, r);
+  return `<article class="card rc">
+    <div class="cover">
+      <button class="sr-open" data-act="open-res" data-id="${esc(r.id)}" style="position:absolute;inset:0;width:100%;height:100%" aria-label="Open ${esc(r.title)}">${coverHtml(r.cover_url, r.subject || r.title)}</button>
+      <span class="badge">${esc(TYPE_LABEL[r.resource_type] || "Resource")}</span>
+      <button class="favbtn" data-act="fav" data-id="${esc(r.id)}" aria-pressed="${saved}" aria-label="${saved ? "Remove from favourites" : "Save to favourites"}">${ic("bookmark", 17, saved)}</button>
+    </div>
+    <button class="rc-body" data-act="open-res" data-id="${esc(r.id)}" style="text-align:left">
+      <span class="rc-title">${esc(r.title)}</span>
+      <span class="meta">${esc([r.subject, r.level].filter(Boolean).join(" | "))}</span>
+      <span class="meta">${esc(r.institution || r.department || "")}</span>
+      <span class="rc-foot"><span>${esc(fmtDate(r.created_at))}</span><span>${num(r.download_count)} downloads</span></span>
+    </button>
+  </article>`;
+}
+function courseCard(c) {
+  return `<article class="card rc">
+    <div class="cover">${coverHtml(c.thumbnail_url, c.title)}<span class="badge">${esc(c.category || "Course")}</span></div>
+    <button class="rc-body" data-act="soon" data-phase="3" style="text-align:left">
+      <span class="rc-title">${esc(c.title)}</span>
+      <span class="meta">${esc(c.instructor_name || "")}</span>
+      <span class="rc-foot"><span>${num(c.lesson_count)} lessons</span><span>${c.duration_minutes ? Math.round(c.duration_minutes / 60 * 10) / 10 + " h" : ""}</span></span>
+    </button>
+  </article>`;
+}
+function enrolRow(e) {
+  const c = e.course || {};
+  const p = Math.max(0, Math.min(100, Math.round(e.progress_percent || 0)));
+  return `<button class="card row" data-act="soon" data-phase="3">
+    <div class="thumb">${coverHtml(c.thumbnail_url, c.title)}</div>
+    <div class="info"><span class="t">${esc(c.title || "Course")}</span>
+      <div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Course progress"><i style="width:${p}%"></i></div>
+      <span class="meta">${p}% complete | ${num(e.completed_lessons)} of ${num(c.lesson_count)} lessons</span></div>
+  </button>`;
+}
+function examCard(x) {
+  return `<button class="card exam rc" data-act="soon" data-phase="4">
+    <span class="body-tag">${esc(x.exam_body)}</span>
+    <span class="rc-title">${esc(x.title)}</span>
+    <span class="meta">${esc(x.subject || "")}${x.year ? " | " + esc(x.year) : ""}</span>
+    <span class="rc-foot"><span>${num(x.question_count)} questions</span><span>${num(x.duration_minutes)} min</span></span>
+  </button>`;
+}
+
+/* ---------- dashboard sections ---------- */
+const SECTIONS = {
+  continue: {title: "Continue learning", skel: () => skRows(2), empty: ["No courses yet", "Enrol in a course and it will appear here."],
+    load: () => memo("enrol", () => api.enrolments(user())),
+    render: d => `<div class="list">${d.slice(0, 3).map(enrolRow).join("")}</div>`},
+  progress: {title: "Learning progress", always: true, skel: () => `<div class="sk" style="height:120px"></div>`,
+    load: async () => { const e = await memo("enrol", () => api.enrolments(user())); return [e]; },
+    render: ([e]) => {
+      const avg = e.length ? Math.round(e.reduce((s, x) => s + (x.progress_percent || 0), 0) / e.length) : 0;
+      const done = e.reduce((s, x) => s + (x.completed_lessons || 0), 0);
+      return `<div class="card"><div class="stats">
+        <div class="stat"><b>${e.length}</b><span>Enrolled courses</span></div>
+        <div class="stat"><b>${done}</b><span>Lessons completed</span></div>
+        <div class="stat"><b>${S.favs.size}</b><span>Saved resources</span></div></div>
+        <div class="ring-wrap"><div class="meta" style="margin-bottom:6px">Average course progress: ${avg}%</div>
+        <div class="bar" role="progressbar" aria-valuenow="${avg}" aria-valuemin="0" aria-valuemax="100" aria-label="Average progress"><i style="width:${avg}%"></i></div></div></div>`;
+    }},
+  featured: {title: "Featured courses", skel: () => skeletons(4), empty: ["No featured courses yet", "Featured courses will be listed here once they are published."],
+    load: () => api.featuredCourses(), render: d => `<div class="rail">${d.map(courseCard).join("")}</div>`, more: ["courses", "View all"]},
+  recent: {title: "Recently uploaded", skel: () => skeletons(4), empty: ["Nothing uploaded yet", "New learning materials will appear here."],
+    load: async () => (await api.resources({limit: 8, orderBy: "created_at"})).items, render: d => `<div class="rail">${d.map(resourceCard).join("")}</div>`, more: ["library", "Browse library"]},
+  recommended: {title: "Recommended for you", skel: () => skeletons(4), empty: ["No recommendations yet", "Complete your profile department to get tailored suggestions."],
+    load: async () => {
+      const dept = S.profile && S.profile[CFG.PROFILE_DEPARTMENT_FIELD];
+      let items = [];
+      if (dept) items = (await api.resources({limit: 8, department: dept, orderBy: "download_count"})).items;
+      if (items.length < 4) {
+        const more = (await api.resources({limit: 8, orderBy: "download_count"})).items.filter(r => !items.some(i => i.id === r.id));
+        items = items.concat(more).slice(0, 8);
+      }
+      return items;
+    }, render: d => `<div class="rail">${d.map(resourceCard).join("")}</div>`},
+  textbooks: {title: "Popular textbooks", skel: () => skeletons(4), empty: ["No textbooks yet", "Popular textbooks will appear here."],
+    load: async () => (await api.resources({limit: 8, type: "textbook", orderBy: "download_count"})).items, render: d => `<div class="rail">${d.map(resourceCard).join("")}</div>`, more: ["library", "See all"]},
+  exams: {title: "Past examination questions", skel: () => skeletons(4, "skrow"), empty: ["No question sets yet", "Authorised past question sets will be listed here."],
+    load: () => api.examSets(), render: d => `<div class="grid">${d.map(examCard).join("")}</div>`, more: ["cbt", "Practice"]}
+};
+const DASH_ORDER = [["continue", "progress"], "featured", "recent", "recommended", "textbooks", "exams"];
+
+function secShell(key, extra = "") {
+  const d = SECTIONS[key];
+  const more = d.more ? `<button class="link" data-act="nav" data-view="${d.more[0]}">${esc(d.more[1])}</button>` : "";
+return `<section class="sec ${extra}" id="sec-${key}" aria-labelledby="h-${key}"><div class="sec-head"><h2 id="h-${key}">${esc(d.title)}</h2>${more}</div><div class="sec-body"></div></section>`;
+}
+function renderSec(key) {
+  const el = document.getElementById("sec-" + key); if (!el) return;
+  const st = S.sec[key] || {status: "loading"}, d = SECTIONS[key];
+  let html;
+  if (st.status === "loading") html = d.skel();
+  else if (st.status === "error") html = errorBox(st.error, key);
+  else if (!d.always && !st.data.length) html = empty(...d.empty);
+  else html = d.render(st.data);
+  $(".sec-body", el).innerHTML = html;
+}
+async function loadSec(key) {
+  S.sec[key] = {status: "loading"}; renderSec(key);
+  try { S.sec[key] = {status: "ok", data: await SECTIONS[key].load()}; }
+catch (e) { S.sec[key] = {status: "error", error: errMsg(e)}; if (key === "continue" || key === "progress") delete S.memo.enrol; }
+  renderSec(key);
+}
+function loadAllSections() {
+  delete S.memo.enrol;
+  DASH_ORDER.flat().forEach(loadSec);
+}
+
+/* ---------- views ---------- */
+function greeting() { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+function displayName() { return S.profile[CFG.PROFILE_NAME_FIELD] || (user() && user().email ? user().email.split("@")[0] : "Student"); }
+function avatarHtml(cls = "") {
+  const url = S.profile[CFG.PROFILE_AVATAR_FIELD];
+  return `<div class="avatar ${cls}">${url ? `<img src="${esc(url)}" alt="" data-fb="${esc(initials(displayName()))}">` : esc(initials(displayName()))}</div>`;
+}
+
+function viewHome() {
+  const name = displayName().split(" ")[0];
+  $("#app").innerHTML = `
+    <section class="card welcome">${avatarHtml("lg")}<div><h1>${greeting()}, ${esc(name)}</h1><p>Find materials, continue a course or practise past questions.</p></div></section>
+    <form class="searchform" id="homeSearch" role="search">
+      <label class="field"><span class="sr">Search learning materials</span>${ic("search")}<input type="search" name="q" placeholder="Search by title, subject, school, department or course code" autocomplete="off"></label>
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+    <section class="card ai" aria-labelledby="aiH"><h2 id="aiH">${ic("ai", 20)} StudyHub AI</h2>
+      <p>Ask a question, summarise a PDF, or turn your notes into a quiz.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="nav" data-view="ai">Open StudyHub AI</button></div></section>
+    <div class="two"><div>${secShell("continue")}</div><div>${secShell("progress")}</div></div>
+    ${secShell("featured")}${secShell("recent")}${secShell("recommended")}${secShell("textbooks")}${secShell("exams")}`;
+  DASH_ORDER.flat().forEach(renderSec);
+}
+
+function viewLibrary() {
+  const L = S.lib, F = S.facets;
+  const opt = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(v => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+  const types = [["", "All"], ["textbook", "Textbooks"], ["lecture_note", "Lecture notes"], ["handout", "Handouts"], ["research", "Research"]];
+  $("#app").innerHTML = `
+    <div class="pagehead"><h1>Digital Library</h1><p>Textbooks, lecture notes, handouts and research materials shared by students.</p></div>
+    <form class="searchform" id="libSearch" role="search">
+      <label class="field"><span class="sr">Search the library</span>${ic("search")}<input type="search" id="libQ" value="${esc(L.q)}" placeholder="Title, subject, school, department or course code" autocomplete="off"></label>
+    </form>
+    <div class="tabs" role="group" aria-label="Resource type">${types.map(([v, l]) => `<button class="tab" data-act="type" data-v="${v}" aria-pressed="${L.type === v}">${l}</button>`).join("")}</div>
+    <div class="filters">
+      <select class="sel" data-f="faculty" aria-label="Faculty">${opt(F.faculty, L.faculty, "All faculties")}</select>
+      <select class="sel" data-f="level" aria-label="Academic level">${opt(F.level, L.level, "All levels")}</select>
+      <select class="sel" data-f="level" aria-label="Academic level">${opt(F.level, L.level, "All levels")}</select>
+      <select class="sel" data-f="subject" aria-label="Subject">${opt(F.subject, L.subject, "All subjects")}</select>
+      <select class="sel" data-f="sort" aria-label="Sort by">
+        <option value="newest"${L.sort === "newest" ? " selected" : ""}>Newest first</option>
+        <option value="popular"${L.sort === "popular" ? " selected" : ""}>Most downloaded</option>
+        <option value="title"${L.sort === "title" ? " selected" : ""}>Title A to Z</option></select>
+      <button class="btn" data-act="clear" type="button">Clear filters</button>
+    </div>
+    <div class="resultsbar"><span id="libCount" aria-live="polite"></span><span class="chips" id="libChips"></span></div>
+    <div id="libBody"></div>
+  renderLib();
+}
+function renderLib() {
+  const L = S.lib, body = $("#libBody"); if (!body) return;
+  const chips = [["q", L.q ? `Search: ${L.q}` : ""], ["faculty", L.faculty], ["level", L.level], ["subject", L.subject]].filter(c => c[1]);
+  $("#libChips").innerHTML = chips.map(([k, l]) => `<button class="chip" data-act="rm" data-k="${k}" aria-label="Remove filter ${esc(l)}">${esc(l)} ${ic("close", 12)}</button>`).join("");
+  $("#libMore").innerHTML = "";
+  if (L.status === "loading") { $("#libCount").textContent = "Loading..."; body.innerHTML = skeletons(8); return; }
+  if (L.status === "error") { $("#libCount").textContent = ""; body.innerHTML = errorBox(L.error, "library"); return; }
+  $("#libCount").textContent = `${num(L.total)} ${L.total === 1 ? "resource" : "resources"}`;
+  if (!L.items.length) {
+    const filtered = L.q || L.faculty || L.level || L.subject || L.type;
+    body.innerHTML = empty(filtered ? "No resources match your search" : "The library is empty", filtered ? "Try different keywords or clear some filters." : "Learning materials will appear here once they are uploaded.");
+    return;
+  }
+  body.innerHTML = `<div class="grid">${L.items.map(resourceCard).join("")}</div>`;
+  if (L.items.length < L.total) $("#libMore").innerHTML = `<button class="btn" data-act="more">${L.more ? "Loading..." : "Load more"}</button>`;
+}
+async function fetchLib(append = false) {
+  const L = S.lib;
+  if (!append) { L.status = "loading"; L.items = []; renderLib(); } else { L.more = true; renderLib(); }
+  const sortMap = {newest: {orderBy: "created_at", asc: false}, popular: {orderBy: "download_count", asc: false}, title: {orderBy: "title", asc: true}};
+  try {
+    const r = await api.resources({text: L.q, faculty: L.faculty, level: L.level, subject: L.subject, type: L.type, limit: L.limit, offset: append ? L.items.length : 0, ...sortMap[L.sort]});
+    L.items = append ? L.items.concat(r.items) : r.items; L.total = r.total; L.status = "ok";
+  } catch (e) { L.status = "error"; L.error = errMsg(e); }
+  L.more = false;
+  if (S.view === "library") renderLib();
+}
+
+function viewSoon(v) {
+  $("#app").innerHTML = `<div class="pagehead"><h1>${esc(v.label === "Groups" ? "Study Communities" : v.label === "AI" ? "StudyHub AI" : v.label === "CBT" ? "Past Questions and CBT" : v.label === "Learning" ? "My Learning" : v.label)}</h1></div>
+    <div class="card state" style="margin-top:14px"><b>Scheduled for Phase ${v.phase}</b>${esc(v.blurb)}<br><button class="btn primary" data-act="nav" data-view="home">Back to dashboard</button></div>`;
+}
+
+function render() {
+  VIEWS.forEach(() => {});
+  $("#shTabs").innerHTML = VIEWS.map(v => `<button data-act="nav" data-view="${v.id}" ${S.view === v.id ? 'aria-current="page"' : ""}>${ic(v.icon, 18)}<span>${v.label}</span></button>`).join("");
+  if (S.view === "home") viewHome();
+  else if (S.view === "library") viewLibrary();
+  else viewSoon(VIEWS.find(v => v.id === S.view));
+  window.scrollTo(0, 0);
+}
+function go(view) {
+  S.view = view; render();
+  if (view === "home") DASH_ORDER.flat().forEach(k => { if (!S.sec[k] || S.sec[k].status === "loading") loadSec(k); });
+  if (view === "library" && S.lib.status === "idle") fetchLib();
+  else if (view === "library" && S.lib.status === "ok") renderLib();
+}
+
+/* ---------- modal ---------- */
+let lastFocus = null;
+function openRes(id) {
+  const r = S.cache.get(id); if (!r) return;
+  lastFocus = document.activeElement;
+  const saved = S.favs.has(id);
+  $("#modalRoot").innerHTML = `<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <button class="iconbtn mclose" data-act="close-modal" aria-label="Close" style="background:rgba(0,0,0,.55);color:#fff;border:0">${ic("close", 18)}</button>
+    <div class="cover">${coverHtml(r.cover_url, r.subject || r.title)}</div>
+    <div class="mbody">
+      <div><span class="meta">${esc(TYPE_LABEL[r.resource_type] || "Resource")}</span><h2 id="mt">${esc(r.title)}</h2></div>
+      <p style="font-size:14px">${esc(r.description || "No description provided.")}</p>
+      <dl class="dl">
+        <div><dt>Subject</dt><dd>${esc(r.subject || "Not specified")}</dd></div>
+        <div><dt>Institution</dt><dd>${esc(r.institution || "Not specified")}</dd></div>
+        <div><dt>Department</dt><dd>${esc(r.department || "Not specified")}</dd></div>
+        <div><dt>Academic level</dt><dd>${esc(r.level || "Not specified")}</dd></div>
+        <div><dt>Course code</dt><dd>${esc(r.course_code || "Not specified")}</dd></div>
+        <div><dt>Uploaded by</dt><dd>${esc(r.uploader_name || "StudentX member")}</dd></div>
+        <div><dt>Upload date</dt><dd>${esc(fmtDate(r.created_at))}</dd></div>
+        <div><dt>Downloads</dt><dd>${num(r.download_count)}</dd></div>
+      </dl>
+      <div class="actions">
+        <button class="btn primary" data-act="fav" data-id="${esc(r.id)}" data-modal="1" aria-pressed="${saved}">${ic("bookmark", 18, saved)} ${saved ? "Saved" : "Save to favourites"}</button>
+        <button class="btn" data-act="soon" data-phase="2">${ic("file", 18)} Read online</button>
+        <button class="btn" data-act="soon" data-phase="2">${ic("download", 18)} Download</button>
+      </div>
+      <p class="note">Reading and downloading PDFs is delivered in Phase 2.</p>
+    </div></div></div>`;
+  $(".modal .mclose").focus();
+}
+function closeModal() { $("#modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+
+/* ---------- favourites ---------- */
+async function toggleFav(id, fromModal) {
+  if (DEMO || user()) {
+    const on = !S.favs.has(id);
+    on ? S.favs.add(id) : S.favs.delete(id);
+    refreshFavUI(id, fromModal);
+    try { await api.setFavourite(user(), id, on); toast(on ? "Saved to favourites" : "Removed from favourites"); }
+    catch (e) { on ? S.favs.delete(id) : S.favs.add(id); refreshFavUI(id, fromModal); toast("Could not update favourites: " + errMsg(e)); }
+  }
+}
+function refreshFavUI(id, fromModal) {
+  const saved = S.favs.has(id);
+  document.querySelectorAll(`.favbtn[data-id="${CSS.escape(id)}"]`).forEach(b => { b.setAttribute("aria-pressed", saved); b.setAttribute("aria-label", saved ? "Remove from favourites" : "Save to favourites"); b.innerHTML = ic("bookmark", 17, saved); });
+  const m = $('.modal [data-act="fav"]'); if (m && m.dataset.id === id) { m.setAttribute("aria-pressed", saved); m.innerHTML = `${ic("bookmark", 18, saved)} ${saved ? "Saved" : "Save to favourites"}`; }
+  if (S.sec.progress && S.sec.progress.status === "ok") renderSec("progress");
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const a = t.dataset.act;
+  if (a === "close-modal") { if (e.target.closest(".modal") && !e.target.closest(".mclose")) return; closeModal(); return; }
+  e.stopPropagation();
+  if (a === "nav") { closeModal(); go(t.dataset.view); }
+  else if (a === "open-res") openRes(t.dataset.id);
+  else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
+  else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
+  else if (a === "retry") { t.dataset.key === "library" ? fetchLib() : loadSec(t.dataset.key); }
+  else if (a === "type") { S.lib.type = t.dataset.v; fetchLib(); viewLibraryKeep(); }
+  else if (a === "clear") { Object.assign(S.lib, {q: "", faculty: "", level: "", subject: "", type: "", sort: "newest"}); viewLibrary(); fetchLib(); }
+  else if (a === "rm") { S.lib[t.dataset.k] = ""; viewLibrary(); fetchLib(); }
+  else if (a === "more") fetchLib(true);
+});
+function viewLibraryKeep() { document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.lib.type)); }
+document.addEventListener("change", e => {
+  const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  S.lib[f] = e.target.value; fetchLib();
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "homeSearch") { e.preventDefault(); S.lib.q = new FormData(e.target).get("q").trim(); S.lib.status = "idle"; go("library"); }
+  if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
+});
+document.addEventListener("input", debounce(e => { if (e.target.id === "libQ") { S.lib.q = e.target.value.trim(); fetchLib(); } }, 350));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").firstChild) closeModal(); });
+document.addEventListener("error", e => {
+  const img = e.target; if (img && img.tagName === "IMG" && img.dataset.fb !== undefined) {
+    const d = document.createElement("div"); d.className = "fb"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.fb; img.replaceWith(d);
+  }
+}, true);
+
+/* ---------- boot ---------- */
+function fullState(title, text, btn) {
+  $("#shTabs").innerHTML = "";
+  $("#app").innerHTML = `<div class="card state" style="margin-top:40px"><b>${esc(title)}</b>${text}${btn || ""}</div>`;
+}
+async function boot() {
+  if (DEMO) $("#demoBanner").hidden = false;
+  $("#app").innerHTML = `<div class="sk" style="height:96px"></div>`;
+  try { await initBackend(); }
+  catch (e) {
+    return fullState(e.code === "CONFIG" ? "StudyHub is not connected yet" : "Could not start StudyHub",
+      e.code === "CONFIG" ? "Add your Supabase project URL and anon key in the configuration block at the top of this file, or expose the existing StudentX client as <code>window.STUDENTX_SUPABASE</code>." : esc(errMsg(e)),
+      `<br><button class="btn" onclick="location.reload()">Reload</button>`);
+  }
+  try { S.session = await api.session(); }
+  catch (e) { return fullState("Could not check your session", esc(errMsg(e)), `<br><button class="btn" onclick="location.reload()">Try again</button>`); }
+  if (!S.session) return fullState("Sign in to use StudyHub", "StudyHub uses your StudentX account.", `<br><a class="btn primary" href="${esc(CFG.LOGIN_URL)}">Go to sign in</a>`);
+  S.profile = await api.profile(S.session.user);
+  $("#topAvatar").outerHTML = avatarHtml().replace('class="avatar ', 'id="topAvatar" class="avatar ');
+  try { S.favs = await api.favouriteIds(S.session.user); } catch (e) { toast("Could not load your favourites."); }
+  api.facets().then(f => { S.facets = f; if (S.view === "library") viewLibrary(), renderLib(); }).catch(() => {});
+  S.view = "home"; render(); loadAllSections();
+  if (sb && sb.auth && sb.auth.onAuthStateChange) sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+}
+boot();
+})();
+</script>
+</body>
+</html>
