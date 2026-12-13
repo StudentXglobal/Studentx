@@ -648,7 +648,7 @@ function viewLibrary() {
   const opt = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(v => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
   const types = [["", "All"], ["textbook", "Textbooks"], ["lecture_note", "Lecture notes"], ["handout", "Handouts"], ["research", "Research"]];
   $("#app").innerHTML = `
-    <div class="pagehead"><h1>Digital Library</h1><p>Textbooks, lecture notes, handouts and research materials shared by students.</p></div>
+    <div class="pagehead"><h1>Digital Library</h1><p>Textbooks, lecture notes, handouts and research materials shared by students.</p><button class="btn primary" type="button" data-act="upload-resource" style="margin-top:12px">Upload resource</button></div>
     <form class="searchform" id="libSearch" role="search">
       <label class="field"><span class="sr">Search the library</span>${ic("search")}<input type="search" id="libQ" value="${esc(L.q)}" placeholder="Title, subject, school, department or course code" autocomplete="off"></label>
     </form>
@@ -846,14 +846,82 @@ function openRes(id) {
       </dl>
       <div class="actions">
         <button class="btn primary" data-act="fav" data-id="${esc(r.id)}" data-modal="1" aria-pressed="${saved}">${ic("bookmark", 18, saved)} ${saved ? "Saved" : "Save to favourites"}</button>
-        <button class="btn" data-act="soon" data-phase="2">${ic("file", 18)} Read online</button>
-        <button class="btn" data-act="soon" data-phase="2">${ic("download", 18)} Download</button>
+        ${r.file_url ? `<button class="btn" data-act="read-resource" data-id="${esc(r.id)}">${ic("file", 18)} Read online</button><button class="btn" data-act="download-resource" data-id="${esc(r.id)}">${ic("download", 18)} Download</button>` : `<span class="note">File not attached yet.</span>`}
       </div>
-      <p class="note">Reading and downloading PDFs is delivered in Phase 2.</p>
     </div></div></div>`;
   $(".modal .mclose").focus();
 }
+
 function closeModal() { $("#modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+
+function safeStudyResourceUrl(item) {
+  if (!item || !item.file_url) throw new Error("This resource has no uploaded file.");
+  const url = new URL(item.file_url), base = new URL(CFG.SUPABASE_URL || "");
+  if (url.protocol !== "https:" || url.origin !== base.origin) throw new Error("This file link is not a valid StudentX storage URL.");
+  return url;
+}
+function resourceMime(ext) {
+  return ({pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp"})[ext] || "";
+}
+async function openResourceUpload() {
+  if (DEMO) { toast("Upload is available on your signed-in StudentX account, not demo preview."); return; }
+  if (!user()) { toast("Please sign in again."); return; }
+  let courses=[];
+  try { const q=await sb.from("courses").select("id,title,code").order("title",{ascending:true}).limit(200); if(q.error)throw q.error; courses=q.data||[]; }
+  catch(e){toast("Could not load course list: "+errMsg(e));return;}
+  lastFocus=document.activeElement;
+  $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+    <button class="iconbtn mclose" data-act="close-modal" aria-label="Close">${ic("close",18)}</button>
+    <div class="mbody"><h2 id="uploadTitle">Upload learning resource</h2>
+    <form id="studyResourceUploadForm" style="display:grid;gap:12px;margin-top:16px">
+      <label>Resource title<input class="field" style="width:100%" name="title" maxlength="120" required placeholder="e.g. CSC 201 Lecture Notes"></label>
+      <label>Subject (optional)<input class="field" style="width:100%" name="subject" maxlength="80" placeholder="e.g. Computer Science"></label>
+      <label>Resource category<select class="field" style="width:100%" name="resource_type"><option value="lecture_note">Lecture note</option><option value="textbook">Textbook</option><option value="handout">Handout</option><option value="research">Research</option></select></label>
+      <label>Link to course (optional)<select class="field" style="width:100%" name="course_id"><option value="">No course</option>${courses.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}${x.code?" ("+esc(x.code)+")":""}</option>`).join("")}</select></label>
+      <label>File (PDF, DOC/DOCX, PPT/PPTX, PNG, JPG, WEBP; max 15 MB)<input class="field" style="width:100%;padding:10px" type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" required></label>
+      <button class="btn primary" id="studyResourceUploadBtn" type="submit">Upload resource</button>
+      <p class="note">Only upload materials you have permission to share.</p>
+    </form></div></div></div>`;
+  $(".modal .mclose").focus();
+}
+async function submitStudyResource(form) {
+  const fd=new FormData(form), title=String(fd.get("title")||"").trim(), file=form.querySelector('input[name="file"]').files[0];
+  if(!title||!file){toast("Enter a title and choose a file.");return;}
+  const ext=(file.name.split(".").pop()||"").toLowerCase(), mime=resourceMime(ext);
+  if(!mime||(file.type&&file.type!==mime&&file.type!=="application/octet-stream")){toast("This file type is not supported or does not match its extension.");return;}
+  if(!file.size||file.size>15*1024*1024){toast("File must be greater than 0 bytes and no larger than 15 MB.");return;}
+  const btn=$("#studyResourceUploadBtn");btn.disabled=true;btn.textContent="Uploading...";
+  let uploadedPath=null;
+  try{
+    const uid=user().id,base=(file.name.replace(/\.[^.]+$/,"").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"resource");
+    uploadedPath=uid+"/"+Date.now()+"-"+base+"."+ext;
+    const up=await sb.storage.from("studyhub").upload(uploadedPath,file,{contentType:mime,upsert:false});if(up.error)throw up.error;
+    const fileUrl=sb.storage.from("studyhub").getPublicUrl(uploadedPath).data.publicUrl;
+    const kinds={pdf:["PDF","fa-file-pdf","#ef4444"],doc:["DOCX","fa-file-word","#3b82f6"],docx:["DOCX","fa-file-word","#3b82f6"],ppt:["PPTX","fa-file-powerpoint","#f59e0b"],pptx:["PPTX","fa-file-powerpoint","#f59e0b"],png:["Image","fa-file-image","#10b981"],jpg:["Image","fa-file-image","#10b981"],jpeg:["Image","fa-file-image","#10b981"],webp:["Image","fa-file-image","#10b981"]};
+    const [fileType,icon,color]=kinds[ext];
+    const ins=await sb.from("studyhub_resources").insert({title,file_type:fileType,file_size_label:formatResourceSize(file.size),file_size_bytes:file.size,file_url:fileUrl,icon,color,resource_type:String(fd.get("resource_type")||"lecture_note"),subject:String(fd.get("subject")||"").trim()||null,course_id:String(fd.get("course_id")||"")||null,created_by:uid,uploaded_by:uid,is_published:true});
+    if(ins.error)throw ins.error;
+    uploadedPath=null;closeModal();toast("Resource uploaded successfully.");S.lib.status="idle";S.lib.items=[];go("library");fetchLib();
+  }catch(e){if(uploadedPath){const rm=await sb.storage.from("studyhub").remove([uploadedPath]);if(rm.error)console.warn("Upload cleanup:",rm.error);}toast(errMsg(e));}
+  finally{if(btn){btn.disabled=false;btn.textContent="Upload resource";}}
+}
+function formatResourceSize(bytes){if(bytes<1024)return bytes+" B";if(bytes<1048576)return(bytes/1024).toFixed(1)+" KB";return(bytes/1048576).toFixed(1)+" MB";}
+async function openResourcePreview(id){
+  const r=S.cache.get(id);if(!r)return;
+  try{
+    const url=safeStudyResourceUrl(r),isPdf=String(r.file_type||"").toUpperCase()==="PDF"||url.pathname.toLowerCase().endsWith(".pdf");
+    lastFocus=document.activeElement;
+    const preview=isPdf?`<iframe title="PDF preview" src="${esc(url.href)}" style="width:100%;height:min(68vh,720px);border:0;background:#fff"></iframe>`:String(r.file_type||"").toUpperCase()==="IMAGE"?`<img src="${esc(url.href)}" alt="${esc(r.title)}" style="width:100%;max-height:68vh;object-fit:contain">`:`<p class="note">Online preview is not available for this file type. Download the file to open it.</p>`;
+    $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true" aria-labelledby="resourcePreviewTitle"><button class="iconbtn mclose" data-act="close-modal" aria-label="Close">${ic("close",18)}</button><div class="mbody"><h2 id="resourcePreviewTitle">${esc(r.title)}</h2>${preview}<div class="actions"><button class="btn primary" data-act="download-resource" data-id="${esc(id)}">${ic("download",18)} Download</button></div></div></div></div>`;
+    $(".modal .mclose").focus();
+    const v=await sb.from("studyhub_views").insert({user_id:user()?.id||null,resource_id:id});if(v.error)console.warn("Resource view tracking:",v.error.message);
+  }catch(e){toast(errMsg(e));}
+}
+async function downloadStudyResource(id){
+  const r=S.cache.get(id);if(!r)return;
+  try{const url=safeStudyResourceUrl(r);url.searchParams.set("download",(r.title||"StudentX-resource").replace(/[^a-z0-9-_ ]/gi,"").trim()||"StudentX-resource");window.open(url.href,"_blank","noopener,noreferrer");if(user()){const q=await sb.from("studyhub_downloads").insert({user_id:user().id,resource_id:id});if(q.error)console.warn("Resource download tracking:",q.error.message);}}
+  catch(e){toast(errMsg(e));}
+}
 
 /* ---------- favourites ---------- */
 async function toggleFav(id, fromModal) {
@@ -879,6 +947,9 @@ document.addEventListener("click", e => {
   if (a === "close-modal") { if (e.target.closest(".modal") && !e.target.closest(".mclose")) return; closeModal(); return; }
   e.stopPropagation();
   if (a === "nav") { closeModal(); go(t.dataset.view); }
+  else if (a === "upload-resource") openResourceUpload();
+  else if (a === "read-resource") openResourcePreview(t.dataset.id);
+  else if (a === "download-resource") downloadStudyResource(t.dataset.id);
   else if (a === "ai-prompt") { const input = $("#studyAiInput"); if (input) { input.value = t.dataset.prompt || ""; input.focus(); } }
   else if (a === "open-res") openRes(t.dataset.id);
   else if (a === "course-open") { loadStudyCourses().then(()=>showStudyCourse(t.dataset.id)).catch(e=>toast(errMsg(e))); }
@@ -899,6 +970,7 @@ document.addEventListener("change", e => {
   S.lib[f] = e.target.value; fetchLib();
 });
 document.addEventListener("submit", async e => {
+  if(e.target.id==="studyResourceUploadForm"){ e.preventDefault(); submitStudyResource(e.target); return; }
   if(e.target.id==="studyLessonForm"){
     e.preventDefault();
     if(!S.isStudyHubAdmin||!S.activeCourseId)return;
