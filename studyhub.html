@@ -350,7 +350,7 @@ async function loadAll(){
   const [coursesRes, enrollRes, resRes, dlRes] = await Promise.all([
     supabaseClient.from("courses").select("*").order("title", { ascending: true }),
     supabaseClient.from("course_enrollments").select("course_id,progress,course:courses(id,title,code,category,icon,color)").eq("user_id", me.id),
-    supabaseClient.from("studyhub_resources").select("*").order("created_at", { ascending: false }),
+    supabaseClient.from("studyhub_resources").select("*").eq("is_published", true).order("created_at", { ascending: false }),
     supabaseClient.from("studyhub_deadlines").select("*, course:courses(title,code)").order("due_date", { ascending: true })
   ]);
 
@@ -662,16 +662,20 @@ async function saveResource(){
 
   const btn = $("resSaveBtn");
   btn.disabled = true; btn.textContent = "Uploading...";
+  let uploadedPath = null;
 
   try {
     const ext = (file.name.split(".").pop() || "file").toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+    const typeByExt = {pdf:"PDF",doc:"DOCX",docx:"DOCX",ppt:"PPTX",pptx:"PPTX",png:"Image",jpg:"Image",jpeg:"Image",webp:"Image"};
+    const type = typeByExt[ext];
+    $("resType").value = type;
     const path = me.id + "/" + Date.now() + "." + ext;
 
     const up = await supabaseClient.storage.from("studyhub").upload(path, file, { contentType: file.type || undefined, upsert: false });
     if (up.error) throw up.error;
+    uploadedPath = path;
 
     const publicUrl = supabaseClient.storage.from("studyhub").getPublicUrl(path).data.publicUrl;
-    const type = $("resType").value;
     const typeColors = { PDF: "#ef4444", DOCX: "#3b82f6", PPTX: "#f59e0b", Image: "#10b981", Other: "#8b5cf6" };
     const typeIcons = { PDF: "fa-file-pdf", DOCX: "fa-file-word", PPTX: "fa-file-powerpoint", Image: "fa-file-image", Other: "fa-file" };
 
@@ -686,6 +690,7 @@ async function saveResource(){
       created_by: me.id
     });
     if (ins.error) throw ins.error;
+    uploadedPath = null;
 
     toast("Resource shared");
     $("resTitle").value = ""; fileInput.value = ""; $("resCourse").value = "";
@@ -694,6 +699,10 @@ async function saveResource(){
     renderTab();
   } catch (e){
     console.error(e);
+    if (uploadedPath) {
+      const cleanup = await supabaseClient.storage.from("studyhub").remove([uploadedPath]);
+      if (cleanup.error) console.error("StudyHub upload cleanup failed:", cleanup.error);
+    }
     toast(e && e.message ? e.message : "Could not upload resource");
   } finally {
     btn.disabled = false; btn.textContent = "Upload";
