@@ -441,8 +441,10 @@ async function loadAll(){
   courseLessons = lessonsRes.error ? [] : (lessonsRes.data || []);
   lessonProgress = lessonProgressRes.error ? [] : (lessonProgressRes.data || []);
 
-  // Lesson-based progress replaces manual percentages whenever a course has published lessons.
-  await syncAutomaticCourseProgress();
+  // Do not overwrite saved percentages if either lesson query failed.
+  if (!lessonsRes.error && !lessonProgressRes.error) {
+    await syncAutomaticCourseProgress();
+  }
 
   populateCourseSelects();
 
