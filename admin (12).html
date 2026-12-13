@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - StudentX</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{
+  --bg:#0a0a0f; --panel:#101018; --card:rgba(255,255,255,.04); --card2:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08); --text:#fff; --text2:rgba(255,255,255,.78); --muted:rgba(255,255,255,.45);
+  --accent:#dc2743; --grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);
+  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --info:#3b82f6;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Poppins,sans-serif}
+html,body{height:100%;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font-family:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+
+/* ---------- gate ---------- */
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);z-index:900}
+.gbox{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:28px 24px;text-align:center}
+.gbox .gi{width:56px;height:56px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 14px}
+.gbox h2{font-size:18px;margin-bottom:6px}
+.gbox p{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.gbox input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card2);outline:0;margin-bottom:12px;font-size:14px}
+.gbox code{display:block;text-align:left;background:var(--card2);padding:10px 12px;border-radius:10px;font-size:11px;color:var(--text2);margin-bottom:14px;word-break:break-all}
+
+/* ---------- layout ---------- */
+#app{display:flex;min-height:100vh}
+#side{width:250px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:22px 20px 16px;font-size:20px;font-weight:800;letter-spacing:-.5px}
+.brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.brand small{display:block;font-size:10px;font-weight:600;letter-spacing:2px;color:var(--muted);margin-top:2px}
+#nav{flex:1;overflow-y:auto;padding:6px 10px}
+#nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:2px}
+#nav a i{width:18px;text-align:center;font-size:14px;color:var(--muted)}
+#nav a:hover{background:var(--card)}
+#nav a.on{background:rgba(220,39,67,.14);color:#fff}
+#nav a.on i{color:var(--accent)}
+#nav .nb{margin-left:auto;font-style:normal;font-size:10px;font-weight:700;background:var(--accent);color:#fff;min-width:19px;height:19px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.sidefoot{padding:14px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidefoot .who{flex:1;min-width:0;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidefoot .who b{display:block;color:var(--text);font-size:12px}
+.iconbtn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.iconbtn:hover{background:var(--card2)}
+
+main{flex:1;min-width:0}
+.top{position:sticky;top:0;z-index:50;background:rgba(10,10,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:19px;font-weight:700;flex:1}
+#menuBtn{display:none}
+#view{padding:22px 24px 60px;max-width:1400px}
+#scrim{display:none}
+
+/* ---------- components ---------- */
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px}
+.card h3{font-size:13px;font-weight:700;margin-bottom:14px;color:var(--text2)}
+.stat{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.stat .si{width:42px;height:42px;border-radius:12px;background:rgba(220,39,67,.14);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.stat b{display:block;font-size:21px;font-weight:800;line-height:1.1}
+.stat span{font-size:11px;color:var(--muted)}
+a.stat:hover,.stat.link:hover{background:var(--card2)}
+.stat.alert .si{background:rgba(245,158,11,.16);color:var(--warn)}
+.stat.alert.zero .si{background:rgba(34,197,94,.14);color:var(--ok)}
+
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:18px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
+.bar i{display:block;width:100%;max-width:26px;background:var(--grad);border-radius:6px 6px 0 0;min-height:3px;position:relative}
+.bar i::after{content:attr(data-v);position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;font-style:normal;font-weight:700;color:var(--text2)}
+.bar span{font-size:9px;color:var(--muted)}
+.hbar{margin-bottom:11px}
+.hbar .hl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.hbar .hl span{color:var(--muted)}
+.hbar .ht{height:7px;background:var(--card2);border-radius:5px;overflow:hidden}
+.hbar .ht i{display:block;height:100%;background:var(--grad);border-radius:5px}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.tsearch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0 12px;height:38px;flex:1;min-width:200px;max-width:380px}
+.tsearch input{flex:1;border:0;background:none;outline:0;font-size:13px}
+.tsearch i{color:var(--muted);font-size:12px}
+.toolbar select{height:38px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:0 12px;font-size:12px;outline:0}
+.toolbar select option{color:#000}
+.tcount{margin-left:auto;font-size:11px;color:var(--muted)}
+.twrap{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
+th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+td.acts{text-align:right;white-space:nowrap}
+.ucell{display:flex;align-items:center;gap:10px;min-width:150px}
+.ucell img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--card2);flex-shrink:0}
+.ucell b{display:block;font-size:12.5px}
+.ucell small{color:var(--muted);font-size:11px}
+.clip{max-width:340px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.muted{color:var(--muted)}
+.chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;background:var(--card2);color:var(--text2);margin:0 4px 3px 0;white-space:nowrap}
+.chip.ok{background:rgba(34,197,94,.14);color:var(--ok)}
+.chip.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.chip.bad{background:rgba(239,68,68,.15);color:var(--bad)}
+.chip.info{background:rgba(59,130,246,.15);color:var(--info)}
+.chip.gold{background:rgba(251,191,36,.16);color:#fbbf24}
+.thumb{width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--card2)}
+
+.btn{border:0;border-radius:11px;padding:10px 16px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.btn.main{background:var(--grad);color:#fff}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn.sm{padding:8px 12px;font-size:11.5px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.abtn{border:1px solid var(--border);background:var(--card2);border-radius:9px;padding:6px 11px;font-size:11px;font-weight:600;cursor:pointer;margin-left:5px}
+.abtn:hover{background:rgba(255,255,255,.12)}
+.abtn.danger{color:var(--bad);border-color:rgba(239,68,68,.35)}
+.abtn.good{color:var(--ok);border-color:rgba(34,197,94,.35)}
+
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+.loading,.empty,.err{padding:44px 20px;text-align:center;font-size:12.5px;color:var(--muted)}
+.err{color:var(--bad)}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.stab{border:1px solid var(--border);background:var(--card);padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2)}
+.stab.on{background:var(--grad);border-color:transparent;color:#fff}
+.note{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.28);color:#fcd34d;border-radius:12px;padding:11px 14px;font-size:12px;line-height:1.55;margin-bottom:14px}
+.form{display:grid;gap:12px;max-width:620px}
+.form label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+.form input,.form select,.form textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border);background:var(--card2);outline:0;font-size:13px}
+.form select option{color:#000}
+.form textarea{min-height:110px;resize:vertical}
+.frow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* ---------- modal & toast ---------- */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:800;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{width:100%;max-width:420px;max-height:90vh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px}
+.mbox.wide{max-width:560px}
+.mbox h3{font-size:16px;margin-bottom:8px}
+.mbox p{font-size:12.5px;color:var(--text2);line-height:1.55;margin-bottom:14px;white-space:pre-line}
+.mbox input,.mbox textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border);background:var(--card2);outline:0;margin-bottom:14px;font-size:13px}
+.mbox textarea{min-height:90px;resize:vertical}
+.mbtns{display:flex;gap:10px;justify-content:flex-end}
+.optlist{display:grid;gap:8px;margin-bottom:12px}
+.optlist button{padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card2);font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.optlist button:hover{background:rgba(255,255,255,.12)}
+.optlist button.danger{color:var(--bad)}
+.uhead{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.uhead img{width:60px;height:60px;border-radius:50%;object-fit:cover;background:var(--card2)}
+.uhead b{font-size:16px;display:block}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.kv div{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:10px 12px;font-size:12px;word-break:break-word}
+.kv small{display:block;font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+#toasts{position:fixed;top:16px;right:16px;z-index:950;display:grid;gap:8px}
+.toast{background:#1c1c28;border:1px solid var(--border);border-left:3px solid var(--accent);padding:11px 16px;border-radius:12px;font-size:12.5px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:320px}
+.toast.bad{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+
+/* ---------- chat ---------- */
+.chatwrap{display:grid;grid-template-columns:320px 1fr;gap:14px;height:calc(100vh - 130px);min-height:480px}
+.clist{overflow-y:auto;padding:14px}
+.cmain{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.citem{display:flex;align-items:center;gap:11px;padding:10px;border-radius:12px;cursor:pointer}
+.citem:hover,.citem.on{background:var(--card2)}
+.citem img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--card2);flex-shrink:0}
+.citem .ci{flex:1;min-width:0}
+.citem .ci b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.citem .ci span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.citem .cm{text-align:right;font-size:10px;color:var(--muted);flex-shrink:0}
+.citem .cm em{display:inline-flex;margin-top:4px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-style:normal;font-weight:700;align-items:center;justify-content:center;padding:0 5px}
+.csec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:12px 4px 6px}
+.chead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.chead img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--card2)}
+.chead b{font-size:13.5px;display:block}
+.chead small{color:var(--muted);font-size:11px}
+.chead .cback{display:none}
+.cmsgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.cb{max-width:74%;padding:9px 13px;border-radius:16px;font-size:13px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+.cb.in{align-self:flex-start;background:var(--card2);border:1px solid var(--border);border-top-left-radius:4px}
+.cb.out{align-self:flex-end;background:var(--grad);color:#fff;border-top-right-radius:4px}
+.cb small{display:block;font-size:9.5px;opacity:.6;margin-top:3px;text-align:right}
+.cb a{text-decoration:underline}
+.cinput{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--border)}
+.cinput textarea{flex:1;min-height:42px;max-height:110px;padding:11px 14px;border-radius:14px;border:1px solid var(--border);background:var(--card2);outline:0;resize:none;font-size:13px}
+.cinput button{width:44px;border:0;border-radius:50%;background:var(--grad);color:#fff;cursor:pointer;font-size:15px}
+
+/* ---------- mobile ---------- */
+@media(max-width:900px){
+  #side{position:fixed;left:-270px;top:0;z-index:700;transition:left .25s;width:260px}
+  #side.open{left:0}
+  #scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:650}
+  #menuBtn{display:flex}
+  #view{padding:16px 14px 60px}
+  .top{padding:12px 14px}
+  .two{grid-template-columns:1fr}
+  .frow{grid-template-columns:1fr}
+  .chatwrap{grid-template-columns:1fr;height:calc(100vh - 110px)}
+  .chatwrap .cmain{display:none}
+  .chatwrap.thread .clist{display:none}
+  .chatwrap.thread .cmain{display:flex}
+  .chead .cback{display:flex}
+}
+</style>
+</head>
+<body>
+
+<div id="gate"><div class="gbox"><div class="gi"><i class="fas fa-spinner fa-spin"></i></div><h2>Checking access…</h2></div></div>
+
+<div id="app" hidden>
+  <aside id="side">
+    <div class="brand">Student<b>X</b><small>ADMIN CONSOLE</small></div>
+    <nav id="nav"></nav>
+    <div class="sidefoot">
+      <div class="who"><b id="whoName">Admin</b><span id="whoMail"></span></div>
+      <div class="iconbtn" title="Back to app" onclick="location.href='home.html'"><i class="fas fa-house"></i></div>
+      <div class="iconbtn" title="Sign out" onclick="adminLogout()"><i class="fas fa-right-from-bracket"></i></div>
+    </div>
+  </aside>
+  <div id="scrim" onclick="closeSide()"></div>
+  <main>
+    <header class="top">
+      <div class="iconbtn" id="menuBtn" onclick="openSide()"><i class="fas fa-bars"></i></div>
+      <h1 id="pageTitle">Overview</h1>
+      <button class="btn ghost sm" onclick="reloadSection()"><i class="fas fa-rotate"></i> Refresh</button>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script>
+/* =========================================================
+   STUDENTX ADMIN CONSOLE
+   Access is enforced by the database (public.is_admin() + RLS).
+   Run admin_setup.sql once in the Supabase SQL editor first.
+========================================================= */
+var sb = supabaseClient;
+var me = null, adminEmail = "";
+var ACT = {}, actN = 0;
+var badges = { ads: 0, support: 0, deletions: 0, live: 0, chat: 0 };
+var chatCleanup = null, pendingChatUser = null;
+var current = null;
+
+var DEFAULT_AV = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#20202a"/><circle cx="50" cy="38" r="20" fill="#777"/><path d="M18 90c4-22 18-32 32-32s28 10 32 32" fill="#777"/></svg>'
+);
+
+/* ---------------- helpers ---------------- */
+function $(id){ return document.getElementById(id); }
+function esc(v){ if (v === null || v === undefined) return ""; return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
+function fmtN(n){ n = Number(n) || 0; if (n >= 1e6) return (n/1e6).toFixed(1).replace(".0","") + "M"; if (n >= 1e4) return (n/1e3).toFixed(1).replace(".0","") + "K"; return n.toLocaleString(); }
+function money(n){ return "$" + (Number(n) || 0).toFixed(2); }
+function dstr(d){ if (!d) return "—"; var x = new Date(d); return isNaN(x) ? "—" : x.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}); }
+function ago(d){
+  if (!d) return "—"; var t = new Date(d).getTime(); if (isNaN(t)) return "—";
+  var s = Math.floor((Date.now() - t) / 1000);
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s/60) + "m ago";
+  if (s < 86400) return Math.floor(s/3600) + "h ago"; if (s < 604800) return Math.floor(s/86400) + "d ago";
+  return dstr(d);
+}
+function dayIso(n){ return new Date(Date.now() - n * 864e5).toISOString(); }
+function sanitizeQ(q){ return String(q || "").replace(/[%,()*\\]/g, " ").trim(); }
+function snip(t, n){ t = String(t || ""); return t.length > n ? t.slice(0, n) + "…" : t; }
+function chunk(a, n){ var o = []; for (var i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+function toast(msg, kind){
+  var t = document.createElement("div"); t.className = "toast " + (kind === true ? "bad" : (kind || "")); t.textContent = msg;
+  $("toasts").appendChild(t); setTimeout(function(){ t.remove(); }, 3200);
+}
+function act(fn){ var k = "a" + (++actN); ACT[k] = fn; return k; }
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-act]"); if (!b) return;
+  var fn = ACT[b.getAttribute("data-act")]; if (fn) fn(b);
+});
+function chip(text, cls){ return '<span class="chip ' + (cls || "") + '">' + esc(text) + '</span>'; }
+function statusChip(s){
+  var m = { active:"ok", live:"ok", resolved:"ok", approved:"ok", pending:"warn", in_progress:"info", paused:"warn", rejected:"bad", ended:"", completed:"info", sold:"" };
+  return chip(String(s || "—").replace("_"," "), m[s] || "");
+}
+
+/* ---------------- dialogs ---------------- */
+function modal(html, opts){
+  var ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = '<div class="mbox' + (opts && opts.wide ? " wide" : "") + '">' + html + '</div>';
+  function close(){ if (ov.parentNode) ov.remove(); if (opts && opts.onClose) opts.onClose(); }
+  ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+  $("modalRoot").appendChild(ov);
+  return { el: ov, close: close };
+}
+function ask(o){
+  return new Promise(function(resolve){
+    var done = false, id = "in" + (++actN);
+    var field = o.input === "textarea" ? '<textarea id="' + id + '" placeholder="' + esc(o.placeholder || "") + '">' + esc(o.value || "") + '</textarea>'
+      : o.input ? '<input id="' + id + '" type="' + (o.input === "number" ? "number" : "text") + '" placeholder="' + esc(o.placeholder || "") + '" value="' + esc(o.value || "") + '">' : "";
+    var m = modal('<h3>' + esc(o.title) + '</h3>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + field +
+      '<div class="mbtns"><button class="btn ghost" data-x="c">Cancel</button><button class="btn ' + (o.danger ? "danger" : "main") + '" data-x="ok">' + esc(o.confirm || "Confirm") + '</button></div>',
+      { onClose: function(){ if (!done) { done = true; resolve(null); } } });
+    m.el.addEventListener("click", function(e){
+      var b = e.target.closest("[data-x]"); if (!b) return;
+      if (b.getAttribute("data-x") === "c") { m.close(); return; }
+      var val = true;
+      if (o.input) { val = $(id).value; if (o.required && !String(val).trim()) { toast("This field is required", true); return; } }
+      done = true; m.el.remove(); resolve(val);
+    });
+    var inp = $(id); if (inp) inp.focus();
+  });
+}
+function choose(o){
+  return new Promise(function(resolve){
+    var done = false;
+    var m = modal('<h3>' + esc(o.title) + '</h3>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') +
+      '<div class="optlist">' + o.options.map(function(op, i){ return '<button data-i="' + i + '" class="' + (op[2] || "") + '">' + esc(op[1]) + '</button>'; }).join("") + '</div>' +
+      '<div class="mbtns"><button class="btn ghost" data-x="c">Cancel</button></div>',
+      { onClose: function(){ if (!done) { done = true; resolve(null); } } });
+    m.el.addEventListener("click", function(e){
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.getAttribute("data-x") === "c") { m.close(); return; }
+      var i = b.getAttribute("data-i"); if (i === null) return;
+      done = true; m.el.remove(); resolve(o.options[+i][0]);
+    });
+  });
+}
+
+/* ---------------- data helpers ---------------- */
+function logAction(action, type, id, details){
+  sb.from("admin_logs").insert({ admin_email: adminEmail, action: action, target_type: type || null, target_id: id ? String(id) : null, details: details || null })
+    .then(function(r){ if (r.error) console.warn("Activity log:", r.error.message); });
+}
+function notifyUser(userId, title, message){
+  if (!userId) return Promise.resolve();
+  return sb.from("notifications").insert({ recipient_id: userId, type: "system", title: title, message: message, is_read: false })
+    .then(function(r){ if (r.error) console.warn("Notify:", r.error.message); });
+}
+async function withUsers(rows, key){
+  var ids = Array.from(new Set(rows.map(function(r){ return r[key]; }).filter(Boolean)));
+  var map = {}, parts = chunk(ids, 100);
+  for (var i = 0; i < parts.length; i++) {
+    var r = await sb.from("profiles").select("id,full_name,username,avatar_url").in("id", parts[i]);
+    (r.data || []).forEach(function(p){ map[p.id] = p; });
+  }
+  rows.forEach(function(r){ r._u = map[r[key]] || null; });
+  return rows;
+}
+function userCell(u){
+  if (!u) return '<span class="muted">Unknown user</span>';
+  return '<div class="ucell"><img src="' + esc(u.avatar_url || DEFAULT_AV) + '" onerror="this.src=\'' + DEFAULT_AV + '\'" alt=""><div><b>' + esc(u.full_name || u.username || "User") + '</b><small>' + (u.username ? "@" + esc(u.username) : "") + '</small></div></div>';
+}
+function range(st, size){ return [st.page * size, st.page * size + size - 1]; }
+async function removeRow(table, id, label, type, reload){
+  var ok = await ask({ title: "Delete " + label + "?", text: "This permanently removes it and cannot be undone.", confirm: "Delete", danger: true });
+  if (!ok) return;
+  var r = await sb.from(table).delete().eq("id", id);
+  if (r.error) { toast(r.error.message, true); return; }
+  logAction("delete_" + type, type, id, {});
+  toast("Deleted", "ok"); if (reload) reload(); refreshBadges();
+}
+
+/* ---------------- generic table ---------------- */
+function dataTable(el, cfg){
+  var st = { page: 0, q: "", f: {} }, size = cfg.pageSize || 15, tools = "";
+  if (cfg.search) tools += '<div class="tsearch"><i class="fas fa-search"></i><input type="text" placeholder="' + esc(cfg.search) + '"></div>';
+  (cfg.filters || []).forEach(function(f){
+    st.f[f.key] = f.options[0][0];
+    tools += '<select data-f="' + f.key + '">' + f.options.map(function(o){ return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join("") + '</select>';
+  });
+  if (cfg.extra) tools += cfg.extra;
+  el.innerHTML = '<div class="toolbar">' + tools + '<span class="tcount"></span></div><div class="twrap"></div><div class="pager"></div>';
+  var wrap = el.querySelector(".twrap"), pager = el.querySelector(".pager"), cnt = el.querySelector(".tcount");
+  var timer = null;
+
+  async function load(){
+    wrap.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading…</div>';
+    try { render(await cfg.load(st, size)); }
+    catch (e) { console.error(e); wrap.innerHTML = '<div class="err">' + esc(e.message || "Could not load") + '<br><small>Did you run admin_setup.sql?</small></div>'; pager.innerHTML = ""; }
+  }
+  function render(r){
+    var rows = r.rows || [];
+    cnt.textContent = r.count != null ? fmtN(r.count) + " total" : "";
+    if (!rows.length) { wrap.innerHTML = '<div class="empty">' + esc(cfg.empty || "Nothing here yet") + '</div>'; pager.innerHTML = ""; return; }
+    var h = '<table><thead><tr>' + cfg.cols.map(function(c){ return '<th>' + esc(c.h) + '</th>'; }).join("") + (cfg.actions ? '<th></th>' : '') + '</tr></thead><tbody>';
+    rows.forEach(function(row){
+      h += '<tr>' + cfg.cols.map(function(c){ return '<td>' + c.r(row) + '</td>'; }).join("");
+      if (cfg.actions) {
+        h += '<td class="acts">' + (cfg.actions(row, load) || []).map(function(a){
+          return '<button class="abtn ' + (a.cls || "") + '" data-act="' + act(a.run) + '">' + a.label + '</button>';
+        }).join("") + '</td>';
+      }
+      h += '</tr>';
+    });
+    wrap.innerHTML = h + '</tbody></table>';
+    var total = r.count, pages = total != null ? Math.max(1, Math.ceil(total / size)) : null;
+    var hasNext = pages != null ? st.page + 1 < pages : rows.length === size;
+    pager.innerHTML = '<button class="btn ghost sm" ' + (st.page ? 'data-act="' + act(function(){ st.page--; load(); }) + '"' : "disabled") + '>Prev</button>' +
+      '<span>Page ' + (st.page + 1) + (pages ? " of " + pages : "") + '</span>' +
+      '<button class="btn ghost sm" ' + (hasNext ? 'data-act="' + act(function(){ st.page++; load(); }) + '"' : "disabled") + '>Next</button>';
+  }
+  var inp = el.querySelector(".tsearch input");
+  if (inp) inp.addEventListener("input", function(){ clearTimeout(timer); timer = setTimeout(function(){ st.q = inp.value; st.page = 0; load(); }, 350); });
+  el.querySelectorAll("select[data-f]").forEach(function(s){ s.addEventListener("change", function(){ st.f[s.getAttribute("data-f")] = s.value; st.page = 0; load(); }); });
+  load();
+  return { reload: load, state: st };
+}
+function subTabs(root, tabs, start){
+  root.innerHTML = '<div class="subtabs">' + tabs.map(function(t, i){ return '<button class="stab" data-i="' + i + '">' + t.t + '</button>'; }).join("") + '</div><div class="subbody"></div>';
+  var btns = root.querySelectorAll(".stab"), body = root.querySelector(".subbody");
+  function sel(i){ btns.forEach(function(b, j){ b.classList.toggle("on", i === j); }); ACT = {}; body.innerHTML = ""; tabs[i].render(body); }
+  btns.forEach(function(b){ b.addEventListener("click", function(){ sel(+b.getAttribute("data-i")); }); });
+  sel(start || 0);
+}
+function contentTable(el, c){
+  var cols = (c.userKey ? [{ h: "Author", r: function(row){ return userCell(row._u); } }] : []).concat(c.cols);
+  return dataTable(el, {
+    search: c.search, pageSize: 12, empty: c.empty, cols: cols,
+    filters: c.filters,
+    load: async function(st, size){
+      var b = sb.from(c.table).select("*", { count: "exact" });
+      var q = sanitizeQ(st.q); if (q && c.searchCol) b = b.ilike(c.searchCol, "%" + q + "%");
+      if (c.filter) b = c.filter(b, st);
+      var rg = range(st, size);
+      var r = await b.order(c.order, { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error;
+      var rows = r.data || [];
+      if (c.userKey) await withUsers(rows, c.userKey);
+      if (c.enrich) await c.enrich(rows);
+      return { rows: rows, count: r.count };
+    },
+    actions: function(row, reload){
+      var a = [];
+      if (c.open) a.push({ label: "Open", run: function(){ window.open(c.open(row), "_blank"); } });
+      if (c.extraActions) a = a.concat(c.extraActions(row, reload));
+      a.push({ label: "Delete", cls: "danger", run: function(){ removeRow(c.table, row.id, c.label, c.type, reload); } });
+      return a;
+    }
+  });
+}
+
+/* =========================================================
+   BADGES
+========================================================= */
+async function refreshBadges(){
+  var jobs = {
+    ads: sb.from("campaigns").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    support: sb.from("support_messages").select("id", { count: "exact", head: true }).in("status", ["pending", "in_progress"]),
+    deletions: sb.from("profiles").select("id", { count: "exact", head: true }).eq("deletion_requested", true),
+    live: sb.from("live_sessions").select("id", { count: "exact", head: true }).eq("status", "live"),
+    chat: sb.from("messages").select("id", { count: "exact", head: true }).eq("receiver_id", me.id).is("read_at", null)
+  };
+  var keys = Object.keys(jobs), res = await Promise.all(keys.map(function(k){ return jobs[k]; }));
+  keys.forEach(function(k, i){
+    badges[k] = (res[i] && res[i].count) || 0;
+    var el = $("nb_" + k); if (el) { el.textContent = badges[k]; el.hidden = !badges[k]; }
+  });
+}
+
+/* =========================================================
+   SECTION: OVERVIEW
+========================================================= */
+async function secDashboard(root){
+  root.innerHTML = '<div class="grid4" id="attn"></div><div class="grid4" id="stats"></div>' +
+    '<div class="two"><div class="card"><h3>New sign-ups · last 14 days</h3><div id="chart"><div class="loading">Loading…</div></div></div>' +
+    '<div class="card"><h3>Top universities</h3><div id="unis"><div class="loading">Loading…</div></div></div></div>' +
+    '<div class="two"><div class="card"><h3>Earnings paid to creators by source</h3><div id="earn"><div class="loading">Loading…</div></div></div>' +
+    '<div class="card"><h3>Recent admin activity</h3><div id="recent"><div class="loading">Loading…</div></div></div></div>';
+
+  await refreshBadges();
+  var att = [
+    ["Ads awaiting approval", "fa-rectangle-ad", badges.ads, "ads"],
+    ["Open support tickets", "fa-headset", badges.support, "support"],
+    ["Account deletion requests", "fa-user-xmark", badges.deletions, "deletions"],
+    ["Live right now", "fa-tower-broadcast", badges.live, "live"],
+    ["Unread messages", "fa-comments", badges.chat, "chat"]
+  ];
+  $("attn").innerHTML = att.map(function(a){
+    return '<a class="stat alert ' + (a[2] ? "" : "zero") + '" href="#' + a[3] + '"><div class="si"><i class="fas ' + a[1] + '"></i></div><div><b>' + a[2] + '</b><span>' + a[0] + '</span></div></a>';
+  }).join("");
+
+  var s7 = dayIso(7), s1 = dayIso(1);
+  var defs = [
+    ["Total users", "fa-users", "profiles"],
+    ["New this week", "fa-user-plus", "profiles", function(b){ return b.gte("created_at", s7); }],
+    ["Posts", "fa-newspaper", "posts"],
+    ["Videos", "fa-video", "videos"],
+    ["Active stories", "fa-circle-play", "stories", function(b){ return b.gte("created_at", s1); }],
+    ["Comments", "fa-comment", "comments"],
+    ["Groups & communities", "fa-user-group", "groups"],
+    ["Events", "fa-calendar", "events"],
+    ["Jobs", "fa-briefcase", "jobs"],
+    ["Scholarships", "fa-award", "scholarships"],
+    ["Marketplace items", "fa-store", "products"],
+    ["Premium members", "fa-crown", "profiles", function(b){ return b.not("premium_plan", "is", null); }],
+    ["Verified accounts", "fa-circle-check", "profiles", function(b){ return b.eq("verified", true); }],
+    ["Suspended accounts", "fa-user-slash", "profiles", function(b){ return b.eq("is_suspended", true); }],
+    ["Active ad campaigns", "fa-bullhorn", "campaigns", function(b){ return b.eq("status", "active"); }],
+    ["StudyHub courses", "fa-book-open", "courses"]
+  ];
+  var counts = await Promise.all(defs.map(function(d){
+    var b = sb.from(d[2]).select("id", { count: "exact", head: true }); if (d[3]) b = d[3](b);
+    return b.then(function(r){ return r.error ? null : r.count; }, function(){ return null; });
+  }));
+  $("stats").innerHTML = defs.map(function(d, i){
+    return '<div class="stat"><div class="si"><i class="fas ' + d[1] + '"></i></div><div><b>' + (counts[i] == null ? "–" : fmtN(counts[i])) + '</b><span>' + d[0] + '</span></div></div>';
+  }).join("");
+
+  /* sign-ups chart */
+  sb.from("profiles").select("created_at").gte("created_at", dayIso(14)).limit(5000).then(function(r){
+    var days = [], map = {};
+    for (var i = 13; i >= 0; i--) { var d = new Date(Date.now() - i * 864e5); var k = d.toISOString().slice(0, 10); days.push({ k: k, l: d.getDate() }); map[k] = 0; }
+    (r.data || []).forEach(function(x){ var k = new Date(x.created_at).toISOString().slice(0, 10); if (map[k] !== undefined) map[k]++; });
+    var max = Math.max(1, Math.max.apply(null, days.map(function(d){ return map[d.k]; })));
+    $("chart").innerHTML = '<div class="bars">' + days.map(function(d){
+      return '<div class="bar"><i style="height:' + Math.max(3, Math.round(map[d.k] / max * 100)) + '%" data-v="' + map[d.k] + '"></i><span>' + d.l + '</span></div>';
+    }).join("") + '</div>';
+  });
+
+  /* top universities */
+  sb.from("profiles").select("university").not("university", "is", null).limit(4000).then(function(r){
+    var c = {}; (r.data || []).forEach(function(x){ var u = String(x.university || "").trim(); if (!u) return; var k = u.toLowerCase(); c[k] = c[k] || { n: u, c: 0 }; c[k].c++; });
+    var top = Object.values(c).sort(function(a, b){ return b.c - a.c; }).slice(0, 6), max = top.length ? top[0].c : 1;
+    $("unis").innerHTML = top.length ? top.map(function(u){ return '<div class="hbar"><div class="hl"><b>' + esc(u.n) + '</b><span>' + u.c + '</span></div><div class="ht"><i style="width:' + Math.round(u.c / max * 100) + '%"></i></div></div>'; }).join("") : '<div class="empty">No data yet</div>';
+  });
+
+  /* earnings by source */
+  sb.from("earnings").select("source,amount").limit(10000).then(function(r){
+    if (r.error) { $("earn").innerHTML = '<div class="empty">Earnings table not available</div>'; return; }
+    var c = {}, total = 0; (r.data || []).forEach(function(x){ var a = Number(x.amount) || 0; c[x.source || "other"] = (c[x.source || "other"] || 0) + a; total += a; });
+    var keys = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; }), max = keys.length ? c[keys[0]] : 1;
+    $("earn").innerHTML = keys.length ? '<div style="font-size:22px;font-weight:800;margin-bottom:12px">' + money(total) + '</div>' + keys.map(function(k){
+      return '<div class="hbar"><div class="hl"><b>' + esc(k.replace("_", " ")) + '</b><span>' + money(c[k]) + '</span></div><div class="ht"><i style="width:' + Math.round(c[k] / max * 100) + '%"></i></div></div>';
+    }).join("") : '<div class="empty">No earnings recorded yet</div>';
+  });
+
+  /* recent admin activity */
+  sb.from("admin_logs").select("*").order("created_at", { ascending: false }).limit(6).then(function(r){
+    var rows = r.data || [];
+    $("recent").innerHTML = rows.length ? rows.map(function(l){
+      return '<div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px"><b>' + esc(l.action.replace(/_/g, " ")) + '</b> <span class="muted">· ' + esc(l.admin_email || "") + '</span><div class="muted" style="font-size:11px;margin-top:2px">' + ago(l.created_at) + '</div></div>';
+    }).join("") : '<div class="empty">No admin actions logged yet</div>';
+  });
+}
+
+/* =========================================================
+   SECTION: USERS
+========================================================= */
+function applyUserFilter(b, st){
+  var f = st.f.s;
+  if (f === "verified") b = b.eq("verified", true);
+  else if (f === "unverified") b = b.or("verified.is.null,verified.eq.false");
+  else if (f === "premium") b = b.eq("premium_plan", "standard");
+  else if (f === "plus") b = b.eq("premium_plan", "plus");
+  else if (f === "suspended") b = b.eq("is_suspended", true);
+  else if (f === "deletion") b = b.eq("deletion_requested", true);
+  var q = sanitizeQ(st.q);
+  if (q) b = b.or("full_name.ilike.%" + q + "%,username.ilike.%" + q + "%,email.ilike.%" + q + "%,university.ilike.%" + q + "%");
+  return b;
+}
+function userChips(u){
+  var h = "";
+  if (u.verified) h += chip("Verified", "info");
+  if (u.premium_plan === "plus") h += chip("Premium Plus", "gold"); else if (u.premium_plan === "standard") h += chip("Premium", "gold");
+  if (u.is_suspended) h += chip("Suspended", "bad");
+  if (u.deletion_requested) h += chip("Deletion requested", "warn");
+  return h || '<span class="muted">—</span>';
+}
+function secUsers(root){
+  var t = dataTable(root, {
+    search: "Search name, username, email or school…",
+    filters: [{ key: "s", options: [["all","All users"],["verified","Verified"],["unverified","Not verified"],["premium","Premium"],["plus","Premium Plus"],["suspended","Suspended"],["deletion","Deletion requested"]] }],
+    extra: '<button class="btn ghost sm" id="expUsers"><i class="fas fa-file-csv"></i> Export CSV</button>',
+    load: async function(st, size){
+      var b = applyUserFilter(sb.from("profiles").select("id,full_name,username,email,avatar_url,university,verified,premium_plan,is_suspended,deletion_requested,coin_balance,created_at", { count: "exact" }), st);
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error; return { rows: r.data || [], count: r.count };
+    },
+    cols: [
+      { h: "User", r: function(u){ return userCell(u); } },
+      { h: "Email", r: function(u){ return '<span class="muted">' + esc(u.email || "—") + '</span>'; } },
+      { h: "School", r: function(u){ return esc(u.university || "—"); } },
+      { h: "Status", r: userChips },
+      { h: "Coins", r: function(u){ return fmtN(u.coin_balance || 0); } },
+      { h: "Joined", r: function(u){ return dstr(u.created_at); } }
+    ],
+    actions: function(u, reload){ return [{ label: "Manage", run: function(){ viewUser(u, reload); } }]; }
+  });
+  $("expUsers").onclick = async function(){
+    var b = applyUserFilter(sb.from("profiles").select("full_name,username,email,university,verified,premium_plan,is_suspended,coin_balance,created_at"), t.state);
+    var r = await b.order("created_at", { ascending: false }).limit(2000);
+    if (r.error) { toast(r.error.message, true); return; }
+    var head = ["full_name","username","email","university","verified","premium_plan","is_suspended","coin_balance","created_at"];
+    var csv = [head.join(",")].concat((r.data || []).map(function(u){ return head.map(function(k){ return '"' + String(u[k] == null ? "" : u[k]).replace(/"/g, '""') + '"'; }).join(","); })).join("\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "studentx-users.csv"; a.click();
+    logAction("export_users", "profiles", null, { rows: (r.data || []).length });
+  };
+}
+async function viewUser(u, reload){
+  var ids = {};
+  var m = modal('<div class="uhead"><img src="' + esc(u.avatar_url || DEFAULT_AV) + '" onerror="this.src=\'' + DEFAULT_AV + '\'"><div><b>' + esc(u.full_name || u.username || "User") + '</b><span class="muted">' + (u.username ? "@" + esc(u.username) : "") + '</span><div style="margin-top:6px">' + userChips(u) + '</div></div></div>' +
+    '<div class="kv"><div><small>Email</small>' + esc(u.email || "—") + '</div><div><small>School</small>' + esc(u.university || "—") + '</div><div><small>Joined</small>' + dstr(u.created_at) + '</div><div><small>Coin balance</small>' + fmtN(u.coin_balance || 0) + '</div>' +
+    '<div><small>Posts</small><span id="uc_posts">…</span></div><div><small>Followers / Following</small><span id="uc_fol">…</span></div></div>' +
+    '<div class="optlist" id="uact"></div><div class="mbtns"><button class="btn ghost" data-x="c">Close</button></div>', { wide: true });
+  m.el.addEventListener("click", function(e){ if (e.target.closest('[data-x="c"]')) m.close(); });
+
+  Promise.all([
+    sb.from("posts").select("id", { count: "exact", head: true }).eq("User_id", u.id),
+    sb.from("followers").select("id", { count: "exact", head: true }).eq("following_id", u.id),
+    sb.from("followers").select("id", { count: "exact", head: true }).eq("follower_id", u.id)
+  ]).then(function(r){
+    var a = $("uc_posts"), b = $("uc_fol"); if (a) a.textContent = fmtN(r[0].count || 0); if (b) b.textContent = fmtN(r[1].count || 0) + " / " + fmtN(r[2].count || 0);
+  });
+
+  var done = function(){ m.close(); if (reload) reload(); refreshBadges(); };
+  var actions = [
+    [u.verified ? "Remove verified badge" : "Give verified badge", "", async function(){
+      var r = await sb.from("profiles").update({ verified: !u.verified }).eq("id", u.id);
+      if (r.error) return toast(r.error.message, true); logAction(u.verified ? "unverify_user" : "verify_user", "profile", u.id, {}); toast("Updated", "ok"); done();
+    }],
+    ["Change premium plan", "", async function(){
+      var v = await choose({ title: "Premium plan", options: [["none","No premium"],["standard","StudentX Premium"],["plus","Premium Plus"]] }); if (!v) return;
+      var r = await sb.from("profiles").update({ premium_plan: v === "none" ? null : v }).eq("id", u.id);
+      if (r.error) return toast(r.error.message, true); logAction("set_plan", "profile", u.id, { plan: v }); toast("Plan updated", "ok"); done();
+    }],
+    ["Adjust coins", "", async function(){
+      var v = await ask({ title: "Adjust coin balance", text: "Use a positive number to add coins or a negative number to remove them.", input: "number", placeholder: "e.g. 100 or -50", required: true, confirm: "Apply" }); if (v === null) return;
+      var n = parseInt(v, 10); if (!n) return toast("Enter a non-zero whole number", true);
+      var fresh = await sb.from("profiles").select("coin_balance").eq("id", u.id).maybeSingle();
+      var bal = Math.max(0, ((fresh.data && fresh.data.coin_balance) || 0) + n);
+      var r = await sb.from("profiles").update({ coin_balance: bal }).eq("id", u.id); if (r.error) return toast(r.error.message, true);
+      await sb.from("coin_transactions").insert({ user_id: u.id, type: "adjustment", amount: n, description: "Adjusted by admin" });
+      logAction("adjust_coins", "profile", u.id, { amount: n }); toast("Balance is now " + bal, "ok"); done();
+    }],
+    ["Open chat", "", function(){ m.close(); openChatWith(u.id); }],
+    ["Send a notification", "", async function(){
+      var v = await ask({ title: "Message " + (u.full_name || "user"), input: "textarea", placeholder: "Write your message…", required: true, confirm: "Send" }); if (!v) return;
+      await notifyUser(u.id, "Message from StudentX", v); logAction("notify_user", "profile", u.id, {}); toast("Sent", "ok");
+    }],
+    [u.is_suspended ? "Unsuspend account" : "Suspend account", u.is_suspended ? "" : "danger", async function(){
+      if (!u.is_suspended) { var ok = await ask({ title: "Suspend this account?", text: "They will be signed out and blocked from using StudentX.", confirm: "Suspend", danger: true }); if (!ok) return; }
+      var r = await sb.from("profiles").update({ is_suspended: !u.is_suspended }).eq("id", u.id);
+      if (r.error) return toast(r.error.message, true); logAction(u.is_suspended ? "unsuspend_user" : "suspend_user", "profile", u.id, {}); toast("Updated", "ok"); done();
+    }],
+    ["Delete profile data", "danger", async function(){
+      var ok = await ask({ title: "Delete this profile?", text: "Removes the profile row. Their login in Supabase → Authentication stays until you delete it there.", confirm: "Delete", danger: true }); if (!ok) return;
+      var r = await sb.from("profiles").delete().eq("id", u.id);
+      if (r.error) return toast(r.error.message, true); logAction("delete_profile", "profile", u.id, { username: u.username }); toast("Profile deleted", "ok"); done();
+    }]
+  ];
+  $("uact").innerHTML = actions.map(function(a){ return '<button class="' + a[1] + '" data-act="' + act(a[2]) + '">' + esc(a[0]) + '</button>'; }).join("");
+}
+
+/* =========================================================
+   SECTION: DELETION REQUESTS
+========================================================= */
+function secDeletions(root){
+  root.innerHTML = '<div class="note"><i class="fas fa-circle-info"></i> People who tapped <b>Delete Account</b> in Settings appear here. Approving removes their profile data. To also remove their login, delete the user in Supabase → Authentication → Users.</div><div id="delT"></div>';
+  dataTable($("delT"), {
+    search: "Search…", empty: "No pending deletion requests 🎉",
+    load: async function(st, size){
+      var b = sb.from("profiles").select("id,full_name,username,email,avatar_url,university,created_at", { count: "exact" }).eq("deletion_requested", true);
+      var q = sanitizeQ(st.q); if (q) b = b.or("full_name.ilike.%" + q + "%,username.ilike.%" + q + "%,email.ilike.%" + q + "%");
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error; return { rows: r.data || [], count: r.count };
+    },
+    cols: [{ h: "User", r: userCell }, { h: "Email", r: function(u){ return esc(u.email || "—"); } }, { h: "Joined", r: function(u){ return dstr(u.created_at); } }],
+    actions: function(u, reload){ return [
+      { label: "Dismiss", run: async function(){ var r = await sb.from("profiles").update({ deletion_requested: false }).eq("id", u.id); if (r.error) return toast(r.error.message, true); logAction("dismiss_deletion", "profile", u.id, {}); toast("Request dismissed", "ok"); reload(); refreshBadges(); } },
+      { label: "Approve & delete", cls: "danger", run: async function(){ var ok = await ask({ title: "Delete " + (u.full_name || "this user") + "?", text: "Their profile data will be removed permanently.", confirm: "Delete", danger: true }); if (!ok) return; var r = await sb.from("profiles").delete().eq("id", u.id); if (r.error) return toast(r.error.message, true); logAction("approve_deletion", "profile", u.id, { username: u.username }); toast("Profile deleted", "ok"); reload(); refreshBadges(); } }
+    ]; }
+  });
+}
+
+/* =========================================================
+   SECTION: CONTENT MODERATION
+========================================================= */
+function secModeration(root){
+  subTabs(root, [
+    { t: "Posts", render: function(el){ contentTable(el, { table: "posts", type: "post", label: "post", order: "Create_at", userKey: "User_id", searchCol: "content", search: "Search post text…",
+      cols: [{ h: "Content", r: function(p){ return '<div class="clip">' + esc(snip(p.content || "(no text)", 220)) + '</div>' + (p.image_url ? chip("Photo") : "") + (p.video_url ? chip("Video") : "") + (p.file_url ? chip("File") : "") + (p.poll_id ? chip("Poll") : ""); } },
+             { h: "Posted", r: function(p){ return ago(p.Create_at); } }],
+      open: function(p){ return "home.html?post=" + encodeURIComponent(p.id); } }); } },
+    { t: "Videos", render: function(el){ contentTable(el, { table: "videos", type: "video", label: "video", order: "created_at", userKey: "user_id", searchCol: "caption", search: "Search captions…",
+      cols: [{ h: "Caption", r: function(v){ return '<div class="clip">' + esc(snip(v.caption || "(no caption)", 160)) + '</div>'; } },
+             { h: "Posted", r: function(v){ return ago(v.created_at); } }],
+      open: function(v){ return v.video_url; } }); } },
+    { t: "Stories", render: function(el){ contentTable(el, { table: "stories", type: "story", label: "story", order: "created_at", userKey: "user_id",
+      cols: [{ h: "Media", r: function(s){ return s.media_type === "video" ? chip("Video story") : '<img class="thumb" src="' + esc(s.media_url) + '" alt="">'; } },
+             { h: "Posted", r: function(s){ return ago(s.created_at) + (Date.now() - new Date(s.created_at).getTime() > 864e5 ? " " + chip("Expired") : ""); } }],
+      open: function(s){ return s.media_url; } }); } },
+    { t: "Comments", render: function(el){ contentTable(el, { table: "comments", type: "comment", label: "comment", order: "created_at", userKey: "user_id", searchCol: "content", search: "Search comments…",
+      cols: [{ h: "Comment", r: function(c){ return '<div class="clip">' + esc(snip(c.content || (c.media_type ? "[" + c.media_type + "]" : ""), 200)) + '</div>'; } },
+             { h: "Posted", r: function(c){ return ago(c.created_at); } }],
+      open: function(c){ return "comment.html?post=" + encodeURIComponent(c.post_id); } }); } }
+  ]);
+}
+
+/* =========================================================
+   SECTION: ADS & CAMPAIGNS
+========================================================= */
+async function setCampaign(c, status, reload){
+  var patch = { status: status };
+  if (status === "active") patch.started_date = new Date().toISOString();
+  if (status === "paused") patch.paused_date = new Date().toISOString();
+  var r = await sb.from("campaigns").update(patch).eq("id", c.id);
+  if (r.error) return toast(r.error.message, true);
+  logAction("campaign_" + status, "campaign", c.id, { title: c.title });
+  if (c._pendingBefore && status === "active") await notifyUser(c.user_id, "Your ad was approved", "“" + c.title + "” is now live on StudentX.");
+  if (status === "rejected") await notifyUser(c.user_id, "Your ad was not approved", "“" + c.title + "” did not meet our ad guidelines.");
+  toast("Campaign " + status, "ok"); reload(); refreshBadges();
+}
+function campaignTable(el, status){
+  return dataTable(el, {
+    search: "Search campaign title…", empty: status === "pending" ? "No ads waiting for approval 🎉" : "No campaigns found",
+    filters: status ? null : [{ key: "s", options: [["all","All statuses"],["active","Active"],["paused","Paused"],["pending","Pending"],["rejected","Rejected"],["completed","Completed"]] }],
+    load: async function(st, size){
+      var b = sb.from("campaigns").select("*", { count: "exact" });
+      if (status) b = b.eq("status", status); else if (st.f.s && st.f.s !== "all") b = b.eq("status", st.f.s);
+      var q = sanitizeQ(st.q); if (q) b = b.ilike("title", "%" + q + "%");
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error; var rows = r.data || []; await withUsers(rows, "user_id"); return { rows: rows, count: r.count };
+    },
+    cols: [
+      { h: "Advertiser", r: function(c){ return userCell(c._u); } },
+      { h: "Campaign", r: function(c){ return '<b>' + esc(c.title) + '</b><div class="muted" style="font-size:11px">Goal: ' + esc(c.campaign_type) + ' · ' + fmtN(c.target_amount) + ' · ' + esc(c.duration_days) + ' days</div>'; } },
+      { h: "Budget", r: function(c){ return money(c.budget); } },
+      { h: "Results", r: function(c){ return fmtN(c.views) + " views · " + fmtN(c.clicks) + " clicks<div class=\"muted\" style=\"font-size:11px\">Spent " + money(c.spent) + "</div>"; } },
+      { h: "Status", r: function(c){ return statusChip(c.status); } },
+      { h: "Submitted", r: function(c){ return ago(c.created_at); } }
+    ],
+    actions: function(c, reload){
+      var a = [];
+      if (c.media_url) a.push({ label: "Media", run: function(){ window.open(c.media_url, "_blank"); } });
+      if (c.status === "pending") { c._pendingBefore = true; a.push({ label: "Approve", cls: "good", run: function(){ setCampaign(c, "active", reload); } }, { label: "Reject", cls: "danger", run: function(){ setCampaign(c, "rejected", reload); } }); }
+      if (c.status === "active") a.push({ label: "Pause", run: function(){ setCampaign(c, "paused", reload); } }, { label: "Complete", run: function(){ setCampaign(c, "completed", reload); } });
+      if (c.status === "paused") a.push({ label: "Resume", cls: "good", run: function(){ setCampaign(c, "active", reload); } });
+      a.push({ label: "Delete", cls: "danger", run: function(){ removeRow("campaigns", c.id, "campaign", "campaign", reload); } });
+      return a;
+    }
+  });
+}
+function secAds(root){
+  subTabs(root, [
+    { t: "Pending approval", render: function(el){ campaignTable(el, "pending"); } },
+    { t: "All campaigns", render: function(el){ campaignTable(el, null); } },
+    { t: "Video ads (admin)", render: function(el){
+      el.innerHTML = '<div class="toolbar"><a class="btn main sm" href="adsmanager.html"><i class="fas fa-plus"></i> Create video ad</a></div><div id="legacyT"></div>';
+      dataTable($("legacyT"), {
+        search: "Search title…", empty: "No admin video ads yet",
+        load: async function(st, size){
+          var b = sb.from("ads").select("*", { count: "exact" }); var q = sanitizeQ(st.q); if (q) b = b.ilike("title", "%" + q + "%");
+          var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]); if (r.error) throw r.error; return { rows: r.data || [], count: r.count };
+        },
+        cols: [{ h: "Title", r: function(a){ return '<b>' + esc(a.title) + '</b><div class="muted" style="font-size:11px">' + esc(snip(a.caption || "", 70)) + '</div>'; } },
+               { h: "Runs", r: function(a){ return dstr(a.start_at) + " → " + dstr(a.end_at); } },
+               { h: "Status", r: function(a){ return statusChip(a.status); } }],
+        actions: function(a, reload){ return [
+          { label: a.status === "active" ? "Pause" : "Activate", run: async function(){ var r = await sb.from("ads").update({ status: a.status === "active" ? "paused" : "active" }).eq("id", a.id); if (r.error) return toast(r.error.message, true); logAction("toggle_ad", "ad", a.id, {}); reload(); } },
+          { label: "Delete", cls: "danger", run: function(){ removeRow("ads", a.id, "ad", "ad", reload); } }]; }
+      });
+    } }
+  ]);
+}
+
+/* =========================================================
+   SECTION: LIVE MONITOR
+========================================================= */
+function secLive(root){
+  dataTable(root, {
+    filters: [{ key: "s", options: [["live","Live now"],["ended","Ended"],["all","All"]] }], empty: "Nobody is live right now",
+    load: async function(st, size){
+      var b = sb.from("live_sessions").select("*", { count: "exact" }); if (st.f.s !== "all") b = b.eq("status", st.f.s);
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error; var rows = r.data || []; await withUsers(rows, "user_id"); return { rows: rows, count: r.count };
+    },
+    cols: [{ h: "Host", r: function(s){ return userCell(s._u); } },
+           { h: "Title", r: function(s){ return '<b>' + esc(s.title) + '</b><div class="muted" style="font-size:11px">' + esc(s.category || "") + '</div>'; } },
+           { h: "Viewers", r: function(s){ return fmtN(s.viewer_count); } },
+           { h: "Started", r: function(s){ return ago(s.created_at); } },
+           { h: "Status", r: function(s){ return statusChip(s.status); } }],
+    actions: function(s, reload){ return s.status === "live" ? [{ label: "End stream", cls: "danger", run: async function(){
+      var ok = await ask({ title: "End this live stream?", text: "The broadcast will be stopped for all viewers.", confirm: "End now", danger: true }); if (!ok) return;
+      var r = await sb.from("live_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", s.id); if (r.error) return toast(r.error.message, true);
+      logAction("force_end_live", "live", s.id, { title: s.title }); await notifyUser(s.user_id, "Your live was ended", "An admin ended your live stream “" + s.title + "”."); toast("Stream ended", "ok"); reload(); refreshBadges();
+    } }] : []; }
+  });
+}
+
+/* =========================================================
+   SECTION: GROUPS & COMMUNITIES
+========================================================= */
+function secCommunity(root){
+  contentTable(root, { table: "groups", type: "group", label: "group", order: "created_at", userKey: "created_by", searchCol: "name", search: "Search group name…", empty: "No groups yet",
+    cols: [{ h: "Name", r: function(g){ return '<b>' + esc(g.name) + '</b><div class="muted" style="font-size:11px">' + esc(g.university || "") + '</div>'; } },
+           { h: "Type", r: function(g){ return chip(g.type === "community" ? "Community" : "Group", "info") + chip(g.privacy === "private" ? "Private" : "Public"); } },
+           { h: "Members", r: function(g){ return g._members == null ? "–" : fmtN(g._members); } },
+           { h: "Created", r: function(g){ return dstr(g.created_at); } }],
+    enrich: async function(rows){
+      var ids = rows.map(function(g){ return g.id; }); if (!ids.length) return;
+      var r = await sb.from("group_members").select("group_id").in("group_id", ids).eq("status", "active").limit(5000), c = {};
+      (r.data || []).forEach(function(m){ c[m.group_id] = (c[m.group_id] || 0) + 1; }); rows.forEach(function(g){ g._members = c[g.id] || 0; });
+    },
+    open: function(g){ return "group.html?id=" + encodeURIComponent(g.id); } });
+}
+
+/* =========================================================
+   SECTION: EVENTS / JOBS / SCHOLARSHIPS / MARKET
+========================================================= */
+function secListings(root){
+  subTabs(root, [
+    { t: "Events", render: function(el){ contentTable(el, { table: "events", type: "event", label: "event", order: "starts_at", userKey: "created_by", searchCol: "title", search: "Search events…", empty: "No events",
+      cols: [{ h: "Event", r: function(e){ return '<b>' + esc(e.title) + '</b><div class="muted" style="font-size:11px">' + esc(e.location || "") + '</div>'; } }, { h: "Category", r: function(e){ return chip(e.category || "Event"); } }, { h: "When", r: function(e){ return dstr(e.starts_at); } }] }); } },
+    { t: "Jobs", render: function(el){ contentTable(el, { table: "jobs", type: "job", label: "job", order: "created_at", userKey: "created_by", searchCol: "title", search: "Search jobs…", empty: "No jobs",
+      cols: [{ h: "Job", r: function(j){ return '<b>' + esc(j.title) + '</b><div class="muted" style="font-size:11px">' + esc(j.company || "") + '</div>'; } }, { h: "Type", r: function(j){ return chip(j.job_type || "—"); } }, { h: "Posted", r: function(j){ return ago(j.created_at); } }] }); } },
+    { t: "Scholarships", render: function(el){ contentTable(el, { table: "scholarships", type: "scholarship", label: "scholarship", order: "created_at", userKey: "created_by", searchCol: "title", search: "Search scholarships…", empty: "No scholarships",
+      cols: [{ h: "Scholarship", r: function(s){ return '<b>' + esc(s.title) + '</b><div class="muted" style="font-size:11px">' + esc(s.provider || "") + '</div>'; } }, { h: "Level", r: function(s){ return chip(s.level || "—"); } }, { h: "Deadline", r: function(s){ return dstr(s.deadline); } }] }); } },
+    { t: "Marketplace", render: function(el){ contentTable(el, { table: "products", type: "product", label: "listing", order: "created_at", userKey: "seller_id", searchCol: "title", search: "Search listings…", empty: "No listings",
+      cols: [{ h: "Item", r: function(p){ return (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt="" style="float:left;margin-right:10px;width:40px;height:40px">' : "") + '<b>' + esc(p.title) + '</b><div class="muted" style="font-size:11px">' + esc(p.category || "") + '</div>'; } }, { h: "Price", r: function(p){ return p.price != null ? "₦" + Number(p.price).toLocaleString() : "—"; } }, { h: "Status", r: function(p){ return statusChip(p.status || "active"); } }] }); } }
+  ]);
+}
+
+/* =========================================================
+   SECTION: STUDYHUB
+========================================================= */
+function secStudyhub(root){
+  subTabs(root, [
+    { t: "Courses", render: function(el){
+      el.innerHTML = '<div class="card" style="margin-bottom:16px"><h3>Add a course to the catalogue</h3><div class="form"><div class="frow"><div><label>Title</label><input id="cTitle" maxlength="100" placeholder="Data Structures"></div><div><label>Code</label><input id="cCode" maxlength="20" placeholder="CSC 301"></div><div><label>Category</label><input id="cCat" maxlength="40" placeholder="Computer Science"></div></div><div><button class="btn main" id="cAdd"><i class="fas fa-plus"></i> Add course</button></div></div></div><div id="courseT"></div>';
+      var t = contentTable($("courseT"), { table: "courses", type: "course", label: "course", order: "created_at", searchCol: "title", search: "Search courses…", empty: "No courses",
+        cols: [{ h: "Course", r: function(c){ return '<b>' + esc(c.title) + '</b>'; } }, { h: "Code", r: function(c){ return esc(c.code || "—"); } }, { h: "Category", r: function(c){ return esc(c.category || "—"); } }, { h: "Added", r: function(c){ return dstr(c.created_at); } }] });
+      $("cAdd").onclick = async function(){
+        var title = $("cTitle").value.trim(); if (!title) return toast("Enter a course title", true);
+        var r = await sb.from("courses").insert({ title: title, code: $("cCode").value.trim() || null, category: $("cCat").value.trim() || null, icon: "fa-book", color: "#dc2743" });
+        if (r.error) return toast(r.error.message, true); logAction("add_course", "course", null, { title: title }); toast("Course added", "ok");
+        $("cTitle").value = ""; $("cCode").value = ""; $("cCat").value = ""; t.reload();
+      };
+    } },
+    { t: "Shared resources", render: function(el){ contentTable(el, { table: "studyhub_resources", type: "resource", label: "resource", order: "created_at", userKey: "created_by", searchCol: "title", search: "Search resources…", empty: "No resources shared yet",
+      cols: [{ h: "Resource", r: function(r){ return '<b>' + esc(r.title) + '</b>'; } }, { h: "Type", r: function(r){ return chip(r.file_type || "File"); } }, { h: "Size", r: function(r){ return esc(r.file_size_label || "—"); } }, { h: "Shared", r: function(r){ return ago(r.created_at); } }],
+      open: function(r){ return r.file_url; } }); } }
+  ]);
+}
+
+/* =========================================================
+   SECTION: SUPPORT INBOX
+========================================================= */
+function secSupport(root){
+  dataTable(root, {
+    search: "Search messages…", empty: "Inbox is empty 🎉",
+    filters: [{ key: "s", options: [["open","Open (pending + in progress)"],["pending","Pending"],["in_progress","In progress"],["resolved","Resolved"],["all","All"]] }],
+    load: async function(st, size){
+      var b = sb.from("support_messages").select("*", { count: "exact" });
+      if (st.f.s === "open") b = b.in("status", ["pending", "in_progress"]); else if (st.f.s !== "all") b = b.eq("status", st.f.s);
+      var q = sanitizeQ(st.q); if (q) b = b.or("message.ilike.%" + q + "%,full_name.ilike.%" + q + "%,username.ilike.%" + q + "%");
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]);
+      if (r.error) throw r.error; return { rows: r.data || [], count: r.count };
+    },
+    cols: [{ h: "From", r: function(m){ return '<b>' + esc(m.full_name || "User") + '</b><div class="muted" style="font-size:11px">' + (m.username ? "@" + esc(m.username) : "") + '</div>'; } },
+           { h: "Type", r: function(m){ return chip(m.category || "other", m.category === "bug" ? "bad" : m.category === "complaint" ? "warn" : "info"); } },
+           { h: "Message", r: function(m){ return '<div class="clip">' + esc(m.message) + '</div>'; } },
+           { h: "Received", r: function(m){ return ago(m.created_at); } },
+           { h: "Status", r: function(m){ return statusChip(m.status); } }],
+    actions: function(m, reload){ return [{ label: "Manage", run: async function(){
+      var v = await choose({ title: "Support message", text: snip(m.message, 220), options: [["chat","Open chat with user"],["reply","Reply by notification"],["pending","Mark as pending"],["in_progress","Mark as in progress"],["resolved","Mark as resolved"],["delete","Delete message","danger"]] }); if (!v) return;
+      if (v === "chat") { if (!m.user_id) return toast("This message has no linked user", true); return openChatWith(m.user_id); }
+      if (v === "delete") return removeRow("support_messages", m.id, "message", "support", function(){ reload(); });
+      if (v === "reply") {
+        var text = await ask({ title: "Reply to " + (m.full_name || "user"), text: "They will receive this as a notification and the ticket will be marked resolved.", input: "textarea", required: true, confirm: "Send reply" }); if (!text) return;
+        await notifyUser(m.user_id, "Reply from StudentX Support", text);
+        await sb.from("support_messages").update({ status: "resolved" }).eq("id", m.id); logAction("support_reply", "support", m.id, {}); toast("Reply sent", "ok");
+      } else {
+        var r = await sb.from("support_messages").update({ status: v }).eq("id", m.id); if (r.error) return toast(r.error.message, true); logAction("support_status", "support", m.id, { status: v }); toast("Updated", "ok");
+      }
+      reload(); refreshBadges();
+    } }]; }
+  });
+}
+
+/* =========================================================
+   SECTION: FINANCE
+========================================================= */
+async function secFinance(root){
+  root.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading…</div>';
+  var res = await Promise.all([
+    sb.from("earnings").select("user_id,source,amount").limit(10000),
+    sb.from("withdrawals").select("*").order("created_at", { ascending: false }).limit(100),
+    sb.from("profiles").select("coin_balance").gt("coin_balance", 0).limit(10000),
+    sb.from("coin_transactions").select("type,amount").limit(10000)
+  ]);
+  var earn = res[0].data || [], wd = res[1].data || [], bal = res[2].data || [], ctx = res[3].data || [];
+  var totalEarn = earn.reduce(function(s, x){ return s + (Number(x.amount) || 0); }, 0);
+  var totalWd = wd.reduce(function(s, x){ return s + (Number(x.amount) || 0); }, 0);
+  var coins = bal.reduce(function(s, x){ return s + (x.coin_balance || 0); }, 0);
+  var bought = 0, gifted = 0; ctx.forEach(function(x){ if (x.type === "purchase") bought += x.amount || 0; if (x.type === "gift_sent") gifted += Math.abs(x.amount || 0); });
+  var perUser = {}; earn.forEach(function(x){ perUser[x.user_id] = (perUser[x.user_id] || 0) + (Number(x.amount) || 0); });
+  var top = Object.keys(perUser).sort(function(a, b){ return perUser[b] - perUser[a]; }).slice(0, 5);
+  var topRows = top.map(function(id){ return { id: id, total: perUser[id] }; }); await withUsers(topRows, "id");
+
+  var cards = [["Creator earnings credited", "fa-sack-dollar", money(totalEarn)], ["Recent withdrawals (last 100)", "fa-money-bill-transfer", money(totalWd)], ["Coins in circulation", "fa-coins", fmtN(coins)], ["Coins purchased", "fa-cart-shopping", fmtN(bought)], ["Coins gifted in lives", "fa-gift", fmtN(gifted)]];
+  root.innerHTML = '<div class="note"><i class="fas fa-circle-info"></i> Gift payout rate: <b>100 coins = $0.09</b> credited to the creator\'s withdrawable balance. Coin purchases are still in demo mode until a payment gateway is connected.</div>' +
+    '<div class="grid4">' + cards.map(function(c){ return '<div class="stat"><div class="si"><i class="fas ' + c[1] + '"></i></div><div><b>' + c[2] + '</b><span>' + c[0] + '</span></div></div>'; }).join("") + '</div>' +
+    '<div class="two"><div class="card"><h3>Top earners</h3>' + (topRows.length ? topRows.map(function(t){ return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">' + userCell(t._u) + '<b>' + money(t.total) + '</b></div>'; }).join("") : '<div class="empty">No earnings yet</div>') + '</div>' +
+    '<div class="card"><h3>Recent withdrawal requests</h3><div id="wdList"></div></div></div>';
+  var wr = wd.slice(0, 8); await withUsers(wr, "user_id");
+  $("wdList").innerHTML = wr.length ? wr.map(function(w){ return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">' + userCell(w._u) + '<div style="text-align:right"><b>' + money(w.amount) + '</b><div class="muted" style="font-size:10px">' + ago(w.created_at) + (w.status ? " · " + esc(w.status) : "") + '</div></div></div>'; }).join("") : '<div class="empty">No withdrawals yet</div>';
+}
+
+/* =========================================================
+   SECTION: BROADCAST
+========================================================= */
+function audienceQuery(b, a){
+  if (a === "verified") return b.eq("verified", true);
+  if (a === "premium") return b.not("premium_plan", "is", null);
+  if (a === "plus") return b.eq("premium_plan", "plus");
+  return b;
+}
+function secBroadcast(root){
+  root.innerHTML = '<div class="two"><div class="card"><h3>Send a notification</h3><div class="form">' +
+    '<div><label>Audience</label><select id="bAud"><option value="all">Everyone</option><option value="verified">Verified accounts</option><option value="premium">Premium members (any plan)</option><option value="plus">Premium Plus only</option></select></div>' +
+    '<div><label>Title</label><input id="bTitle" maxlength="80" placeholder="Important update"></div>' +
+    '<div><label>Message</label><textarea id="bMsg" maxlength="400" placeholder="Write your message…"></textarea></div>' +
+    '<div><button class="btn main" id="bSend"><i class="fas fa-paper-plane"></i> Send broadcast</button> <span class="muted" id="bProg" style="font-size:12px"></span></div></div></div>' +
+    '<div class="card"><h3>Recent broadcasts</h3><div id="bHist"><div class="loading">Loading…</div></div></div></div>';
+  function history(){
+    sb.from("admin_logs").select("*").eq("action", "broadcast").order("created_at", { ascending: false }).limit(8).then(function(r){
+      var rows = r.data || [];
+      $("bHist").innerHTML = rows.length ? rows.map(function(l){ var d = l.details || {}; return '<div style="padding:10px 0;border-bottom:1px solid var(--border)"><b style="font-size:12.5px">' + esc(d.title || "") + '</b><div class="muted" style="font-size:11px;margin-top:2px">' + esc(d.audience || "all") + ' · ' + fmtN(d.sent || 0) + ' recipients · ' + ago(l.created_at) + '</div></div>'; }).join("") : '<div class="empty">No broadcasts sent yet</div>';
+    });
+  }
+  history();
+  $("bSend").onclick = async function(){
+    var title = $("bTitle").value.trim(), msg = $("bMsg").value.trim(), aud = $("bAud").value;
+    if (!title || !msg) return toast("Enter a title and a message", true);
+    var cnt = await audienceQuery(sb.from("profiles").select("id", { count: "exact", head: true }), aud);
+    var n = cnt.count || 0; if (!n) return toast("No users match that audience", true);
+    var ok = await ask({ title: "Send to " + fmtN(n) + " user" + (n === 1 ? "" : "s") + "?", text: "“" + title + "”\n" + msg, confirm: "Send now" }); if (!ok) return;
+    var btn = $("bSend"); btn.disabled = true; var sent = 0, from = 0;
+    try {
+      while (true) {
+        var r = await audienceQuery(sb.from("profiles").select("id").order("id"), aud).range(from, from + 999);
+        if (r.error) throw r.error; var ids = (r.data || []).map(function(x){ return x.id; });
+        var parts = chunk(ids, 500);
+        for (var i = 0; i < parts.length; i++) {
+          var ins = await sb.from("notifications").insert(parts[i].map(function(id){ return { recipient_id: id, title: title, message: msg, type: "broadcast", is_read: false }; }));
+          if (ins.error) throw ins.error; sent += parts[i].length; $("bProg").textContent = "Sent " + sent + " / " + n + "…";
+        }
+        if (ids.length < 1000) break; from += 1000;
+      }
+      logAction("broadcast", "notifications", null, { title: title, audience: aud, sent: sent });
+      toast("Sent to " + sent + " users", "ok"); $("bTitle").value = ""; $("bMsg").value = ""; $("bProg").textContent = ""; history();
+    } catch (e) { console.error(e); toast(e.message || "Broadcast failed", true); }
+    btn.disabled = false;
+  };
+}
+
+
+/* =========================================================
+   SECTION: MESSAGES  (admin <-> user direct chat, real time)
+   Uses the same `messages` table as chat.html, so users see
+   these as normal direct messages from your admin account.
+   Admins can only read their OWN conversations (privacy).
+========================================================= */
+function openChatWith(uid){
+  pendingChatUser = uid;
+  if (location.hash === "#chat") route(); else location.hash = "#chat";
+}
+async function secChat(root){
+  root.innerHTML = '<div class="chatwrap" id="chatWrap"><div class="clist card"><div class="tsearch" style="max-width:none;margin-bottom:8px"><i class="fas fa-search"></i><input id="cSearch" type="text" placeholder="Search chats or find a user…"></div><div id="cItems"><div class="loading">Loading…</div></div></div>' +
+    '<div class="cmain card" id="cMain"><div class="empty"><i class="far fa-comments" style="font-size:32px;display:block;margin-bottom:10px"></i>Select a conversation, or search for a user to start chatting.</div></div></div>';
+
+  var convos = [], prof = {}, openId = null, shown = new Set(), found = [], timer = null;
+
+  function preview(m){
+    if (!m) return "";
+    var t = m.message_type;
+    if (t === "image") return "📷 Photo"; if (t === "video") return "🎥 Video"; if (t === "audio" || t === "voice") return "🎤 Voice message"; if (t === "file") return "📎 File";
+    return (m.sender_id === me.id ? "You: " : "") + (m.content || "");
+  }
+  async function loadProfiles(ids){
+    var miss = Array.from(new Set(ids)).filter(function(i){ return i && !prof[i]; }), parts = chunk(miss, 100);
+    for (var i = 0; i < parts.length; i++) {
+      var r = await sb.from("profiles").select("id,full_name,username,avatar_url").in("id", parts[i]);
+      (r.data || []).forEach(function(p){ prof[p.id] = p; });
+    }
+  }
+  async function loadConvos(){
+    var r = await sb.from("messages").select("id,sender_id,receiver_id,content,message_type,created_at,read_at")
+      .or("sender_id.eq." + me.id + ",receiver_id.eq." + me.id).order("created_at", { ascending: false }).limit(500);
+    if (r.error) { $("cItems").innerHTML = '<div class="err">' + esc(r.error.message) + '</div>'; return; }
+    var map = {};
+    (r.data || []).forEach(function(m){
+      var o = m.sender_id === me.id ? m.receiver_id : m.sender_id; if (!o) return;
+      if (!map[o]) map[o] = { id: o, last: m, unread: 0 };
+      if (m.receiver_id === me.id && !m.read_at) map[o].unread++;
+    });
+    convos = Object.keys(map).map(function(k){ return map[k]; });
+    await loadProfiles(convos.map(function(c){ return c.id; }));
+    renderList();
+  }
+  function itemHTML(id, sub, time, unread){
+    var p = prof[id] || {};
+    return '<div class="citem ' + (openId === id ? "on" : "") + '" data-act="' + act(function(){ openThread(id); }) + '"><img src="' + esc(p.avatar_url || DEFAULT_AV) + '" onerror="this.src=\'' + DEFAULT_AV + '\'" alt="">' +
+      '<div class="ci"><b>' + esc(p.full_name || p.username || "User") + '</b><span>' + esc(sub) + '</span></div><div class="cm">' + (time || "") + (unread ? '<br><em>' + unread + '</em>' : "") + '</div></div>';
+  }
+  function renderList(){
+    var q = ($("cSearch").value || "").trim().toLowerCase(), h = "";
+    var list = convos.filter(function(c){ var p = prof[c.id] || {}; return !q || String(p.full_name || "").toLowerCase().indexOf(q) !== -1 || String(p.username || "").toLowerCase().indexOf(q) !== -1; });
+    if (list.length) h += list.map(function(c){ return itemHTML(c.id, preview(c.last), ago(c.last.created_at), c.unread); }).join("");
+    else if (!q) h += '<div class="empty">No conversations yet.<br>Search for a user above to say hello.</div>';
+    var have = {}; convos.forEach(function(c){ have[c.id] = 1; });
+    var fresh = found.filter(function(p){ return !have[p.id]; });
+    if (fresh.length) h += '<div class="csec">Start a new chat</div>' + fresh.map(function(p){ prof[p.id] = p; return itemHTML(p.id, p.username ? "@" + p.username : "", "", 0); }).join("");
+    $("cItems").innerHTML = h || '<div class="empty">No matches</div>';
+  }
+  function bubble(m){
+    var mine = m.sender_id === me.id, body;
+    if (m.message_type && m.message_type !== "text" && m.file_url) body = '<a href="' + esc(m.file_url) + '" target="_blank" rel="noopener">' + esc(m.file_name || "Open " + m.message_type) + '</a>';
+    else body = esc(m.content || "");
+    return '<div class="cb ' + (mine ? "out" : "in") + '">' + body + '<small>' + new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + '</small></div>';
+  }
+  function append(m){
+    if (shown.has(m.id)) return; shown.add(m.id);
+    var box = $("cMsgs"); if (!box) return;
+    var near = box.scrollHeight - box.scrollTop - box.clientHeight < 140 || m.sender_id === me.id;
+    box.insertAdjacentHTML("beforeend", bubble(m)); if (near) box.scrollTop = box.scrollHeight;
+  }
+  async function openThread(uid){
+    openId = uid; shown = new Set(); await loadProfiles([uid]);
+    var p = prof[uid] || {};
+    $("chatWrap").classList.add("thread");
+    $("cMain").innerHTML = '<div class="chead"><div class="iconbtn cback" data-act="' + act(function(){ $("chatWrap").classList.remove("thread"); openId = null; renderList(); }) + '"><i class="fas fa-arrow-left"></i></div>' +
+      '<img src="' + esc(p.avatar_url || DEFAULT_AV) + '" onerror="this.src=\'' + DEFAULT_AV + '\'" alt=""><div style="flex:1;min-width:0"><b>' + esc(p.full_name || p.username || "User") + '</b><small>' + (p.username ? "@" + esc(p.username) : "") + '</small></div>' +
+      '<a class="btn ghost sm" href="profile.html?id=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener">Profile</a></div>' +
+      '<div class="cmsgs" id="cMsgs"><div class="loading">Loading…</div></div>' +
+      '<div class="cinput"><textarea id="cTa" rows="1" placeholder="Write a message…"></textarea><button id="cSend" title="Send"><i class="fas fa-paper-plane"></i></button></div>';
+    renderList();
+    var r = await sb.from("messages").select("*")
+      .or("and(sender_id.eq." + me.id + ",receiver_id.eq." + uid + "),and(sender_id.eq." + uid + ",receiver_id.eq." + me.id + ")")
+      .order("created_at", { ascending: true }).limit(300);
+    var box = $("cMsgs"); if (!box || openId !== uid) return;
+    if (r.error) { box.innerHTML = '<div class="err">' + esc(r.error.message) + '</div>'; return; }
+    var rows = r.data || []; box.innerHTML = "";
+    if (!rows.length) box.innerHTML = '<div class="empty" id="cNone">No messages yet — say hello 👋</div>';
+    else rows.forEach(function(m){ shown.add(m.id); box.insertAdjacentHTML("beforeend", bubble(m)); });
+    box.scrollTop = box.scrollHeight;
+    sb.from("messages").update({ read_at: new Date().toISOString() }).eq("receiver_id", me.id).eq("sender_id", uid).is("read_at", null)
+      .then(function(){ loadConvos(); refreshBadges(); });
+    $("cSend").onclick = send;
+    $("cTa").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    $("cTa").focus();
+  }
+  async function send(){
+    var ta = $("cTa"); if (!ta || !openId) return;
+    var text = ta.value.trim(); if (!text) return; ta.value = "";
+    var r = await sb.from("messages").insert({ sender_id: me.id, receiver_id: openId, content: text, message_type: "text" }).select("*").single();
+    if (r.error) { ta.value = text; return toast(r.error.message, true); }
+    var none = $("cNone"); if (none) none.remove();
+    append(r.data); loadConvos();
+  }
+
+  $("cSearch").addEventListener("input", function(){
+    var q = sanitizeQ(this.value); renderList(); clearTimeout(timer);
+    if (q.length < 2) { found = []; return; }
+    timer = setTimeout(async function(){
+      var r = await sb.from("profiles").select("id,full_name,username,avatar_url").neq("id", me.id)
+        .or("full_name.ilike.%" + q + "%,username.ilike.%" + q + "%,email.ilike.%" + q + "%").limit(8);
+      found = r.data || []; renderList();
+    }, 300);
+  });
+
+  var ch = sb.channel("admin-chat-" + me.id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "receiver_id=eq." + me.id }, function(p){
+      var m = p.new; if (!m) return;
+      if (openId && m.sender_id === openId) {
+        loadProfiles([m.sender_id]).then(function(){ append(m); });
+        sb.from("messages").update({ read_at: new Date().toISOString() }).eq("id", m.id).then(function(){});
+      }
+      loadConvos(); refreshBadges();
+    }).subscribe();
+  chatCleanup = function(){ try { sb.removeChannel(ch); } catch (e) {} };
+
+  await loadConvos();
+  if (pendingChatUser) { var u = pendingChatUser; pendingChatUser = null; openThread(u); }
+}
+
+/* =========================================================
+   SECTION: ADMIN TEAM
+========================================================= */
+function secAdmins(root){
+  root.innerHTML = '<div class="card" style="margin-bottom:16px"><h3>Add an administrator</h3><div class="form"><div><label>Their StudentX login email</label><input id="aEmail" type="email" placeholder="name@example.com"></div><div><button class="btn main" id="aAdd"><i class="fas fa-user-shield"></i> Grant admin access</button></div></div></div><div id="adminT"></div>';
+  var t = dataTable($("adminT"), {
+    empty: "No admins listed",
+    load: async function(st, size){ var rg = range(st, size), r = await sb.from("admin_users").select("*", { count: "exact" }).order("created_at", { ascending: true }).range(rg[0], rg[1]); if (r.error) throw r.error; return { rows: r.data || [], count: r.count }; },
+    cols: [{ h: "Email", r: function(a){ return '<b>' + esc(a.email) + '</b>' + (String(a.email).toLowerCase() === adminEmail.toLowerCase() ? " " + chip("You", "info") : ""); } }, { h: "Added", r: function(a){ return dstr(a.created_at); } }],
+    actions: function(a, reload){
+      if (String(a.email).toLowerCase() === adminEmail.toLowerCase()) return [];
+      return [{ label: "Revoke", cls: "danger", run: async function(){
+        var ok = await ask({ title: "Revoke admin access?", text: a.email + " will lose access to this console.", confirm: "Revoke", danger: true }); if (!ok) return;
+        var r = await sb.from("admin_users").delete().eq("id", a.id); if (r.error) return toast(r.error.message, true); logAction("revoke_admin", "admin", a.id, { email: a.email }); toast("Access revoked", "ok"); reload();
+      } }];
+    }
+  });
+  $("aAdd").onclick = async function(){
+    var em = $("aEmail").value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return toast("Enter a valid email", true);
+    var ok = await ask({ title: "Grant admin access?", text: em + " will be able to moderate content, manage users and send broadcasts.", confirm: "Grant access" }); if (!ok) return;
+    var r = await sb.from("admin_users").insert({ email: em }); if (r.error) return toast(r.error.message, true);
+    logAction("add_admin", "admin", null, { email: em }); toast("Admin added", "ok"); $("aEmail").value = ""; t.reload();
+  };
+}
+
+/* =========================================================
+   SECTION: ACTIVITY LOG
+========================================================= */
+function secLogs(root){
+  dataTable(root, {
+    search: "Search action…", empty: "Nothing logged yet", pageSize: 20,
+    load: async function(st, size){
+      var b = sb.from("admin_logs").select("*", { count: "exact" }); var q = sanitizeQ(st.q); if (q) b = b.or("action.ilike.%" + q + "%,admin_email.ilike.%" + q + "%");
+      var rg = range(st, size), r = await b.order("created_at", { ascending: false }).range(rg[0], rg[1]); if (r.error) throw r.error; return { rows: r.data || [], count: r.count };
+    },
+    cols: [{ h: "When", r: function(l){ return '<span title="' + esc(new Date(l.created_at).toLocaleString()) + '">' + ago(l.created_at) + '</span>'; } },
+           { h: "Admin", r: function(l){ return esc(l.admin_email || "—"); } },
+           { h: "Action", r: function(l){ return '<b>' + esc(String(l.action).replace(/_/g, " ")) + '</b>'; } },
+           { h: "Target", r: function(l){ return l.target_type ? chip(l.target_type) + '<span class="muted" style="font-size:10px">' + esc(snip(l.target_id || "", 12)) + '</span>' : "—"; } },
+           { h: "Details", r: function(l){ return '<div class="clip muted" style="font-size:11px">' + esc(l.details ? snip(JSON.stringify(l.details), 120) : "") + '</div>'; } }]
+  });
+}
+
+/* =========================================================
+   NAV / ROUTING / AUTH GATE
+========================================================= */
+var SECTIONS = [
+  { k: "dashboard",  t: "Overview",              i: "fa-gauge-high",     fn: secDashboard },
+  { k: "users",      t: "Users",                 i: "fa-users",          fn: secUsers },
+  { k: "chat",       t: "Messages",              i: "fa-comments",       fn: secChat, badge: "chat" },
+  { k: "deletions",  t: "Deletion requests",     i: "fa-user-xmark",     fn: secDeletions, badge: "deletions" },
+  { k: "moderation", t: "Content moderation",    i: "fa-shield-halved",  fn: secModeration },
+  { k: "ads",        t: "Ads & campaigns",       i: "fa-bullhorn",       fn: secAds, badge: "ads" },
+  { k: "live",       t: "Live monitor",          i: "fa-tower-broadcast", fn: secLive, badge: "live" },
+  { k: "community",  t: "Groups & communities",  i: "fa-user-group",     fn: secCommunity },
+  { k: "listings",   t: "Events, jobs & market", i: "fa-store",          fn: secListings },
+  { k: "studyhub",   t: "StudyHub",              i: "fa-book-open",      fn: secStudyhub },
+  { k: "support",    t: "Support inbox",         i: "fa-headset",        fn: secSupport, badge: "support" },
+  { k: "finance",    t: "Finance",               i: "fa-wallet",         fn: secFinance },
+  { k: "broadcast",  t: "Broadcast",             i: "fa-bell",           fn: secBroadcast },
+  { k: "admins",     t: "Admin team",            i: "fa-user-shield",    fn: secAdmins },
+  { k: "logs",       t: "Activity log",          i: "fa-clipboard-list", fn: secLogs }
+];
+function buildNav(){
+  $("nav").innerHTML = SECTIONS.map(function(s){
+    return '<a href="#' + s.k + '" data-k="' + s.k + '"><i class="fas ' + s.i + '"></i><span>' + s.t + '</span>' + (s.badge ? '<em class="nb" id="nb_' + s.badge + '" hidden>0</em>' : '') + '</a>';
+  }).join("");
+}
+function openSide(){ $("side").classList.add("open"); $("scrim").classList.add("show"); }
+function closeSide(){ $("side").classList.remove("open"); $("scrim").classList.remove("show"); }
+function openSection(s){
+  if (chatCleanup) { try { chatCleanup(); } catch (e) {} chatCleanup = null; }
+  ACT = {}; current = s;
+  document.querySelectorAll("#nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-k") === s.k); });
+  $("pageTitle").textContent = s.t; closeSide();
+  var v = $("view"); v.innerHTML = "";
+  try { var p = s.fn(v); if (p && p.catch) p.catch(function(e){ console.error(e); v.innerHTML = '<div class="err">' + esc(e.message || "Something went wrong") + '</div>'; }); }
+  catch (e) { console.error(e); v.innerHTML = '<div class="err">' + esc(e.message || "Something went wrong") + '</div>'; }
+  window.scrollTo(0, 0);
+}
+function route(){ var k = (location.hash || "#dashboard").slice(1); openSection(SECTIONS.filter(function(x){ return x.k === k; })[0] || SECTIONS[0]); }
+function reloadSection(){ if (current) { refreshBadges(); openSection(current); } }
+async function adminLogout(){ try { await sb.auth.signOut(); } catch (e) {} sessionStorage.removeItem("sx_admin_ok"); location.href = "login.html"; }
+
+function gate(html){ $("gate").hidden = false; $("gate").innerHTML = '<div class="gbox">' + html + '</div>'; }
+function needsReverify(){
+  var prov = (me.app_metadata && me.app_metadata.provider) || "";
+  if (prov !== "email") return false;
+  return Date.now() - (+sessionStorage.getItem("sx_admin_ok") || 0) > 30 * 60 * 1000;
+}
+function reverify(){
+  return new Promise(function(resolve){
+    gate('<div class="gi"><i class="fas fa-lock"></i></div><h2>Confirm it\'s you</h2><p>Enter the password for <b>' + esc(adminEmail) + '</b> to open the admin console.</p><input id="gPass" type="password" placeholder="Account password"><button class="btn main" style="width:100%;justify-content:center" id="gGo">Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
+    function go(){
+      var pw = $("gPass").value; if (!pw) return;
+      $("gGo").disabled = true;
+      sb.auth.signInWithPassword({ email: adminEmail, password: pw }).then(function(r){
+        if (r.error) { $("gErr").textContent = "Incorrect password."; $("gGo").disabled = false; return; }
+        sessionStorage.setItem("sx_admin_ok", String(Date.now())); resolve();
+      });
+    }
+    $("gGo").onclick = go; $("gPass").addEventListener("keydown", function(e){ if (e.key === "Enter") go(); }); $("gPass").focus();
+  });
+}
+async function boot(){
+  try {
+    var a = await sb.auth.getUser(); me = a.data && a.data.user;
+    if (!me) { location.href = "login.html"; return; }
+    adminEmail = me.email || "";
+    var r = await sb.rpc("is_admin");
+    if (r.error) {
+      gate('<div class="gi"><i class="fas fa-database"></i></div><h2>One-time setup needed</h2><p>The admin check is not installed in your database yet. Run <b>admin_setup.sql</b> in the Supabase SQL editor, add your email as the first admin, then reload.</p><code>insert into public.admin_users (email) values (\'' + esc(adminEmail) + '\');</code><button class="btn ghost" style="width:100%;justify-content:center" onclick="location.reload()">Reload</button>');
+      return;
+    }
+    if (!r.data) {
+      gate('<div class="gi"><i class="fas fa-lock"></i></div><h2>Admins only</h2><p><b>' + esc(adminEmail) + '</b> is not registered as a StudentX administrator.</p><button class="btn main" style="width:100%;justify-content:center" onclick="location.href=\'home.html\'">Back to StudentX</button>');
+      return;
+    }
+    if (needsReverify()) await reverify();
+    $("gate").hidden = true; $("app").hidden = false;
+    $("whoName").textContent = "Admin"; $("whoMail").textContent = adminEmail;
+    buildNav(); refreshBadges(); route();
+    window.addEventListener("hashchange", route);
+    setInterval(refreshBadges, 60000);
+  } catch (e) {
+    console.error(e);
+    gate('<div class="gi"><i class="fas fa-triangle-exclamation"></i></div><h2>Could not open admin</h2><p>' + esc(e.message || "Unknown error") + '</p><button class="btn ghost" style="width:100%;justify-content:center" onclick="location.reload()">Try again</button>');
+  }
+}
+boot();
+</script>
+</body>
+</html>
