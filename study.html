@@ -7,6 +7,8 @@
 <meta name="description" content="StudyHub by StudentX. Connect, Learn, Share.">
 <!-- StudentX shared scripts. Edit the two paths below to match where theme.js and nav.js live in your project. -->
 <script src="theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 <style>
 :root{
   --bg:#F0F2F5; --card:#FFFFFF; --text:#050505; --text2:#65676B; --border:#E4E6EB; --soft:#F5F6F8;
@@ -287,6 +289,7 @@ const demoFavs = new Set(["demo-r3"]);
 async function initBackend() {
   if (DEMO) return;
   if (window.STUDENTX_SUPABASE) { sb = window.STUDENTX_SUPABASE; return; }
+  if (typeof supabaseClient !== "undefined" && supabaseClient) { sb = supabaseClient; return; }
   if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) { const e = new Error("config"); e.code = "CONFIG"; throw e; }
   const mod = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
   sb = mod.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
@@ -555,7 +558,6 @@ function viewLibrary() {
     <div class="filters">
       <select class="sel" data-f="faculty" aria-label="Faculty">${opt(F.faculty, L.faculty, "All faculties")}</select>
       <select class="sel" data-f="level" aria-label="Academic level">${opt(F.level, L.level, "All levels")}</select>
-      <select class="sel" data-f="level" aria-label="Academic level">${opt(F.level, L.level, "All levels")}</select>
       <select class="sel" data-f="subject" aria-label="Subject">${opt(F.subject, L.subject, "All subjects")}</select>
       <select class="sel" data-f="sort" aria-label="Sort by">
         <option value="newest"${L.sort === "newest" ? " selected" : ""}>Newest first</option>
@@ -565,6 +567,7 @@ function viewLibrary() {
     </div>
     <div class="resultsbar"><span id="libCount" aria-live="polite"></span><span class="chips" id="libChips"></span></div>
     <div id="libBody"></div>
+    <div id="libMore" class="resultsbar" aria-live="polite"></div>`;
   renderLib();
 }
 function renderLib() {
