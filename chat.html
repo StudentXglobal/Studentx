@@ -3782,5 +3782,17 @@ initTabs();
 
 <script src="nav.js"></script>
 
+
+<style id="chat-composer-visibility-fix">
+/* Keep the 1-to-1 message composer visible and usable on mobile screens. */
+#chatView.chat-view{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+#chatView.chat-view.show{display:flex!important}
+#chatView .msgs{flex:1 1 auto;min-height:0;overflow-y:auto}
+#chatView .ch-input{display:flex!important;position:relative;z-index:5;flex:0 0 auto;width:100%;min-height:56px;padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));align-items:flex-end;visibility:visible;opacity:1}
+#chatView #chTa.ch-ta{display:block!important;visibility:visible!important;opacity:1!important;flex:1 1 0%;width:0;min-width:0;min-height:38px;max-height:100px;margin:0;color:#fff!important;background:#24242d!important;border:1px solid rgba(255,255,255,.18)!important;-webkit-text-fill-color:#fff;pointer-events:auto}
+#chatView #chTa.ch-ta::placeholder{color:rgba(255,255,255,.65)!important;opacity:1}
+#chatView .ch-ib,#chatView .ch-send{flex:0 0 38px;min-width:38px;min-height:38px}
+</style>
+
 </body>
 </html>
