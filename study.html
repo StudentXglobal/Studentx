@@ -456,22 +456,22 @@ function resourceCard(r) {
 function courseCard(c) {
   return `<article class="card rc">
     <div class="cover">${coverHtml(c.thumbnail_url, c.title)}<span class="badge">${esc(c.category || "Course")}</span></div>
-    <button class="rc-body" data-act="soon" data-phase="3" style="text-align:left">
+    <div class="rc-body" style="text-align:left">
       <span class="rc-title">${esc(c.title)}</span>
       <span class="meta">${esc(c.code || c.category || "StudentX course")}</span>
       <span class="rc-foot"><span>${esc(c.category || "Course")}</span><span>${esc(c.icon || "Course")}</span></span>
-    </button>
+    </div>
   </article>`;
 }
 function enrolRow(e) {
   const c = e.course || {};
   const p = Math.max(0, Math.min(100, Math.round(e.progress_percent || 0)));
-  return `<button class="card row" data-act="soon" data-phase="3">
+  return `<div class="card row">
     <div class="thumb">${coverHtml(c.thumbnail_url, c.title)}</div>
     <div class="info"><span class="t">${esc(c.title || "Course")}</span>
       <div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Course progress"><i style="width:${p}%"></i></div>
       <span class="meta">${p}% complete | ${num(e.completed_lessons)} of ${num(c.lesson_count)} lessons</span></div>
-  </button>`;
+  </div>`;
 }
 function examCard(x) {
   return `<button class="card exam rc" data-act="soon" data-phase="4">
