@@ -265,7 +265,7 @@ async function verifyResetOtp() {
     .map(id => document.getElementById(id).value.trim())
     .join('');
 
-  if (!/^\\d{6}$/.test(otp)) {
+  if (!/^\d{6}$/.test(otp)) {
     showMsg("Please enter the full 6-digit code.");
     return;
   }
