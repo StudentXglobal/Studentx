@@ -135,9 +135,6 @@ a{color:inherit;text-decoration:none}
 </head>
 <body>
 
-<!-- Hidden Canvas for Certificate Generation -->
-<canvas id="certCanvas" style="display:none;"></canvas>
-
 <header class="hdr">
 <div class="hdr-row">
 <div class="hdr-title">StudyHub</div>
@@ -618,58 +615,8 @@ async function unenrollCourse(){
   renderTab();
 }
 
-/* =========================================================
-   CERTIFICATE GENERATION
-========================================================= */
-function generateCertificate(courseName) {
-  const canvas = document.getElementById("certCanvas");
-  const ctx = canvas.getContext("2d");
-  canvas.width = 1000; canvas.height = 700;
-
-  // Background
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  // Border
-  ctx.strokeStyle = "#dc2743"; ctx.lineWidth = 20;
-  ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
-  
-  // Inner Border
-  ctx.strokeStyle = "#f09433"; ctx.lineWidth = 5;
-  ctx.strokeRect(60, 60, canvas.width - 120, canvas.height - 120);
-
-  // Header Text
-  ctx.fillStyle = "#dc2743"; ctx.textAlign = "center";
-  ctx.font = "bold 50px Poppins, Arial";
-  ctx.fillText("Certificate of Completion", canvas.width / 2, 200);
-
-  ctx.fillStyle = "#65676b"; ctx.font = "20px Poppins, Arial";
-  ctx.fillText("This is to certify that", canvas.width / 2, 280);
-
-  // User Name
-  ctx.fillStyle = "#050505"; ctx.font = "bold 45px Poppins, Arial";
-  ctx.fillText(myProfile.full_name || "Student", canvas.width / 2, 350);
-
-  // Course Completed
-  ctx.fillStyle = "#65676b"; ctx.font = "20px Poppins, Arial";
-  ctx.fillText("has successfully completed the course", canvas.width / 2, 410);
-
-  ctx.fillStyle = "#050505"; ctx.font = "bold 35px Poppins, Arial";
-  ctx.fillText(courseName, canvas.width / 2, 470);
-
-  // Date & Signature
-  ctx.fillStyle = "#65676b"; ctx.font = "16px Poppins, Arial";
-  ctx.fillText("Date: " + new Date().toLocaleDateString(), canvas.width / 2, 580);
-  
-  ctx.fillStyle = "#dc2743"; ctx.font = "bold 20px Poppins, Arial";
-  ctx.fillText("StudentX Inc.", canvas.width / 2, 620);
-
-  // Download
-  const link = document.createElement("a");
-  link.download = "StudentX_Certificate_" + courseName.replace(/[^a-z0-9]/gi, '_') + ".png";
-  link.href = canvas.toDataURL("image/png");
-  link.click();
-  toast("Certificate downloaded! Check your downloads.");
-}
+/* Certificates are intentionally not generated in the browser.
+   They must be issued by a verified server-side completion workflow. */
 
 /* =========================================================
    RESOURCES TAB
@@ -708,6 +655,9 @@ async function saveResource(){
 
   if (!title){ toast("Enter a title"); return; }
   if (!file){ toast("Choose a file to upload"); return; }
+  const extCheck = (file.name.split(".").pop() || "").toLowerCase();
+  const allowedExt = ["pdf","doc","docx","ppt","pptx","png","jpg","jpeg","webp"];
+  if (!allowedExt.includes(extCheck)){ toast("Use PDF, DOC, DOCX, PPT, PPTX or an image file"); return; }
   if (file.size > 15 * 1024 * 1024){ toast("File must be under 15 MB"); return; }
 
   const btn = $("resSaveBtn");
@@ -752,6 +702,23 @@ async function saveResource(){
 
 async function deleteResource(id){
   if (!confirm("Delete this resource?")) return;
+  const found = resources.find(item => item.id === id);
+  if (found && found.file_url) {
+    try {
+      const fileUrl = new URL(found.file_url);
+      const marker = "/storage/v1/object/public/studyhub/";
+      const markerAt = fileUrl.pathname.indexOf(marker);
+      if (markerAt >= 0) {
+        const path = decodeURIComponent(fileUrl.pathname.slice(markerAt + marker.length));
+        const removed = await supabaseClient.storage.from("studyhub").remove([path]);
+        if (removed.error) throw removed.error;
+      }
+    } catch (e) {
+      console.error("StudyHub file cleanup failed:", e);
+      toast("Could not delete the stored file. Resource was kept.");
+      return;
+    }
+  }
   const r = await supabaseClient.from("studyhub_resources").delete().eq("id", id).eq("created_by", me.id);
   if (r.error){ console.error(r.error); toast("Could not delete"); return; }
   toast("Resource deleted");
@@ -826,6 +793,31 @@ async function deleteDeadline(id){
   await loadAll();
   renderTab();
 }
+
+document.addEventListener("click", event => {
+  const trigger = event.target.closest("[data-open-resource]");
+  if (!trigger) return;
+  const item = resources.find(resource => resource.id === trigger.dataset.openResource);
+  if (!item || !item.file_url) { toast("File not available"); return; }
+  try {
+    const url = new URL(item.file_url);
+    const allowedOrigin = new URL(SUPABASE_URL).origin;
+    if (url.protocol !== "https:" || url.origin !== allowedOrigin) {
+      toast("This resource link is not valid");
+      return;
+    }
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    console.error(error);
+    toast("Could not open this resource");
+  }
+});
+document.addEventListener("keydown", event => {
+  if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-open-resource]")) {
+    event.preventDefault();
+    event.target.click();
+  }
+});
 
 init();
 </script>
