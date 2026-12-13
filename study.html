@@ -406,18 +406,90 @@ if (error) throw error;
   }
 };
 
-/* ---------- state ---------- */
+
+/* ---------- StudyHub Courses & Lessons migration (studyhubMigrationCoursesV1) ---------- */
+async function loadStudyCourses() {
+  const uid = user()?.id;
+  if (!uid) throw new Error("Please sign in again.");
+  const [courses, enrolments, lessons, progress] = await Promise.all([
+    sb.from("courses").select("*").order("title", {ascending:true}),
+    sb.from("course_enrollments").select("course_id,progress,course:courses(*)").eq("user_id", uid),
+    sb.from("studyhub_lessons").select("*").order("lesson_order", {ascending:true}),
+    sb.from("studyhub_lesson_progress").select("*").eq("user_id", uid)
+  ]);
+  for (const r of [courses,enrolments,lessons,progress]) if (r.error) throw r.error;
+  S.courseData = courses.data || [];
+  S.enrolData = (enrolments.data || []).filter(x => x.course);
+  S.lessonData = (lessons.data || []).filter(x => S.isStudyHubAdmin || x.is_published);
+  S.lessonProgress = progress.data || [];
+}
+async function enrolStudyCourse(courseId) {
+  const uid=user()?.id;
+  const r=await sb.from("course_enrollments").insert({user_id:uid,course_id:courseId,progress:0});
+  if(r.error) { toast(r.error.code==="23505"?"You are already enrolled.":errMsg(r.error)); return; }
+  toast("Successfully enrolled.");
+  S.memo={}; await loadStudyCourses(); viewCourses();
+}
+function showStudyCourse(courseId) {
+  const course=S.courseData.find(x=>x.id===courseId);
+  if(!course)return;
+  S.activeCourseId=courseId;
+  const enrolled=S.enrolData.some(x=>x.course_id===courseId);
+  const lessons=S.lessonData.filter(x=>x.course_id===courseId);
+  const done=new Set(S.lessonProgress.filter(x=>x.completed_at).map(x=>x.lesson_id));
+  const completed=lessons.filter(x=>done.has(x.id)).length;
+  const pct=lessons.length?Math.round(completed/lessons.length*100):0;
+  $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true">
+    <button class="iconbtn mclose" data-act="close-modal" aria-label="Close">×</button>
+    <div class="mbody"><h2>${esc(course.title)}</h2><p class="meta">${esc(course.code||course.category||"StudentX course")}</p>
+    <p class="meta">${enrolled?completed+" of "+lessons.length+" lessons completed · "+pct+"%":"Enrol to access this course's lessons."}</p>
+    ${!enrolled?`<button class="btn primary" data-act="course-enrol" data-id="${esc(courseId)}">Enrol in course</button>`:''}
+    <h3 style="margin:18px 0 10px">Video lessons</h3>
+    ${enrolled?(lessons.length?lessons.map((l,i)=>`<div class="card row" style="margin:8px 0"><div class="info"><b>${i+1}. ${esc(l.title)}</b><div class="meta">${done.has(l.id)?"Completed":"Lesson"} · ${l.duration_seconds?Math.ceil(l.duration_seconds/60)+" min":""}</div></div><button class="btn sm" data-act="lesson-open" data-id="${esc(l.id)}">Open</button></div>`).join(""):empty("No lessons published yet","New lessons will appear here when the course instructor publishes them.")):''}
+    ${S.isStudyHubAdmin?`<h3 style="margin:18px 0 8px">Admin · Add a lesson</h3>
+    <form id="studyLessonForm"><label class="meta">Lesson title</label><input name="title" required maxlength="140" placeholder="Lesson title">
+    <label class="meta">Description</label><textarea name="description" rows="2" maxlength="1000" placeholder="What will students learn?"></textarea>
+    <label class="meta">Video URL (HTTPS)</label><input name="video_url" type="url" required placeholder="https://...">
+    <label class="meta">Provider</label><select name="video_provider"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="external">Direct MP4</option><option value="supabase">Supabase Storage</option></select>
+    <label class="meta">Duration (minutes)</label><input name="duration" type="number" min="0" value="0">
+    <label><input name="published" type="checkbox" checked> Publish immediately</label>
+    <button class="btn primary" type="submit">Save lesson</button></form>`:''}
+    </div></div></div>`;
+}
+async function openStudyLesson(lessonId) {
+  const lesson=S.lessonData.find(x=>x.id===lessonId); if(!lesson)return;
+  const courseEnrolled=S.enrolData.some(x=>x.course_id===lesson.course_id);
+  if(!courseEnrolled&&!S.isStudyHubAdmin){toast("Enrol in this course to access its lessons.");return;}
+  let video=lesson.video_url||"";
+  const provider=lesson.video_provider||"external";
+  if(provider==="youtube"){const m=video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
+  if(provider==="vimeo"){const m=video.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
+  const isDirect=provider==="external"||provider==="supabase";
+  $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>${esc(lesson.title)}</h2><p class="meta">${esc(lesson.description||"")}</p>
+  ${isDirect?`<video controls playsinline style="width:100%;max-height:55vh;background:#000" src="${esc(video)}"></video>`:`<iframe title="Video lesson" src="${esc(video)}" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`}
+  <p class="note">Marking a lesson complete records your progress; it does not independently verify watch time.</p><button class="btn primary" data-act="lesson-complete" data-id="${esc(lesson.id)}">Mark lesson complete</button></div></div></div>`;
+}
+async function completeStudyLesson(lessonId) {
+  const uid=user()?.id;
+  const r=await sb.from("studyhub_lesson_progress").upsert({user_id:uid,lesson_id:lessonId,completed_at:new Date().toISOString()},{onConflict:"user_id,lesson_id"});
+  if(r.error){toast(errMsg(r.error));return;}
+  toast("Lesson progress saved.");
+  await loadStudyCourses();
+  closeModal();
+  if(S.activeCourseId)showStudyCourse(S.activeCourseId);
+}
+\n/* ---------- state ---------- */
 const VIEWS = [
   {id:"home", label:"Home", icon:"home"},
   {id:"library", label:"Library", icon:"library"},
-  {id:"courses", label:"Courses", icon:"courses", phase:3, blurb:"Browse course categories, watch video lessons and recorded lectures, enrol, bookmark and track completed lessons."},
+  {id:"courses", label:"Courses", icon:"courses", blurb:"Browse courses, enrol, manage video lessons and track your learning progress."},
   {id:"cbt", label:"CBT", icon:"cbt", phase:4, blurb:"Practise JAMB, WAEC, NECO, university and departmental questions with a countdown timer, automatic marking and explanations."},
   {id:"ai", label:"AI", icon:"ai", phase:5, blurb:"Ask academic questions, summarise PDFs, generate quizzes and flashcards, and get step-by-step maths explanations."},
   {id:"community", label:"Groups", icon:"community", phase:6, blurb:"Join academic communities, create study groups, share notes and discuss assignments."},
   {id:"mylearning", label:"Learning", icon:"mylearning", phase:7, blurb:"Saved resources, download history, enrolled and completed courses, quiz history and your full progress dashboard."}
 ];
 const S = {
-  view: "home", session: null, profile: {}, favs: new Set(), sec: {}, memo: {}, cache: new Map(),
+  view: "home", session: null, profile: {}, favs: new Set(), sec: {}, memo: {}, cache: new Map(), isStudyHubAdmin: false, courseData: [], enrolData: [], lessonData: [], lessonProgress: [], activeCourseId: null,
   facets: {faculty: [], level: [], subject: []},
   lib: {q: "", faculty: "", level: "", subject: "", type: "", sort: "newest", items: [], total: 0, status: "idle", error: null, limit: 12, more: false}
 };
@@ -698,19 +770,14 @@ async function sendStudyAI(promptOverride) {
 
 
 async function viewCourses() {
-  $("#app").innerHTML = '<div class="pagehead"><h1>Courses</h1><p class="meta">Browse courses and continue your learning.</p></div><div class="sec"><div class="sec-body" id="coursePageEnrolled"><div class="sk" style="height:110px"></div></div></div><div class="sec"><div class="sec-head"><h2>Course catalogue</h2></div><div class="sec-body" id="coursePageCatalog"><div class="sk" style="height:180px"></div></div></div>';
+  $("#app").innerHTML='<div class="pagehead"><h1>Courses</h1><p class="meta">Browse courses, enrol and continue your lessons.</p></div><div class="sec"><div class="sec-body" id="coursePageEnrolled"><div class="sk" style="height:110px"></div></div></div><div class="sec"><div class="sec-head"><h2>Course catalogue</h2></div><div class="sec-body" id="coursePageCatalog"><div class="sk" style="height:180px"></div></div></div>';
   try {
-    const [enrolments, courses] = await Promise.all([api.enrolments(user()), api.featuredCourses()]);
-    if (S.view !== "courses") return;
-    $("#coursePageEnrolled").innerHTML = enrolments.length
-      ? '<div class="list">' + enrolments.map(enrolRow).join("") + '</div>'
-      : empty("No enrolled courses yet", "Your enrolled courses and progress will appear here.");
-    $("#coursePageCatalog").innerHTML = courses.length
-      ? '<div class="grid">' + courses.map(courseCard).join("") + '</div>'
-      : empty("No courses available", "New courses will appear here when published.");
-  } catch (e) {
-    if (S.view === "courses") $("#coursePageCatalog").innerHTML = errorBox(errMsg(e), "courses");
-  }
+    await loadStudyCourses();
+    if(S.view!=="courses")return;
+    $("#coursePageEnrolled").innerHTML=S.enrolData.length?'<div class="list">'+S.enrolData.map(e=>{const c=e.course||{};const ls=S.lessonData.filter(l=>l.course_id===e.course_id);const done=new Set(S.lessonProgress.filter(p=>p.completed_at).map(p=>p.lesson_id));const n=ls.filter(l=>done.has(l.id)).length;const pct=ls.length?Math.round(n/ls.length*100):Number(e.progress||0);return `<button class="card row" data-act="course-open" data-id="${esc(c.id)}"><div class="info"><b>${esc(c.title||"Course")}</b><div class="bar"><i style="width:${pct}%"></i></div><span class="meta">${pct}% complete · ${n}/${ls.length} lessons</span></div></button>`;}).join("")+'</div>':empty("No enrolled courses yet","Choose a course below to start learning.");
+    const enrolled=new Set(S.enrolData.map(e=>e.course_id));
+    $("#coursePageCatalog").innerHTML=S.courseData.length?'<div class="grid">'+S.courseData.map(c=>`<article class="card rc"><div class="rc-body"><b class="rc-title">${esc(c.title)}</b><span class="meta">${esc(c.code||c.category||"StudentX course")}</span><div class="actions"><button class="btn sm" data-act="course-open" data-id="${esc(c.id)}">View course</button>${enrolled.has(c.id)?'<span class="badge">Enrolled</span>':`<button class="btn primary sm" data-act="course-enrol" data-id="${esc(c.id)}">Enrol</button>`}</div></div></article>`).join("")+'</div>':empty("No courses available","Published courses will appear here.");
+  } catch(e) { if(S.view==="courses")$("#coursePageCatalog").innerHTML=errorBox(errMsg(e),"courses"); }
 }
 async function viewMyLearning() {
   $("#app").innerHTML = '<div class="pagehead"><h1>My Learning</h1><p class="meta">Your courses, saved resources and learning progress.</p></div><div class="sec"><div class="sec-body" id="learningPageBody"><div class="sk" style="height:140px"></div></div></div>';
@@ -814,6 +881,10 @@ document.addEventListener("click", e => {
   if (a === "nav") { closeModal(); go(t.dataset.view); }
   else if (a === "ai-prompt") { const input = $("#studyAiInput"); if (input) { input.value = t.dataset.prompt || ""; input.focus(); } }
   else if (a === "open-res") openRes(t.dataset.id);
+  else if (a === "course-open") { loadStudyCourses().then(()=>showStudyCourse(t.dataset.id)).catch(e=>toast(errMsg(e))); }
+  else if (a === "course-enrol") enrolStudyCourse(t.dataset.id);
+  else if (a === "lesson-open") openStudyLesson(t.dataset.id);
+  else if (a === "lesson-complete") completeStudyLesson(t.dataset.id);
   else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
   else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
   else if (a === "retry") { t.dataset.key === "library" ? fetchLib() : loadSec(t.dataset.key); }
@@ -827,7 +898,20 @@ document.addEventListener("change", e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   S.lib[f] = e.target.value; fetchLib();
 });
-document.addEventListener("submit", e => {
+document.addEventListener("submit", async e => {
+  if(e.target.id==="studyLessonForm"){
+    e.preventDefault();
+    if(!S.isStudyHubAdmin||!S.activeCourseId)return;
+    const fd=new FormData(e.target), title=String(fd.get("title")||"").trim(), url=String(fd.get("video_url")||"").trim();
+    if(!title||!url.startsWith("https://")){toast("Enter a lesson title and valid HTTPS video URL.");return;}
+    const provider=String(fd.get("video_provider")||"youtube");
+    if(provider==="youtube"&&!/(youtu\.be\/|youtube\.com\/)/i.test(url)){toast("Enter a valid YouTube URL.");return;}
+    if(provider==="vimeo"&&!/vimeo\.com\//i.test(url)){toast("Enter a valid Vimeo URL.");return;}
+    const ins=await sb.from("studyhub_lessons").insert({course_id:S.activeCourseId,title,description:String(fd.get("description")||"").trim()||null,video_url:url,video_provider:provider,lesson_order:S.lessonData.filter(l=>l.course_id===S.activeCourseId).length+1,duration_seconds:Math.max(0,Number(fd.get("duration")||0))*60,is_published:fd.get("published")==="on",created_by:user().id}).select().single();
+    if(ins.error){toast(errMsg(ins.error));return;}
+    toast("Lesson saved.");
+    await loadStudyCourses();showStudyCourse(S.activeCourseId);
+  }
   if (e.target.id === "homeSearch") { e.preventDefault(); S.lib.q = new FormData(e.target).get("q").trim(); S.lib.status = "idle"; go("library"); }
   if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
   if (e.target.id === "studyAiForm") { e.preventDefault(); sendStudyAI(); }
@@ -858,6 +942,10 @@ async function boot() {
   catch (e) { return fullState("Could not check your session", esc(errMsg(e)), `<br><button class="btn" onclick="location.reload()">Try again</button>`); }
   if (!S.session) return fullState("Sign in to use StudyHub", "StudyHub uses your StudentX account.", `<br><a class="btn primary" href="${esc(CFG.LOGIN_URL)}">Go to sign in</a>`);
   S.profile = await api.profile(S.session.user);
+  try {
+    const admin = await sb.from("admin_users").select("id").ilike("email", S.session.user.email || "").limit(1);
+    S.isStudyHubAdmin = !admin.error && !!(admin.data && admin.data.length);
+  } catch { S.isStudyHubAdmin = false; }
   $("#topAvatar").outerHTML = avatarHtml().replace('class="avatar ', 'id="topAvatar" class="avatar ');
   try { S.favs = await api.favouriteIds(S.session.user); } catch (e) { toast("Could not load your favourites."); }
   api.facets().then(f => { S.facets = f; if (S.view === "library") viewLibrary(), renderLib(); }).catch(() => {});
