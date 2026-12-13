@@ -135,6 +135,9 @@ a{color:inherit;text-decoration:none}
 </head>
 <body>
 
+<!-- Hidden Canvas for Certificate Generation -->
+<canvas id="certCanvas" style="display:none;"></canvas>
+
 <header class="hdr">
 <div class="hdr-row">
 <div class="hdr-title">StudyHub</div>
@@ -195,8 +198,13 @@ a{color:inherit;text-decoration:none}
       <button class="prog-btn" onclick="bumpProgress(10)">+</button>
     </div>
     <div class="form"><div class="prog-bar" style="margin:10px 0 0"><div class="prog-fill" id="cdProgressBar" style="width:0%;background:var(--accent)"></div></div></div>
-    <div class="sec-head" style="padding:16px 20px 6px;margin-bottom:0"><div class="sec-title" style="font-size:13px">Resources for this course</div></div>
+    
+    <!-- Certificate & PDF Upload Buttons Container -->
+    <div id="cdActionBtns" style="padding:10px 20px 0;"></div>
+
+    <div class="sec-head" style="padding:16px 20px 6px;margin-bottom:0"><div class="sec-title" style="font-size:13px">Resources & PDFs for this course</div></div>
     <div id="cdResources" style="padding:0 20px"></div>
+    
     <div class="form">
       <div class="btns">
         <button class="btn danger" onclick="unenrollCourse()"><i class="fas fa-right-from-bracket"></i> Unenroll</button>
@@ -209,7 +217,7 @@ a{color:inherit;text-decoration:none}
 <div class="ov" id="uploadResOv" onclick="if(event.target===this)closeSheet('uploadResOv')">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <div class="sheet-title"><span>Share a resource</span><i class="fas fa-times" onclick="closeSheet('uploadResOv')"></i></div>
+    <div class="sheet-title"><span>Share a resource / PDF</span><i class="fas fa-times" onclick="closeSheet('uploadResOv')"></i></div>
     <div class="form">
       <label>Title</label>
       <input type="text" id="resTitle" maxlength="100" placeholder="e.g. Lecture Notes - Week 8">
@@ -349,8 +357,6 @@ async function loadAll(){
     supabaseClient.from("studyhub_deadlines").select("*, course:courses(title,code)").order("due_date", { ascending: true })
   ]);
 
-  // Keep the page usable, but surface database/RLS/schema problems instead of
-  // silently showing empty lists when a Supabase request fails.
   const failures = [
     ["courses", coursesRes.error],
     ["course_enrollments", enrollRes.error],
@@ -458,12 +464,13 @@ function renderCourseCard(e){
   const pct = Math.max(0, Math.min(100, Number(e.progress) || 0));
   const color = c.color || "#7c3aed";
   const icon = c.icon || "fa-book";
+  const certIcon = pct === 100 ? `<i class="fas fa-award" style="color:gold; margin-left:5px;"></i>` : '';
 
   return `<div class="course" onclick="openCourseDetails('${esc(c.id)}')">
     <div class="course-top">
       <div class="course-ic" style="background:${esc(color)}15;color:${esc(color)}"><i class="fas ${esc(icon)}"></i></div>
       <div class="course-info"><div class="course-name">${esc(c.title)}</div><div class="course-code">${esc(c.code || c.category || "")}</div></div>
-      <div class="course-pct" style="color:${esc(color)}">${pct}%</div>
+      <div class="course-pct" style="color:${esc(color)}">${pct}% ${certIcon}</div>
     </div>
     <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${esc(color)}"></div></div>
   </div>`;
@@ -556,12 +563,27 @@ function openCourseDetails(courseId){
   $("cdProgressBar").style.width = pct + "%";
   $("cdProgressBar").style.background = e.course.color || "var(--accent)";
 
+  // Render Action Buttons (Certificate & Upload PDF)
+  let actionBtnsHtml = "";
+  if (pct === 100) {
+    actionBtnsHtml += `<button class="btn main" style="margin-bottom:10px; background:linear-gradient(45deg,#fbbf24,#f59e0b);" onclick="generateCertificate('${esc(e.course.title)}')"><i class="fas fa-award"></i> Get Certificate</button>`;
+  }
+  actionBtnsHtml += `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
+  $("cdActionBtns").innerHTML = actionBtnsHtml;
+
   const related = resources.filter(r => r.course_id === courseId);
   $("cdResources").innerHTML = related.length
     ? related.map(renderResourceRow).join("")
-    : '<div class="center" style="padding:16px 0">No resources linked to this course yet.</div>';
+    : '<div class="center" style="padding:16px 0">No PDFs or resources linked to this course yet.</div>';
 
   openSheet("courseDetailsOv");
+}
+
+function openUploadForCourse(courseId) {
+  closeSheet('courseDetailsOv');
+  openSheet('uploadResOv');
+  $("resCourse").value = courseId;
+  $("resTitle").focus();
 }
 
 async function bumpProgress(delta){
@@ -575,6 +597,17 @@ async function bumpProgress(delta){
 
   const r = await supabaseClient.from("course_enrollments").update({ progress: newVal }).eq("user_id", me.id).eq("course_id", activeCourseId);
   if (r.error){ console.error(r.error); toast("Could not save progress"); return; }
+  
+  // If reached 100%, update the UI to show Certificate button
+  if (newVal === 100) {
+    toast("Congratulations! You can now get your certificate.");
+    let actionBtnsHtml = `<button class="btn main" style="margin-bottom:10px; background:linear-gradient(45deg,#fbbf24,#f59e0b);" onclick="generateCertificate('${esc(e.course.title)}')"><i class="fas fa-award"></i> Get Certificate</button>`;
+    actionBtnsHtml += `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
+    $("cdActionBtns").innerHTML = actionBtnsHtml;
+  } else {
+    let actionBtnsHtml = `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
+    $("cdActionBtns").innerHTML = actionBtnsHtml;
+  }
 
   renderTab();
 }
@@ -593,10 +626,63 @@ async function unenrollCourse(){
 }
 
 /* =========================================================
+   CERTIFICATE GENERATION
+========================================================= */
+function generateCertificate(courseName) {
+  const canvas = document.getElementById("certCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = 1000; canvas.height = 700;
+
+  // Background
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Border
+  ctx.strokeStyle = "#dc2743"; ctx.lineWidth = 20;
+  ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+  
+  // Inner Border
+  ctx.strokeStyle = "#f09433"; ctx.lineWidth = 5;
+  ctx.strokeRect(60, 60, canvas.width - 120, canvas.height - 120);
+
+  // Header Text
+  ctx.fillStyle = "#dc2743"; ctx.textAlign = "center";
+  ctx.font = "bold 50px Poppins, Arial";
+  ctx.fillText("Certificate of Completion", canvas.width / 2, 200);
+
+  ctx.fillStyle = "#65676b"; ctx.font = "20px Poppins, Arial";
+  ctx.fillText("This is to certify that", canvas.width / 2, 280);
+
+  // User Name
+  ctx.fillStyle = "#050505"; ctx.font = "bold 45px Poppins, Arial";
+  ctx.fillText(myProfile.full_name || "Student", canvas.width / 2, 350);
+
+  // Course Completed
+  ctx.fillStyle = "#65676b"; ctx.font = "20px Poppins, Arial";
+  ctx.fillText("has successfully completed the course", canvas.width / 2, 410);
+
+  ctx.fillStyle = "#050505"; ctx.font = "bold 35px Poppins, Arial";
+  ctx.fillText(courseName, canvas.width / 2, 470);
+
+  // Date & Signature
+  ctx.fillStyle = "#65676b"; ctx.font = "16px Poppins, Arial";
+  ctx.fillText("Date: " + new Date().toLocaleDateString(), canvas.width / 2, 580);
+  
+  ctx.fillStyle = "#dc2743"; ctx.font = "bold 20px Poppins, Arial";
+  ctx.fillText("StudentX Inc.", canvas.width / 2, 620);
+
+  // Download
+  const link = document.createElement("a");
+  link.download = "StudentX_Certificate_" + courseName.replace(/[^a-z0-9]/gi, '_') + ".png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  toast("Certificate downloaded! Check your downloads.");
+}
+
+/* =========================================================
    RESOURCES TAB
 ========================================================= */
 function renderResourcesTab(){
-  let html = `<div class="sec"><div class="sec-head"><div class="sec-title">Resources</div><button class="sec-add" onclick="openSheet('uploadResOv')"><i class="fas fa-plus"></i> Upload</button></div>`;
+  let html = `<div class="sec"><div class="sec-head"><div class="sec-title">Resources & PDFs</div><button class="sec-add" onclick="openSheet('uploadResOv')"><i class="fas fa-plus"></i> Upload</button></div>`;
 
   html += resources.length
     ? resources.map(renderResourceRow).join("")
