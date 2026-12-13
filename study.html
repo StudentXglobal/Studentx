@@ -901,7 +901,7 @@ async function submitStudyResource(form) {
     const [fileType,icon,color]=kinds[ext];
     const ins=await sb.from("studyhub_resources").insert({title,file_type:fileType,file_size_label:formatResourceSize(file.size),file_size_bytes:file.size,file_url:fileUrl,icon,color,resource_type:String(fd.get("resource_type")||"lecture_note"),subject:String(fd.get("subject")||"").trim()||null,course_id:String(fd.get("course_id")||"")||null,created_by:uid,uploaded_by:uid,is_published:true});
     if(ins.error)throw ins.error;
-    uploadedPath=null;closeModal();toast("Resource uploaded successfully.");S.lib.status="idle";S.lib.items=[];go("library");fetchLib();
+    uploadedPath=null;closeModal();toast("Resource uploaded successfully.");S.lib.status="idle";S.lib.items=[];go("library");
   }catch(e){if(uploadedPath){const rm=await sb.storage.from("studyhub").remove([uploadedPath]);if(rm.error)console.warn("Upload cleanup:",rm.error);}toast(errMsg(e));}
   finally{if(btn){btn.disabled=false;btn.textContent="Upload resource";}}
 }
