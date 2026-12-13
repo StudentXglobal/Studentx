@@ -859,6 +859,18 @@ function getValidatedResourceUrl(item){
   if (url.protocol !== "https:" || url.origin !== allowedOrigin) throw new Error("This resource link is not valid");
   return url;
 }
+async function recordResourceView(id){
+  try {
+    const result = await supabaseClient.from("studyhub_views").insert({user_id:me.id,resource_id:id});
+    if (result.error) console.warn("StudyHub view tracking:",result.error.message);
+  } catch(error){ console.warn("StudyHub view tracking failed:",error); }
+}
+async function recordResourceDownload(id){
+  try {
+    const result = await supabaseClient.from("studyhub_downloads").insert({user_id:me.id,resource_id:id});
+    if (result.error) console.warn("StudyHub download tracking:",result.error.message);
+  } catch(error){ console.warn("StudyHub download tracking failed:",error); }
+}
 function openResource(id){
   const item = resources.find(resource => resource.id === id);
   try {
@@ -878,6 +890,7 @@ function openResource(id){
     }
     $("resourceViewer").classList.add("show");
     document.body.style.overflow = "hidden";
+    recordResourceView(id);
   } catch(error){ console.error(error); toast(error.message || "Could not open this resource"); }
 }
 function closeResourceViewer(){
@@ -891,6 +904,7 @@ function downloadResource(id){
     const url = getValidatedResourceUrl(item);
     url.searchParams.set("download", (item.title || "studentx-resource").replace(/[^a-z0-9-_ ]/gi,"").trim() || "studentx-resource");
     window.open(url.href, "_blank", "noopener,noreferrer");
+    recordResourceDownload(id);
   } catch(error){ console.error(error); toast(error.message || "Could not download this resource"); }
 }
 document.addEventListener("keydown", event => {
