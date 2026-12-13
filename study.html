@@ -845,6 +845,7 @@ async function viewCbt() {
     if (!S.courseData.length) await loadStudyCourses();
     await loadCbtExams();
     const published = cbtExams.filter(exam => exam.is_published);
+    const resumePanel = activeCbtAttempt ? `<div class="card row" style="justify-content:space-between;margin-bottom:16px"><div class="info"><b>Exam in progress</b><span class="meta">Your countdown timer is still running.</span></div><button class="btn primary sm" data-act="cbt-resume">Resume exam</button></div>` : "";
     const adminPanel = S.isStudyHubAdmin ? `
       <section class="card" style="padding:16px;margin-bottom:18px">
         <div class="sec-head"><h2>Admin · Exam Manager</h2></div>
@@ -880,6 +881,7 @@ async function viewCbt() {
       </article>`).join("");
     $("#app").innerHTML = `
       <div class="pagehead"><h1>Past Questions &amp; CBT</h1><p>Practice exams, manage questions and track your results.</p></div>
+      ${resumePanel}
       ${adminPanel}
       <section class="sec"><div class="sec-head"><h2>Available exams</h2></div>
         ${published.length || S.isStudyHubAdmin && cbtExams.length ? `<div class="cbt-grid">${S.isStudyHubAdmin ? examCards : cbtExams.filter(x=>x.is_published).map(exam=>examCards ? `<article class="card cbt-exam"><h3>${esc(exam.title)}</h3><p class="cbt-meta">${esc(exam.subject||"General")} · ${Number(exam.duration_minutes)} min · ${Number(exam.question_count)} questions</p><button class="btn primary sm" data-act="cbt-start" data-id="${esc(exam.id)}">Start exam</button></article>` : "").join("")}</div>` : '<div class="card state"><b>No published exams yet</b>Published practice exams will appear here.</div>'}
@@ -1272,6 +1274,7 @@ document.addEventListener("click", e => {
   else if (a === "cbt-publish") toggleCbtPublish(t.dataset.id, t.dataset.publish === "true");
   else if (a === "cbt-start") startCbtExam(t.dataset.id);
   else if (a === "cbt-hide-player") hideCbtPlayer();
+  else if (a === "cbt-resume") { renderCbtPlayer(); if (!cbtTimerHandle && activeCbtAttempt) startCbtTimer(); }
   else if (a === "cbt-submit") submitCbtExam();
   else if (a === "cbt-result-close") { $("#cbtRoot").innerHTML = ""; viewCbt(); }
   else if (a === "cbt-close-question") { if (e.target === t || e.target.closest("button[data-act='cbt-close-question']")) $("#cbtRoot").innerHTML = ""; }
