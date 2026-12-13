@@ -696,6 +696,42 @@ async function sendStudyAI(promptOverride) {
   }
 }
 
+
+async function viewCourses() {
+  $("#app").innerHTML = '<div class="pagehead"><h1>Courses</h1><p class="meta">Browse courses and continue your learning.</p></div><div class="sec"><div class="sec-body" id="coursePageEnrolled"><div class="sk" style="height:110px"></div></div></div><div class="sec"><div class="sec-head"><h2>Course catalogue</h2></div><div class="sec-body" id="coursePageCatalog"><div class="sk" style="height:180px"></div></div></div>';
+  try {
+    const [enrolments, courses] = await Promise.all([api.enrolments(user()), api.featuredCourses()]);
+    if (S.view !== "courses") return;
+    $("#coursePageEnrolled").innerHTML = enrolments.length
+      ? '<div class="list">' + enrolments.map(enrolRow).join("") + '</div>'
+      : empty("No enrolled courses yet", "Your enrolled courses and progress will appear here.");
+    $("#coursePageCatalog").innerHTML = courses.length
+      ? '<div class="grid">' + courses.map(courseCard).join("") + '</div>'
+      : empty("No courses available", "New courses will appear here when published.");
+  } catch (e) {
+    if (S.view === "courses") $("#coursePageCatalog").innerHTML = errorBox(errMsg(e), "courses");
+  }
+}
+async function viewMyLearning() {
+  $("#app").innerHTML = '<div class="pagehead"><h1>My Learning</h1><p class="meta">Your courses, saved resources and learning progress.</p></div><div class="sec"><div class="sec-body" id="learningPageBody"><div class="sk" style="height:140px"></div></div></div>';
+  try {
+    const enrolments = await api.enrolments(user());
+    if (S.view !== "mylearning") return;
+    const average = enrolments.length ? Math.round(enrolments.reduce((n, x) => n + Number(x.progress_percent || 0), 0) / enrolments.length) : 0;
+    $("#learningPageBody").innerHTML = `
+      <div class="card"><div class="stats">
+        <div class="stat"><b>${enrolments.length}</b><span>Enrolled courses</span></div>
+        <div class="stat"><b>${S.favs.size}</b><span>Saved resources</span></div>
+        <div class="stat"><b>${average}%</b><span>Average progress</span></div>
+      </div></div>
+      <h2 style="margin:18px 0 10px">Your courses</h2>
+      ${enrolments.length ? '<div class="list">' + enrolments.map(enrolRow).join("") + '</div>' : empty("No learning activity yet", "Enrol in a course to start tracking your progress.")}
+      <h2 style="margin:18px 0 10px">Saved resources</h2>
+      ${S.favs.size ? '<p class="meta">You have ' + S.favs.size + ' saved resources. Open the Library to view them.</p><button class="btn primary" data-act="nav" data-view="library">Open Library</button>' : '<p class="meta">Bookmark resources in the Library to find them here.</p>'}
+    `;
+  } catch (e) { if (S.view === "mylearning") $("#learningPageBody").innerHTML = errorBox(errMsg(e), "mylearning"); }
+}
+
 function viewSoon(v) {
   $("#app").innerHTML = `<div class="pagehead"><h1>${esc(v.label === "Groups" ? "Study Communities" : v.label === "AI" ? "StudyHub AI" : v.label === "CBT" ? "Past Questions and CBT" : v.label === "Learning" ? "My Learning" : v.label)}</h1></div>
     <div class="card state" style="margin-top:14px"><b>Scheduled for Phase ${v.phase}</b>${esc(v.blurb)}<br><button class="btn primary" data-act="nav" data-view="home">Back to dashboard</button></div>`;
@@ -707,6 +743,8 @@ function render() {
   if (S.view === "home") viewHome();
   else if (S.view === "library") viewLibrary();
   else if (S.view === "ai") viewStudyAI();
+  else if (S.view === "courses") viewCourses();
+  else if (S.view === "mylearning") viewMyLearning();
   else viewSoon(VIEWS.find(v => v.id === S.view));
   window.scrollTo(0, 0);
 }
