@@ -1084,6 +1084,9 @@ function renderCbtTab(){
   $("content").innerHTML = '<div class="sec"><div class="center"><i class="fas fa-spinner fa-spin"></i><b>Loading CBT exams...</b></div></div>';
   loadCbtExams().then(()=>{
     let html = '';
+    if(activeCbtAttempt){
+      html += `<div class="sec"><div class="resource"><div class="res-info"><div class="res-name">You have an exam in progress</div><div class="res-meta">Your timer is still running.</div></div><button class="btn main" onclick="showCbtPlayer()">Resume exam</button></div></div>`;
+    }
     if(isStudyHubAdmin){
       html += `<div class="sec"><div class="sec-head"><div class="sec-title">Admin · Exam Manager</div></div>
         <div class="form" style="padding:0">
@@ -1261,12 +1264,20 @@ async function submitCbtExam(auto=false){
   }catch(e){console.error("CBT submit:",e);toast(e.message||"Could not submit exam. Your answers are saved.");cbtSubmitting=false;if(btn){btn.disabled=false;btn.textContent="Retry submit";}}
 }
 
+function showCbtPlayer(){
+  if(!activeCbtAttempt)return;
+  $("cbtPlayer").classList.add("show");document.body.style.overflow="hidden";
+  if(!cbtTimerHandle)startCbtTimer();
+}
 function confirmCloseCbt(){
-  if(!activeCbtAttempt){closeCbtPlayer(false);return;}
-  if(confirm("Leave this exam? Your current answers will be saved, but the timer will keep running.")){closeCbtPlayer(false);}
+  if(!activeCbtAttempt){closeCbtPlayer(true);return;}
+  if(confirm("Leave this exam screen? Your answers are saved and the timer will keep running.")){
+    $("cbtPlayer").classList.remove("show");document.body.style.overflow="";
+  }
 }
 function closeCbtPlayer(refresh){
-  clearInterval(cbtTimerHandle);$("cbtPlayer").classList.remove("show");document.body.style.overflow="";
+  clearInterval(cbtTimerHandle);cbtTimerHandle=null;
+  $("cbtPlayer").classList.remove("show");document.body.style.overflow="";
   activeCbtAttempt=null;activeCbtExam=null;activeCbtQuestions=[];activeCbtAnswers={};cbtSubmitting=false;
   if(refresh)renderCbtTab();
 }
