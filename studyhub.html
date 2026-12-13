@@ -530,6 +530,11 @@ function renderCoursesTab(){
     : '<div class="center"><i class="fas fa-graduation-cap"></i><b>No courses yet</b>Tap Enroll to add your first course.<br><button class="cta" onclick="openEnrollSheet()">Enroll in a course</button></div>';
 
   html += `</div>`;
+  if (isStudyHubAdmin) {
+    html += `<div class="sec"><div class="sec-head"><div class="sec-title">Admin · Course lesson management</div></div>`;
+    html += allCourses.length ? allCourses.map(course => `<div class="resource"><div class="res-info"><div class="res-name">${esc(course.title)}</div><div class="res-meta">${esc(course.code || course.category || "Course")}</div></div><button class="btn main" type="button" onclick="openLessonManager('${esc(course.id)}')">Manage lessons</button></div>`).join("") : '<div class="center">No courses available.</div>';
+    html += `</div>`;
+  }
   $("content").innerHTML = html;
 }
 
