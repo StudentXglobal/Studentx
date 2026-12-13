@@ -151,15 +151,18 @@ function goSignup(){
 /* Real Google sign-in via Supabase OAuth (replaces the old GitHub redirect) */
 async function googleLogin(){
   try {
+    sessionStorage.setItem("sx_oauth_login_alert_pending", "1");
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin + "/home.html" }
     });
     if (error) {
+      sessionStorage.removeItem("sx_oauth_login_alert_pending");
       showMsg(error.message || "Google sign-in is not available right now");
     }
-    // On success, Supabase redirects the browser to Google automatically.
+    // Supabase redirects to Google automatically on success.
   } catch (e) {
+    sessionStorage.removeItem("sx_oauth_login_alert_pending");
     showMsg("Google sign-in failed. Please try again.");
   }
 }
@@ -227,6 +230,14 @@ async function loginUser(){
     if (signInError) {
       showMsg(signInError.message || "Login failed. Check your details.");
       return;
+    }
+
+    // Send a security alert after a successful email/password login.
+    try {
+      const { error: alertError } = await supabaseClient.functions.invoke("login-alert");
+      if (alertError) console.warn("Login alert could not be sent:", alertError.message);
+    } catch (alertError) {
+      console.warn("Login alert could not be sent:", alertError);
     }
 
     showMsg("Login successful");
