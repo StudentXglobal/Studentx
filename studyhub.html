@@ -277,6 +277,28 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
+<!-- ADMIN LESSON MANAGER -->
+<div class="ov" id="lessonManagerOv" onclick="if(event.target===this)closeSheet('lessonManagerOv')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Manage course lessons</span><i class="fas fa-times" onclick="closeSheet('lessonManagerOv')"></i></div>
+    <div class="form">
+      <label>Lesson title</label><input id="lmTitle" maxlength="140" placeholder="e.g. Introduction to the course">
+      <label>Description</label><textarea id="lmDescription" rows="3" maxlength="1000" placeholder="What will students learn?"></textarea>
+      <label>Video URL</label><input id="lmVideoUrl" type="url" placeholder="https://...">
+      <label>Video provider</label>
+      <select id="lmProvider"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="external">Direct video URL (MP4)</option><option value="supabase">Supabase Storage video URL</option></select>
+      <div class="row2">
+        <div><label>Lesson order</label><input id="lmOrder" type="number" min="1" step="1" value="1"></div>
+        <div><label>Duration (minutes)</label><input id="lmDuration" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px"><input id="lmPublished" type="checkbox" checked style="width:auto"> Publish immediately</label>
+      <div class="btns"><button class="btn" type="button" onclick="closeSheet('lessonManagerOv')">Cancel</button><button class="btn main" id="lmSaveBtn" type="button" onclick="saveManagedLesson()">Save lesson</button></div>
+      <div id="lmExistingLessons"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ADD DEADLINE SHEET -->
 <div class="ov" id="addDeadlineOv" onclick="if(event.target===this)closeSheet('addDeadlineOv')">
   <div class="sheet">
@@ -312,6 +334,7 @@ let deadlines = [];
 let courseLessons = [];
 let lessonProgress = [];
 let activeLesson = null;
+let isStudyHubAdmin = false;
 let currentTab = "overview";
 let activeCourseId = null; // for the details sheet
 
@@ -378,6 +401,10 @@ async function init(){
     me = auth.data && auth.data.user;
     if (!me){ window.location.href = "login.html"; return; }
 
+    if (me.email) {
+      const adminCheck = await supabaseClient.from("admin_users").select("id").ilike("email", me.email).limit(1);
+      isStudyHubAdmin = !adminCheck.error && !!(adminCheck.data && adminCheck.data.length);
+    }
     const p = await supabaseClient.from("profiles").select("id,full_name,username").eq("id", me.id).maybeSingle();
     if (p.error) console.error("StudyHub profile error:", p.error);
     myProfile = p.data || { id: me.id };
@@ -396,7 +423,7 @@ async function loadAll(){
     supabaseClient.from("course_enrollments").select("course_id,progress,course:courses(id,title,code,category,icon,color)").eq("user_id", me.id),
     supabaseClient.from("studyhub_resources").select("*").eq("is_published", true).order("created_at", { ascending: false }),
     supabaseClient.from("studyhub_deadlines").select("*, course:courses(title,code)").order("due_date", { ascending: true }),
-    supabaseClient.from("studyhub_lessons").select("*").eq("is_published", true).order("lesson_order", { ascending: true }),
+    (isStudyHubAdmin ? supabaseClient.from("studyhub_lessons").select("*") : supabaseClient.from("studyhub_lessons").select("*").eq("is_published", true)).order("lesson_order", { ascending: true }),
     supabaseClient.from("studyhub_lesson_progress").select("*").eq("user_id", me.id)
   ]);
 
@@ -616,6 +643,7 @@ function openCourseDetails(courseId){
     actionBtnsHtml += `<div class="center" style="padding:8px 0 12px">Certificate issuance will be enabled after verified lesson completion is connected.</div>`;
   }
   actionBtnsHtml += `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
+  if (isStudyHubAdmin) actionBtnsHtml += `<button class="btn" type="button" onclick="openLessonManager('${esc(activeCourseId)}')"><i class="fas fa-video"></i> Manage lessons</button>`;
   $("cdActionBtns").innerHTML = actionBtnsHtml;
 
   const related = resources.filter(r => r.course_id === courseId);
@@ -638,6 +666,64 @@ function openCourseDetails(courseId){
   openSheet("courseDetailsOv");
 }
 
+
+
+function openLessonManager(courseId){
+  if(!isStudyHubAdmin){toast("Admin access required");return;}
+  activeCourseId=courseId;
+  $("lmTitle").value="";
+  $("lmDescription").value="";
+  $("lmVideoUrl").value="";
+  $("lmProvider").value="youtube";
+  $("lmOrder").value=String(courseLessons.filter(l=>l.course_id===courseId).length+1);
+  $("lmDuration").value="0";
+  $("lmPublished").checked=true;
+  renderManagedLessons();
+  openSheet("lessonManagerOv");
+}
+function renderManagedLessons(){
+  const items=courseLessons.filter(l=>l.course_id===activeCourseId).sort((a,b)=>a.lesson_order-b.lesson_order);
+  $("lmExistingLessons").innerHTML='<div class="sec-head" style="padding:18px 0 8px"><div class="sec-title">Existing lessons ('+items.length+')</div></div>'+
+    (items.length?items.map(l=>'<div class="resource"><div class="res-info"><div class="res-name">'+esc(l.lesson_order)+'. '+esc(l.title)+'</div><div class="res-meta">'+(l.is_published?'Published':'Draft')+' · '+esc(l.video_provider)+'</div></div><button class="res-act" type="button" onclick="toggleLessonPublish(\''+esc(l.id)+'\')">'+(l.is_published?'Hide':'Publish')+'</button><button class="res-act dng" type="button" onclick="deleteManagedLesson(\''+esc(l.id)+'\')"><i class="fas fa-trash"></i></button></div>').join(""):'<div class="center">No lessons have been added to this course.</div>');
+}
+async function saveManagedLesson(){
+  if(!isStudyHubAdmin || !activeCourseId)return;
+  const title=$("lmTitle").value.trim(), videoUrl=$("lmVideoUrl").value.trim();
+  const order=Number($("lmOrder").value), duration=Number($("lmDuration").value);
+  if(!title){toast("Enter a lesson title");return;}
+  if(!videoUrl || !safeLessonUrl(videoUrl,$("lmProvider").value)){toast("Enter a valid HTTPS video URL for the selected provider");return;}
+  if(!Number.isInteger(order)||order<1||!Number.isFinite(duration)||duration<0){toast("Check lesson order and duration");return;}
+  const btn=$("lmSaveBtn");btn.disabled=true;btn.textContent="Saving...";
+  const result=await supabaseClient.from("studyhub_lessons").insert({
+    course_id:activeCourseId,title,description:$("lmDescription").value.trim()||null,
+    video_url:videoUrl,video_provider:$("lmProvider").value,lesson_order:order,
+    duration_seconds:Math.round(duration*60),is_published:$("lmPublished").checked,created_by:me.id
+  }).select().single();
+  btn.disabled=false;btn.textContent="Save lesson";
+  if(result.error){console.error(result.error);toast("Could not save lesson: "+result.error.message);return;}
+  courseLessons.push(result.data);
+  $("lmTitle").value="";$("lmDescription").value="";$("lmVideoUrl").value="";
+  $("lmOrder").value=String(order+1);
+  renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
+  toast("Lesson saved");
+}
+async function toggleLessonPublish(lessonId){
+  if(!isStudyHubAdmin)return;
+  const lesson=courseLessons.find(l=>l.id===lessonId);if(!lesson)return;
+  const result=await supabaseClient.from("studyhub_lessons").update({is_published:!lesson.is_published,updated_at:new Date().toISOString()}).eq("id",lessonId).select().single();
+  if(result.error){toast("Could not update lesson");return;}
+  Object.assign(lesson,result.data);renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
+}
+async function deleteManagedLesson(lessonId){
+  if(!isStudyHubAdmin)return;
+  const lesson=courseLessons.find(l=>l.id===lessonId);if(!lesson||!confirm("Delete this lesson and its progress records?"))return;
+  const result=await supabaseClient.from("studyhub_lessons").delete().eq("id",lessonId);
+  if(result.error){toast("Could not delete lesson");return;}
+  courseLessons=courseLessons.filter(l=>l.id!==lessonId);
+  lessonProgress=lessonProgress.filter(p=>p.lesson_id!==lessonId);
+  renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
+  toast("Lesson deleted");
+}
 
 async function openLesson(lessonId){
   const lesson = courseLessons.find(item => item.id === lessonId);
