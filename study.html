@@ -823,6 +823,7 @@ let activeCbtQuestions = [];
 let activeCbtAnswers = {};
 let cbtTimerHandle = null;
 let cbtSubmitting = false;
+const pendingCbtSaves = new Set();
 
 async function loadCbtExams() {
   const result = await sb.from("studyhub_cbt_exams")
@@ -904,7 +905,7 @@ async function loadMyCbtResults() {
   if (result.error) { host.innerHTML = '<div class="card state">Your results could not be loaded.</div>'; console.warn(result.error); return; }
   host.innerHTML = (result.data || []).length ? result.data.map(attempt => `
     <div class="card row" style="justify-content:space-between">
-      <div class="info"><b>${esc(attempt.exam?.title || "CBT exam")}</b><span class="meta">${Number(attempt.score||0)} / ${Number(attempt.total_marks||0)} marks · ${Number(attempt.percentage||0)}%</span><span class="meta">${fmtDate(attempt.submitted_at)}</span></div>
+      <div class="info"><b>${esc(attempt.exam?.title || "CBT exam")}</b><span class="meta">${Number(attempt.score||0)} / ${Number(attempt.total_marks||0)} marks · ${Number(attempt.percentage||0)}%</span><span class="meta">${new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(attempt.submitted_at))}</span></div>
       <span class="chip">${attempt.passed ? "Passed" : "Not passed"}</span>
     </div>`).join("") : '<div class="card state">No submitted attempts yet.</div>';
 }
@@ -1058,11 +1059,14 @@ async function renderCbtPlayer() {
 async function chooseCbtAnswer(questionId, optionId) {
   if (!activeCbtAttempt || cbtSubmitting) return;
   activeCbtAnswers[questionId] = optionId;
-  const result = await sb.from("studyhub_cbt_answers").upsert({
+  const saveTask = sb.from("studyhub_cbt_answers").upsert({
     attempt_id:activeCbtAttempt.id, question_id:questionId,
     selected_option_id:optionId, answered_at:new Date().toISOString()
   }, {onConflict:"attempt_id,question_id"});
-  if (result.error) { console.error("CBT answer save:",result.error); toast("Answer could not be saved. Please try again."); }
+  pendingCbtSaves.add(saveTask);
+  const result = await saveTask;
+  pendingCbtSaves.delete(saveTask);
+  if (result.error) { console.error("CBT answer save:",result.error); toast("Answer could not be saved. Please select the answer again."); }
   const count = Object.keys(activeCbtAnswers).length;
   const label = $("#cbtAnswered"); if (label) label.textContent = count;
 }
@@ -1081,6 +1085,10 @@ async function submitCbtExam(autoSubmit=false) {
   if (!activeCbtAttempt || cbtSubmitting) return;
   if (!autoSubmit && !confirm("Submit your exam now? You cannot change answers after submission.")) return;
   cbtSubmitting = true; clearInterval(cbtTimerHandle);
+  if (pendingCbtSaves.size) {
+    toast("Saving your last answers...");
+    await Promise.allSettled(Array.from(pendingCbtSaves));
+  }
   const button = $('[data-act="cbt-submit"]'); if (button) { button.disabled=true; button.textContent="Submitting..."; }
   try {
     const result = await sb.from("studyhub_cbt_attempts").update({status:"submitted"})
