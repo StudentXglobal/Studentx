@@ -311,6 +311,17 @@ async function init(){
     me = au.data && au.data.user;
     if (!me) { location.href = "login.html"; return; }
 
+    // Send one security alert after a successful Google OAuth redirect.
+    try {
+      if (sessionStorage.getItem("sx_oauth_login_alert_pending") === "1") {
+        sessionStorage.removeItem("sx_oauth_login_alert_pending");
+        const { error: alertError } = await supabaseClient.functions.invoke("login-alert");
+        if (alertError) console.warn("Login alert could not be sent:", alertError.message);
+      }
+    } catch (alertError) {
+      console.warn("Login alert could not be sent:", alertError);
+    }
+
     var suspendCheck = await supabaseClient.from("profiles").select("is_suspended").eq("id", me.id).maybeSingle();
     if (suspendCheck.data && suspendCheck.data.is_suspended) {
       await supabaseClient.auth.signOut();
