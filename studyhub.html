@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
 :root{
-  --bg:#0a0a0f;
-  --card:rgba(255,255,255,.035);
-  --card-2:rgba(255,255,255,.07);
-  --border:#2c2c2c;
+  --bg:#121212;
+  --card:#1e1e1e;
+  --card-2:#292929;
+  --border:#333333;
   --text:#fff;
   --text-2:rgba(255,255,255,.75);
   --muted:rgba(255,255,255,.42);
@@ -116,7 +116,20 @@ a{color:inherit;text-decoration:none}
 .btn.danger{background:rgba(239,68,68,.15);color:#ef4444;border-color:rgba(239,68,68,.3)}
 .btn:disabled{opacity:.6}
 
-.search-row{padding:0 20px 10px}
+.resource-search{padding:0 14px 12px}
+.resource-search input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;outline:0}
+.resource-search input:focus{border-color:var(--accent)}
+.viewer-ov{position:fixed;inset:0;z-index:700;display:none;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:12px}
+.viewer-ov.show{display:flex}
+.viewer-panel{width:100%;max-width:900px;height:92vh;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.viewer-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.viewer-name{flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer-actions{display:flex;gap:8px}
+.viewer-action{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:9px;padding:8px 10px;font-size:11px;font-weight:600}
+.viewer-close{border:0;background:transparent;color:var(--text);font-size:19px;padding:4px 7px}
+.viewer-frame{flex:1;width:100%;border:0;background:#fff}
+.viewer-empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);font-size:13px}
+@media(max-width:600px){.viewer-ov{padding:0}.viewer-panel{height:100dvh;border-radius:0;border:0}.viewer-head{padding-top:max(12px,env(safe-area-inset-top))}}
 .search-row input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid rgba(128,128,128,.3);background:rgba(128,128,128,.12);color:inherit;font-size:13px;outline:0}
 .pick-list{padding:0 20px;max-height:280px;overflow-y:auto}
 .pick-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(128,128,128,.12);cursor:pointer}
@@ -233,6 +246,19 @@ a{color:inherit;text-decoration:none}
         <button class="btn main" id="resSaveBtn" onclick="saveResource()">Upload</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- RESOURCE VIEWER -->
+<div class="viewer-ov" id="resourceViewer" onclick="if(event.target===this)closeResourceViewer()">
+  <div class="viewer-panel">
+    <div class="viewer-head">
+      <div class="viewer-name" id="viewerTitle">Resource preview</div>
+      <div class="viewer-actions"><button class="viewer-action" id="viewerDownload" type="button">Download</button></div>
+      <button class="viewer-close" type="button" onclick="closeResourceViewer()" aria-label="Close preview">&times;</button>
+    </div>
+    <iframe class="viewer-frame" id="viewerFrame" title="PDF preview" hidden></iframe>
+    <div class="viewer-empty" id="viewerMessage">Select a resource to preview.</div>
   </div>
 </div>
 
@@ -622,14 +648,25 @@ async function unenrollCourse(){
    RESOURCES TAB
 ========================================================= */
 function renderResourcesTab(){
-  let html = `<div class="sec"><div class="sec-head"><div class="sec-title">Resources & PDFs</div><button class="sec-add" onclick="openSheet('uploadResOv')"><i class="fas fa-plus"></i> Upload</button></div>`;
-
-  html += resources.length
-    ? resources.map(renderResourceRow).join("")
-    : '<div class="center"><i class="fas fa-file-lines"></i><b>No resources yet</b>Share your notes and files with other students.<br><button class="cta" onclick="openSheet(\'uploadResOv\')">Upload a resource</button></div>';
-
+  const q = ($("resourceSearch")?.value || "").trim().toLowerCase();
+  const filtered = resources.filter(r => {
+    const haystack = [r.title,r.file_type,r.subject,r.description,r.course_code,r.institution,r.department]
+      .filter(Boolean).join(" ").toLowerCase();
+    return !q || haystack.includes(q);
+  });
+  let html = `<div class="sec"><div class="sec-head"><div class="sec-title">Resources & PDFs</div><button class="sec-add" onclick="openSheet('uploadResOv')"><i class="fas fa-plus"></i> Upload</button></div></div>`;
+  html += `<div class="resource-search"><input id="resourceSearch" type="search" placeholder="Search notes, PDFs and materials..." value="${esc(q)}" oninput="renderResourcesTabPreserveSearch(this.value)" aria-label="Search StudyHub resources"></div>`;
+  html += `<div class="sec" id="resourceResults">`;
+  html += filtered.length
+    ? filtered.map(renderResourceRow).join("")
+    : '<div class="center"><i class="fas fa-file-lines"></i><b>' + (q ? 'No matching resources' : 'No resources yet') + '</b>' + (q ? 'Try another search term.' : 'Share your notes and files with other students.') + (!q ? '<br><button class="cta" onclick="openSheet(\\'uploadResOv\\')">Upload a resource</button>' : '') + '</div>';
   html += `</div>`;
   $("content").innerHTML = html;
+}
+function renderResourcesTabPreserveSearch(value){
+  renderResourcesTab();
+  const input = $("resourceSearch");
+  if (input){ input.focus(); input.setSelectionRange(value.length,value.length); }
 }
 
 function renderResourceRow(r){
@@ -643,7 +680,8 @@ function renderResourceRow(r){
       <div class="res-name">${esc(r.title)}</div>
       <div class="res-meta">${esc(r.file_type || "")}${r.file_size_label ? " · " + esc(r.file_size_label) : ""}</div>
     </div>
-    <div class="res-act" data-open-resource="${esc(r.id)}" role="button" tabindex="0" aria-label="Open resource"><i class="fas fa-download"></i></div>
+    <button class="res-act" type="button" onclick="openResource('${esc(r.id)}')" aria-label="Preview resource"><i class="fas fa-eye"></i></button>
+    <button class="res-act" type="button" onclick="downloadResource('${esc(r.id)}')" aria-label="Download resource"><i class="fas fa-download"></i></button>
     ${isMine ? `<div class="res-act dng" onclick="deleteResource('${esc(r.id)}')"><i class="fas fa-trash"></i></div>` : ""}
   </div>`;
 }
@@ -803,29 +841,49 @@ async function deleteDeadline(id){
   renderTab();
 }
 
-document.addEventListener("click", event => {
-  const trigger = event.target.closest("[data-open-resource]");
-  if (!trigger) return;
-  const item = resources.find(resource => resource.id === trigger.dataset.openResource);
-  if (!item || !item.file_url) { toast("File not available"); return; }
+function getValidatedResourceUrl(item){
+  if (!item || !item.file_url) throw new Error("File not available");
+  const url = new URL(item.file_url);
+  const allowedOrigin = new URL(SUPABASE_URL).origin;
+  if (url.protocol !== "https:" || url.origin !== allowedOrigin) throw new Error("This resource link is not valid");
+  return url;
+}
+function openResource(id){
+  const item = resources.find(resource => resource.id === id);
   try {
-    const url = new URL(item.file_url);
-    const allowedOrigin = new URL(SUPABASE_URL).origin;
-    if (url.protocol !== "https:" || url.origin !== allowedOrigin) {
-      toast("This resource link is not valid");
-      return;
+    const url = getValidatedResourceUrl(item);
+    $("viewerTitle").textContent = item.title || "Resource preview";
+    const isPdf = String(item.file_type || "").toUpperCase() === "PDF" || url.pathname.toLowerCase().endsWith(".pdf");
+    $("viewerDownload").onclick = () => downloadResource(id);
+    if (isPdf){
+      $("viewerFrame").src = url.href;
+      $("viewerFrame").hidden = false;
+      $("viewerMessage").hidden = true;
+    } else {
+      $("viewerFrame").removeAttribute("src");
+      $("viewerFrame").hidden = true;
+      $("viewerMessage").hidden = false;
+      $("viewerMessage").textContent = "Preview is not available for this file type. Use Download to open it.";
     }
+    $("resourceViewer").classList.add("show");
+    document.body.style.overflow = "hidden";
+  } catch(error){ console.error(error); toast(error.message || "Could not open this resource"); }
+}
+function closeResourceViewer(){
+  $("resourceViewer").classList.remove("show");
+  $("viewerFrame").removeAttribute("src");
+  document.body.style.overflow = "";
+}
+function downloadResource(id){
+  const item = resources.find(resource => resource.id === id);
+  try {
+    const url = getValidatedResourceUrl(item);
+    url.searchParams.set("download", (item.title || "studentx-resource").replace(/[^a-z0-9-_ ]/gi,"").trim() || "studentx-resource");
     window.open(url.href, "_blank", "noopener,noreferrer");
-  } catch (error) {
-    console.error(error);
-    toast("Could not open this resource");
-  }
-});
+  } catch(error){ console.error(error); toast(error.message || "Could not download this resource"); }
+}
 document.addEventListener("keydown", event => {
-  if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-open-resource]")) {
-    event.preventDefault();
-    event.target.click();
-  }
+  if (event.key === "Escape") closeResourceViewer();
 });
 
 init();
