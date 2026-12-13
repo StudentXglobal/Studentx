@@ -1048,6 +1048,7 @@ let callChannel = null;
 let pendingOffer = null;
 let pendingCaller = null;
 let pendingCallType = null;
+let pendingIceCandidates = [];
 
 let peerConnection = null;
 let localStream = null;
@@ -2267,7 +2268,26 @@ el.remove();
 },2500);
 
 }
-   async function createPeerConnection(){
+   async function flushPendingIceCandidates(){
+
+if(!peerConnection || !peerConnection.remoteDescription || !pendingIceCandidates.length){
+return;
+}
+
+const queued = pendingIceCandidates.splice(0);
+
+for(const candidate of queued){
+try{
+await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+}catch(error){
+console.error("Queued ICE candidate error:",error);
+}
+}
+
+}
+
+
+async function createPeerConnection(){
 
 peerConnection =
 new RTCPeerConnection({
@@ -2392,6 +2412,8 @@ await startCall("video");
 
 
 async function startCall(type){
+
+pendingIceCandidates = [];
 
 try{
 
@@ -2628,16 +2650,18 @@ signal.payload
 )
 );
 
+await flushPendingIceCandidates();
+
 }
 
 else if(
 signal.signal_type === "ice"
 ){
 
-if(
-peerConnection &&
-peerConnection.remoteDescription
-){
+if(!peerConnection || !peerConnection.remoteDescription){
+pendingIceCandidates.push(signal.payload);
+return;
+}
 
 try{
 
@@ -2650,9 +2674,7 @@ signal.payload
 
 }catch(error){
 
-console.error(error);
-
-}
+console.error("ICE candidate error:",error);
 
 }
 
@@ -2790,6 +2812,8 @@ new RTCSessionDescription(
 pendingOffer
 )
 );
+
+await flushPendingIceCandidates();
 
 const answer =
 await peerConnection
@@ -3178,6 +3202,7 @@ localStream=null;
 }
 
 remoteStream=null;
+pendingIceCandidates=[];
 
 const callScreen =
 document.getElementById(
@@ -3408,6 +3433,9 @@ function gcFetchContacts(){
       supabaseClient.from("followers").select("follower_id").eq("following_id", me),
       supabaseClient.from("blocked_users").select("blocked_id").eq("user_id", me)
     ]);
+    if (r[0].error) throw r[0].error;
+    if (r[1].error) throw r[1].error;
+    if (r[2].error) throw r[2].error;
     var following = new Set((r[0].data || []).map(function(x){ return x.following_id; }));
     var followers = new Set((r[1].data || []).map(function(x){ return x.follower_id; }));
     var blocked = new Set(r[2].error ? [] : (r[2].data || []).map(function(x){ return x.blocked_id; }));
@@ -3543,15 +3571,18 @@ async function gcAppendContacts(){
 
 async function gcLoadGroups(){
   var m = await supabaseClient.from("group_members").select("group_id").eq("user_id", currentUser.id).eq("status", "active");
+  if (m.error) throw m.error;
   var ids = (m.data || []).map(function(x){ return x.group_id; });
   if (!ids.length) { gcGroups = []; gcGroupsLoaded = true; return; }
 
   var g = await supabaseClient.from("groups").select("id,name,type,avatar_url,description,created_at").in("id", ids);
+  if (g.error) throw g.error;
   var rows = g.data || [];
 
   var last = {};
   var lm = await supabaseClient.from("group_messages").select("id,group_id,sender_id,content,created_at").in("group_id", ids).order("created_at", { ascending: false }).limit(300);
-  if (!lm.error) (lm.data || []).forEach(function(x){ if (!last[x.group_id]) last[x.group_id] = x; });
+  if (lm.error) throw lm.error;
+  (lm.data || []).forEach(function(x){ if (!last[x.group_id]) last[x.group_id] = x; });
 
   gcGroups = rows.map(function(r){ return { g: r, last: last[r.id] || null }; }).sort(function(a, b){
     var at = new Date(a.last ? a.last.created_at : a.g.created_at).getTime();
