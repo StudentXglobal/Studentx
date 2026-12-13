@@ -588,14 +588,23 @@ function renderLib() {
   body.innerHTML = `<div class="grid">${L.items.map(resourceCard).join("")}</div>`;
   if (L.items.length < L.total) $("#libMore").innerHTML = `<button class="btn" data-act="more">${L.more ? "Loading..." : "Load more"}</button>`;
 }
+let libRequestId = 0;
 async function fetchLib(append = false) {
   const L = S.lib;
-  if (!append) { L.status = "loading"; L.items = []; renderLib(); } else { L.more = true; renderLib(); }
+  if (append && L.more) return;
+  const requestId = ++libRequestId;
+  if (!append) { L.status = "loading"; L.items = []; L.more = false; renderLib(); }
+  else { L.more = true; renderLib(); }
   const sortMap = {newest: {orderBy: "created_at", asc: false}, popular: {orderBy: "download_count", asc: false}, title: {orderBy: "title", asc: true}};
   try {
     const r = await api.resources({text: L.q, faculty: L.faculty, level: L.level, subject: L.subject, type: L.type, limit: L.limit, offset: append ? L.items.length : 0, ...sortMap[L.sort]});
+    if (requestId !== libRequestId) return;
     L.items = append ? L.items.concat(r.items) : r.items; L.total = r.total; L.status = "ok";
-  } catch (e) { L.status = "error"; L.error = errMsg(e); }
+  } catch (e) {
+    if (requestId !== libRequestId) return;
+    L.status = "error"; L.error = errMsg(e);
+  }
+  if (requestId !== libRequestId) return;
   L.more = false;
   if (S.view === "library") renderLib();
 }
