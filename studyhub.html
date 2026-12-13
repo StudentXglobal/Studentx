@@ -1078,6 +1078,12 @@ async function loadCbtExams(){
     .order("created_at",{ascending:false});
   if(r.error) throw r.error;
   cbtExams = r.data || [];
+  if(cbtExams.length){
+    const counts=await supabaseClient.from("studyhub_cbt_questions").select("exam_id").in("exam_id",cbtExams.map(x=>x.id));
+    if(counts.error) throw counts.error;
+    const byExam={};(counts.data||[]).forEach(row=>byExam[row.exam_id]=(byExam[row.exam_id]||0)+1);
+    cbtExams=cbtExams.map(exam=>({...exam,question_count:byExam[exam.id]||0}));
+  }
 }
 
 function renderCbtTab(){
@@ -1203,14 +1209,13 @@ async function startCbtExam(examId){
   try{
     const exam=cbtExams.find(x=>x.id===examId);
     if(!exam||!exam.is_published)throw new Error("This exam is not available.");
-    const [q,attempt]=await Promise.all([
-      supabaseClient.from("studyhub_cbt_questions").select("id,question_text,marks,question_order").eq("exam_id",examId).order("question_order",{ascending:true}),
-      supabaseClient.from("studyhub_cbt_attempts").insert({exam_id:examId,user_id:me.id}).select("id,started_at").single()
-    ]);
-    if(q.error)throw q.error;if(attempt.error)throw attempt.error;
-    if(!(q.data||[]).length){await supabaseClient.from("studyhub_cbt_attempts").delete().eq("id",attempt.data.id);throw new Error("This exam has no questions yet.");}
+    const q=await supabaseClient.from("studyhub_cbt_questions").select("id,question_text,marks,question_order").eq("exam_id",examId).order("question_order",{ascending:true});
+    if(q.error)throw q.error;
+    if(!(q.data||[]).length)throw new Error("This exam has no questions yet.");
     const opts=await supabaseClient.from("studyhub_cbt_options").select("id,question_id,option_text,option_order").in("question_id",q.data.map(x=>x.id)).order("option_order",{ascending:true});
     if(opts.error)throw opts.error;
+    const attempt=await supabaseClient.from("studyhub_cbt_attempts").insert({exam_id:examId,user_id:me.id}).select("id,started_at").single();
+    if(attempt.error)throw attempt.error;
     activeCbtExam=exam;activeCbtAttempt=attempt.data;activeCbtQuestions=q.data.map(item=>({...item,options:(opts.data||[]).filter(o=>o.question_id===item.id)}));
     activeCbtAnswers={};cbtSubmitting=false;
     $("cbtPlayerTitle").textContent=exam.title;
