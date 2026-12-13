@@ -190,7 +190,7 @@ a{color:inherit;text-decoration:none}
     <div class="sheet-handle"></div>
     <div class="sheet-title"><span id="cdTitle">Course</span><i class="fas fa-times" onclick="closeSheet('courseDetailsOv')"></i></div>
     <div class="form" style="padding-bottom:0">
-      <label style="margin-top:0">Your progress</label>
+      <label style="margin-top:0">Your progress (manual tracking)</label>
     </div>
     <div class="prog-ctl">
       <button class="prog-btn" onclick="bumpProgress(-10)">-</button>
@@ -230,7 +230,7 @@ a{color:inherit;text-decoration:none}
         </div>
       </div>
       <label>File</label>
-      <input type="file" id="resFile">
+      <input type="file" id="resFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg,.webp">
       <div class="btns">
         <button class="btn" onclick="closeSheet('uploadResOv')">Cancel</button>
         <button class="btn main" id="resSaveBtn" onclick="saveResource()">Upload</button>
@@ -563,10 +563,10 @@ function openCourseDetails(courseId){
   $("cdProgressBar").style.width = pct + "%";
   $("cdProgressBar").style.background = e.course.color || "var(--accent)";
 
-  // Render Action Buttons (Certificate & Upload PDF)
+  // Certificates remain disabled until course completion can be verified server-side.
   let actionBtnsHtml = "";
   if (pct === 100) {
-    actionBtnsHtml += `<button class="btn main" style="margin-bottom:10px; background:linear-gradient(45deg,#fbbf24,#f59e0b);" onclick="generateCertificate('${esc(e.course.title)}')"><i class="fas fa-award"></i> Get Certificate</button>`;
+    actionBtnsHtml += `<div class="center" style="padding:8px 0 12px">Certificate issuance will be enabled after verified lesson completion is connected.</div>`;
   }
   actionBtnsHtml += `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
   $("cdActionBtns").innerHTML = actionBtnsHtml;
@@ -590,25 +590,18 @@ async function bumpProgress(delta){
   const e = enrollments.find(x => x.course_id === activeCourseId);
   if (!e) return;
 
-  const newVal = Math.max(0, Math.min(100, (Number(e.progress) || 0) + delta));
+  const oldVal = Math.max(0, Math.min(100, Number(e.progress) || 0));
+  const newVal = Math.max(0, Math.min(100, oldVal + delta));
+  const r = await supabaseClient.from("course_enrollments").update({ progress: newVal }).eq("user_id", me.id).eq("course_id", activeCourseId);
+  if (r.error){ console.error(r.error); toast("Could not save progress"); return; }
+
   e.progress = newVal;
   $("cdProgressVal").textContent = newVal + "%";
   $("cdProgressBar").style.width = newVal + "%";
-
-  const r = await supabaseClient.from("course_enrollments").update({ progress: newVal }).eq("user_id", me.id).eq("course_id", activeCourseId);
-  if (r.error){ console.error(r.error); toast("Could not save progress"); return; }
-  
-  // If reached 100%, update the UI to show Certificate button
-  if (newVal === 100) {
-    toast("Congratulations! You can now get your certificate.");
-    let actionBtnsHtml = `<button class="btn main" style="margin-bottom:10px; background:linear-gradient(45deg,#fbbf24,#f59e0b);" onclick="generateCertificate('${esc(e.course.title)}')"><i class="fas fa-award"></i> Get Certificate</button>`;
-    actionBtnsHtml += `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
-    $("cdActionBtns").innerHTML = actionBtnsHtml;
-  } else {
-    let actionBtnsHtml = `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
-    $("cdActionBtns").innerHTML = actionBtnsHtml;
-  }
-
+  $("cdActionBtns").innerHTML =
+    (newVal === 100 ? '<div class="center" style="padding:8px 0 12px">Certificate issuance will be enabled after verified lesson completion is connected.</div>' : '') +
+    `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
+  if (newVal === 100) toast("Progress saved. Certificate verification is not enabled yet.");
   renderTab();
 }
 
@@ -696,15 +689,14 @@ function renderResourceRow(r){
   const color = r.color || "#3b82f6";
   const icon = r.icon || "fa-file";
   const isMine = r.created_by === me.id;
-  const openAction = r.file_url ? `window.open('${esc(r.file_url).replace(/'/g, "\\'")}','_blank')` : "toast('File not available')";
 
   return `<div class="resource">
     <div class="res-ic" style="background:${esc(color)}15;color:${esc(color)}"><i class="fas ${esc(icon)}"></i></div>
-    <div class="res-info" onclick="${openAction}">
+    <div class="res-info" data-open-resource="${esc(r.id)}" role="button" tabindex="0">
       <div class="res-name">${esc(r.title)}</div>
       <div class="res-meta">${esc(r.file_type || "")}${r.file_size_label ? " · " + esc(r.file_size_label) : ""}</div>
     </div>
-    <div class="res-act" onclick="${openAction}"><i class="fas fa-download"></i></div>
+    <div class="res-act" data-open-resource="${esc(r.id)}" role="button" tabindex="0" aria-label="Open resource"><i class="fas fa-download"></i></div>
     ${isMine ? `<div class="res-act dng" onclick="deleteResource('${esc(r.id)}')"><i class="fas fa-trash"></i></div>` : ""}
   </div>`;
 }
