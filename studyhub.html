@@ -676,7 +676,7 @@ function renderResourceRow(r){
 
   return `<div class="resource">
     <div class="res-ic" style="background:${esc(color)}15;color:${esc(color)}"><i class="fas ${esc(icon)}"></i></div>
-    <div class="res-info" data-open-resource="${esc(r.id)}" role="button" tabindex="0">
+    <div class="res-info" onclick="openResource('${esc(r.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openResource('${esc(r.id)}')}" role="button" tabindex="0" aria-label="Preview ${esc(r.title)}">
       <div class="res-name">${esc(r.title)}</div>
       <div class="res-meta">${esc(r.file_type || "")}${r.file_size_label ? " · " + esc(r.file_size_label) : ""}</div>
     </div>
@@ -695,7 +695,17 @@ async function saveResource(){
   if (!file){ toast("Choose a file to upload"); return; }
   const extCheck = (file.name.split(".").pop() || "").toLowerCase();
   const allowedExt = ["pdf","doc","docx","ppt","pptx","png","jpg","jpeg","webp"];
+  const allowedMime = {
+    pdf:["application/pdf"],
+    doc:["application/msword","application/octet-stream",""],
+    docx:["application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/octet-stream",""],
+    ppt:["application/vnd.ms-powerpoint","application/octet-stream",""],
+    pptx:["application/vnd.openxmlformats-officedocument.presentationml.presentation","application/octet-stream",""],
+    png:["image/png"], jpg:["image/jpeg"], jpeg:["image/jpeg"], webp:["image/webp"]
+  };
   if (!allowedExt.includes(extCheck)){ toast("Use PDF, DOC, DOCX, PPT, PPTX or an image file"); return; }
+  if (!allowedMime[extCheck].includes(file.type || "")){ toast("The selected file type does not match its extension"); return; }
+  if (file.size === 0){ toast("This file is empty"); return; }
   if (file.size > 15 * 1024 * 1024){ toast("File must be under 15 MB"); return; }
 
   const btn = $("resSaveBtn");
@@ -707,7 +717,8 @@ async function saveResource(){
     const typeByExt = {pdf:"PDF",doc:"DOCX",docx:"DOCX",ppt:"PPTX",pptx:"PPTX",png:"Image",jpg:"Image",jpeg:"Image",webp:"Image"};
     const type = typeByExt[ext];
     $("resType").value = type;
-    const path = me.id + "/" + Date.now() + "." + ext;
+    const safeBase = (file.name.replace(/\\.[^.]+$/, "").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48) || "resource");
+    const path = me.id + "/" + Date.now() + "-" + safeBase + "." + ext;
 
     const up = await supabaseClient.storage.from("studyhub").upload(path, file, { contentType: file.type || undefined, upsert: false });
     if (up.error) throw up.error;
