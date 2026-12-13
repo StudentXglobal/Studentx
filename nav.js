@@ -36,7 +36,7 @@ yana cire shi kansa, amma ka share shi daga HTML shima.
         if (file === "home.html" || file === "notification.html" || file === "search.html" || file === "create-post.html" || file === "comment.html") return "home";
         if (file === "video.html" || file === "view-live.html" || file === "go-live.html" || file === "live.html") return "video";
         if (file === "chat.html") return "chat";
-        if (file.indexOf("studyhub") === 0 || file.indexOf("course-") === 0 || file === "jobs.html" || file === "scholarship.html") return "studyhub";
+        if (file.indexOf("studyhub") === 0 || file === "study.html" || file.indexOf("course-") === 0 || file === "jobs.html" || file === "scholarship.html") return "studyhub";
 
         var profileGroup = [
             "profile.html", "menu.html", "settings.html", "premium.html", "dashboard.html",
