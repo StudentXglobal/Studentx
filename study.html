@@ -196,6 +196,20 @@ main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 
 @media(min-width:900px){main{padding:24px}.toast{bottom:24px}}
+
+/* StudyHub CBT */
+.cbt-grid{display:grid;gap:12px}.cbt-exam{padding:16px;display:flex;flex-direction:column;gap:9px}
+.cbt-meta{font-size:12px;color:var(--text2)}.cbt-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cbt-question{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--soft);margin:12px 0}
+.cbt-option{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid var(--border);border-radius:10px;margin-top:8px;cursor:pointer}
+.cbt-option:has(input:checked){border-color:var(--accent);background:rgba(220,39,67,.08)}
+.cbt-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+.cbt-modal{width:100%;max-width:720px;max-height:94vh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:18px;padding:18px}
+.cbt-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;background:var(--card);padding:8px 0;z-index:2}
+.cbt-form{display:grid;gap:10px}.cbt-form label{font-size:13px;font-weight:700}.cbt-form input,.cbt-form textarea,.cbt-form select{width:100%;min-height:42px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--soft);color:var(--text)}
+.cbt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cbt-timer{font-size:22px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.cbt-row{grid-template-columns:1fr}.cbt-overlay{padding:0}.cbt-modal{max-height:100vh;height:100%;border-radius:0}}
+
 </style>
 </head>
 <body>
@@ -209,6 +223,7 @@ main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px
 <main id="app" tabindex="-1"></main>
 <script src="nav.js" defer></script>
 <div id="modalRoot"></div>
+<div id="cbtRoot"></div>
 <div id="toastRoot" aria-live="polite"></div>
 
 <script>
@@ -799,6 +814,302 @@ async function viewMyLearning() {
   } catch (e) { if (S.view === "mylearning") $("#learningPageBody").innerHTML = errorBox(errMsg(e), "mylearning"); }
 }
 
+
+/* StudyHub CBT Phase 4 migration v1 */
+let cbtExams = [];
+let activeCbtExam = null;
+let activeCbtAttempt = null;
+let activeCbtQuestions = [];
+let activeCbtAnswers = {};
+let cbtTimerHandle = null;
+let cbtSubmitting = false;
+
+async function loadCbtExams() {
+  const result = await sb.from("studyhub_cbt_exams")
+    .select("id,title,description,subject,duration_minutes,pass_percentage,is_published,created_at,course_id")
+    .order("created_at", {ascending:false});
+  if (result.error) throw result.error;
+  const exams = result.data || [];
+  if (!exams.length) { cbtExams = []; return; }
+  const questionRows = await sb.from("studyhub_cbt_questions")
+    .select("exam_id").in("exam_id", exams.map(x => x.id));
+  if (questionRows.error) throw questionRows.error;
+  const counts = {};
+  (questionRows.data || []).forEach(row => counts[row.exam_id] = (counts[row.exam_id] || 0) + 1);
+  cbtExams = exams.map(exam => ({...exam, question_count:counts[exam.id] || 0}));
+}
+
+async function viewCbt() {
+  $("#app").innerHTML = '<div class="card state"><b>Loading CBT exams...</b>Please wait.</div>';
+  try {
+    if (!S.courseData.length) await loadStudyCourses();
+    await loadCbtExams();
+    const published = cbtExams.filter(exam => exam.is_published);
+    const adminPanel = S.isStudyHubAdmin ? `
+      <section class="card" style="padding:16px;margin-bottom:18px">
+        <div class="sec-head"><h2>Admin · Exam Manager</h2></div>
+        <form class="cbt-form" id="cbtCreateForm">
+          <label>Exam title<input id="cbtNewTitle" maxlength="160" required placeholder="e.g. CSC 201 Practice Exam"></label>
+          <div class="cbt-row">
+            <label>Subject<input id="cbtNewSubject" maxlength="100" placeholder="Computer Science"></label>
+            <label>Duration (minutes)<input id="cbtNewDuration" type="number" min="1" max="300" value="30" required></label>
+          </div>
+          <label>Description<textarea id="cbtNewDescription" rows="2" maxlength="2000" placeholder="Exam instructions"></textarea></label>
+          <div class="cbt-row">
+            <label>Link course (optional)<select id="cbtNewCourse"><option value="">No linked course</option>${S.courseData.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("")}</select></label>
+            <label>Pass mark (%)<input id="cbtNewPass" type="number" min="0" max="100" value="50" required></label>
+          </div>
+          <button class="btn primary" id="cbtCreateBtn" type="submit">Create exam</button>
+        </form>
+      </section>` : "";
+    const examCards = cbtExams.map(exam => `
+      <article class="card cbt-exam">
+        <div class="row" style="padding:0;align-items:flex-start">
+          <div style="flex:1;min-width:0">
+            <span class="badge" style="position:static;display:inline-block">${exam.is_published ? "Published" : "Draft"}</span>
+            <h3 style="margin-top:8px">${esc(exam.title)}</h3>
+            <p class="cbt-meta">${esc(exam.subject || "General")} · ${Number(exam.duration_minutes)} min · Pass mark ${Number(exam.pass_percentage)}%</p>
+            <p class="cbt-meta">${Number(exam.question_count)} questions</p>
+            ${exam.description ? `<p class="meta">${esc(exam.description)}</p>` : ""}
+          </div>
+        </div>
+        <div class="cbt-actions">
+          ${S.isStudyHubAdmin ? `<button class="btn sm" data-act="cbt-add-question" data-id="${esc(exam.id)}">Add question</button><button class="btn sm" data-act="cbt-publish" data-id="${esc(exam.id)}" data-publish="${!exam.is_published}">${exam.is_published ? "Unpublish" : "Publish"}</button>` : ""}
+          ${exam.is_published ? `<button class="btn primary sm" data-act="cbt-start" data-id="${esc(exam.id)}">Start exam</button>` : ""}
+        </div>
+      </article>`).join("");
+    $("#app").innerHTML = `
+      <div class="pagehead"><h1>Past Questions &amp; CBT</h1><p>Practice exams, manage questions and track your results.</p></div>
+      ${adminPanel}
+      <section class="sec"><div class="sec-head"><h2>Available exams</h2></div>
+        ${published.length || S.isStudyHubAdmin && cbtExams.length ? `<div class="cbt-grid">${S.isStudyHubAdmin ? examCards : cbtExams.filter(x=>x.is_published).map(exam=>examCards ? `<article class="card cbt-exam"><h3>${esc(exam.title)}</h3><p class="cbt-meta">${esc(exam.subject||"General")} · ${Number(exam.duration_minutes)} min · ${Number(exam.question_count)} questions</p><button class="btn primary sm" data-act="cbt-start" data-id="${esc(exam.id)}">Start exam</button></article>` : "").join("")}</div>` : '<div class="card state"><b>No published exams yet</b>Published practice exams will appear here.</div>'}
+      </section>
+      <section class="sec"><div class="sec-head"><h2>My CBT Results</h2></div><div id="cbtMyResults" class="list"><div class="card state">Loading your attempts...</div></div></section>`;
+    await loadMyCbtResults();
+  } catch (error) {
+    console.error("CBT load:", error);
+    $("#app").innerHTML = errorBox(errMsg(error), "cbt");
+  }
+}
+
+async function loadMyCbtResults() {
+  const host = $("#cbtMyResults");
+  if (!host) return;
+  const result = await sb.from("studyhub_cbt_attempts")
+    .select("id,status,score,total_marks,percentage,passed,submitted_at,exam:studyhub_cbt_exams(title)")
+    .eq("user_id", user().id).eq("status", "submitted")
+    .order("submitted_at", {ascending:false}).limit(20);
+  if (result.error) { host.innerHTML = '<div class="card state">Your results could not be loaded.</div>'; console.warn(result.error); return; }
+  host.innerHTML = (result.data || []).length ? result.data.map(attempt => `
+    <div class="card row" style="justify-content:space-between">
+      <div class="info"><b>${esc(attempt.exam?.title || "CBT exam")}</b><span class="meta">${Number(attempt.score||0)} / ${Number(attempt.total_marks||0)} marks · ${Number(attempt.percentage||0)}%</span><span class="meta">${fmtDate(attempt.submitted_at)}</span></div>
+      <span class="chip">${attempt.passed ? "Passed" : "Not passed"}</span>
+    </div>`).join("") : '<div class="card state">No submitted attempts yet.</div>';
+}
+
+async function createCbtExam(event) {
+  event?.preventDefault();
+  const title = $("#cbtNewTitle")?.value.trim() || "";
+  const duration = Number($("#cbtNewDuration")?.value);
+  const pass = Number($("#cbtNewPass")?.value);
+  if (title.length < 3) { toast("Enter an exam title (at least 3 characters)."); return; }
+  if (!Number.isInteger(duration) || duration < 1 || duration > 300) { toast("Duration must be 1–300 minutes."); return; }
+  if (!Number.isFinite(pass) || pass < 0 || pass > 100) { toast("Pass mark must be 0–100."); return; }
+  const button = $("#cbtCreateBtn"); button.disabled = true; button.textContent = "Creating...";
+  try {
+    const result = await sb.from("studyhub_cbt_exams").insert({
+      title, subject:$("#cbtNewSubject").value.trim() || null,
+      description:$("#cbtNewDescription").value.trim() || null,
+      duration_minutes:duration, pass_percentage:pass,
+      course_id:$("#cbtNewCourse").value || null, created_by:user().id
+    }).select("id").single();
+    if (result.error) throw result.error;
+    toast("Exam created. Add questions before publishing.");
+    await viewCbt();
+  } catch (error) { console.error(error); toast(errMsg(error)); }
+  finally { const current=$("#cbtCreateBtn"); if(current){current.disabled=false;current.textContent="Create exam";} }
+}
+
+function openCbtQuestionBuilder(examId) {
+  $("#cbtRoot").innerHTML = `
+    <div class="cbt-overlay" data-act="cbt-close-question">
+      <section class="cbt-modal" role="dialog" aria-modal="true" aria-labelledby="cbtQuestionHeading">
+        <div class="cbt-modal-head"><h2 id="cbtQuestionHeading">Add CBT question</h2><button class="btn sm" type="button" data-act="cbt-close-question">Close</button></div>
+        <form class="cbt-form" id="cbtQuestionForm" data-exam-id="${esc(examId)}">
+          <label>Question<textarea id="cbtQText" rows="3" maxlength="5000" required placeholder="Enter the question"></textarea></label>
+          <label>Option A<input id="cbtOpt0" maxlength="1000" required></label>
+          <label>Option B<input id="cbtOpt1" maxlength="1000" required></label>
+          <label>Option C<input id="cbtOpt2" maxlength="1000" required></label>
+          <label>Option D<input id="cbtOpt3" maxlength="1000" required></label>
+          <div class="cbt-row">
+            <label>Correct answer<select id="cbtCorrect"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+            <label>Marks<input id="cbtMarks" type="number" min="1" max="100" value="1" required></label>
+          </div>
+          <label>Explanation (optional)<textarea id="cbtExplanation" rows="2" maxlength="3000"></textarea></label>
+          <button class="btn primary" id="cbtQuestionSave" type="submit">Save question</button>
+        </form>
+      </section>
+    </div>`;
+}
+async function saveCbtQuestion(event) {
+  event?.preventDefault();
+  const form = $("#cbtQuestionForm"); if (!form) return;
+  const examId = form.dataset.examId;
+  const questionText = $("#cbtQText").value.trim();
+  const optionTexts = [0,1,2,3].map(i => $("#cbtOpt"+i).value.trim());
+  const marks = Number($("#cbtMarks").value), correct = Number($("#cbtCorrect").value);
+  if (!questionText || optionTexts.some(value => !value)) { toast("Enter the question and all four options."); return; }
+  if (!Number.isInteger(marks) || marks < 1 || marks > 100) { toast("Marks must be 1–100."); return; }
+  const button = $("#cbtQuestionSave"); button.disabled = true; button.textContent = "Saving...";
+  try {
+    const order = await sb.from("studyhub_cbt_questions").select("question_order").eq("exam_id", examId).order("question_order", {ascending:false}).limit(1);
+    if (order.error) throw order.error;
+    const nextOrder = Number(order.data?.[0]?.question_order || 0) + 1;
+    const question = await sb.from("studyhub_cbt_questions").insert({
+      exam_id:examId, question_text:questionText,
+      explanation:$("#cbtExplanation").value.trim() || null,
+      marks, question_order:nextOrder
+    }).select("id").single();
+    if (question.error) throw question.error;
+    const options = await sb.from("studyhub_cbt_options").insert(optionTexts.map((option_text,index)=>({
+      question_id:question.data.id, option_text, option_order:index+1
+    }))).select("id,option_order");
+    if (options.error) throw options.error;
+    const correctOption = options.data.find(option => option.option_order === correct + 1);
+    if (!correctOption) throw new Error("Could not identify the correct option.");
+    const key = await sb.from("studyhub_cbt_answer_key").insert({question_id:question.data.id,correct_option_id:correctOption.id});
+    if (key.error) throw key.error;
+    toast("Question saved.");
+    $("#cbtRoot").innerHTML = "";
+    await viewCbt();
+  } catch (error) { console.error("CBT question save:", error); toast(errMsg(error)); }
+  finally { const current=$("#cbtQuestionSave"); if(current){current.disabled=false;current.textContent="Save question";} }
+}
+
+async function toggleCbtPublish(examId, publish) {
+  try {
+    if (publish) {
+      const questions = await sb.from("studyhub_cbt_questions").select("id").eq("exam_id", examId);
+      if (questions.error) throw questions.error;
+      if (!questions.data?.length) { toast("Add at least one question before publishing."); return; }
+      const ids = questions.data.map(row=>row.id);
+      const [options, keys] = await Promise.all([
+        sb.from("studyhub_cbt_options").select("id,question_id").in("question_id",ids),
+        sb.from("studyhub_cbt_answer_key").select("question_id").in("question_id",ids)
+      ]);
+      if (options.error) throw options.error;
+      if (keys.error) throw keys.error;
+      const counts = {};
+      (options.data||[]).forEach(row=>counts[row.question_id]=(counts[row.question_id]||0)+1);
+      if (questions.data.some(row=>(counts[row.id]||0)<2)) { toast("Each question needs at least two options."); return; }
+      if (questions.data.some(row=>!(keys.data||[]).some(key=>key.question_id===row.id))) { toast("Set a correct answer for every question."); return; }
+    }
+    const result = await sb.from("studyhub_cbt_exams").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",examId);
+    if (result.error) throw result.error;
+    toast(publish ? "Exam published." : "Exam unpublished.");
+    await viewCbt();
+  } catch (error) { console.error(error); toast(errMsg(error)); }
+}
+
+async function startCbtExam(examId) {
+  if (activeCbtAttempt) { toast("Finish or close your current exam first."); return; }
+  try {
+    const exam = cbtExams.find(item=>item.id===examId);
+    if (!exam || !exam.is_published) throw new Error("This exam is not available.");
+    const questions = await sb.from("studyhub_cbt_questions")
+      .select("id,question_text,marks,question_order")
+      .eq("exam_id",examId).order("question_order",{ascending:true});
+    if (questions.error) throw questions.error;
+    if (!questions.data?.length) throw new Error("This exam has no questions yet.");
+    const options = await sb.from("studyhub_cbt_options")
+      .select("id,question_id,option_text,option_order")
+      .in("question_id",questions.data.map(q=>q.id)).order("option_order",{ascending:true});
+    if (options.error) throw options.error;
+    const attempt = await sb.from("studyhub_cbt_attempts")
+      .insert({exam_id:examId,user_id:user().id}).select("id,started_at").single();
+    if (attempt.error) throw attempt.error;
+    activeCbtExam = exam; activeCbtAttempt = attempt.data;
+    activeCbtQuestions = questions.data.map(question=>({...question,options:(options.data||[]).filter(option=>option.question_id===question.id)}));
+    activeCbtAnswers = {}; cbtSubmitting = false;
+    await renderCbtPlayer();
+    startCbtTimer();
+  } catch (error) { console.error(error); toast(errMsg(error)); }
+}
+
+async function renderCbtPlayer() {
+  if (!activeCbtAttempt) return;
+  $("#cbtRoot").innerHTML = `
+    <div class="cbt-overlay">
+      <section class="cbt-modal" role="dialog" aria-modal="true" aria-labelledby="cbtPlayerTitle">
+        <div class="cbt-modal-head"><div><h2 id="cbtPlayerTitle">${esc(activeCbtExam.title)}</h2><p class="cbt-meta"><span id="cbtAnswered">0</span>/${activeCbtQuestions.length} answered</p></div><div style="display:flex;align-items:center;gap:10px"><span class="cbt-timer" id="cbtTimer">--:--</span><button class="btn sm" data-act="cbt-hide-player">Close</button></div></div>
+        <div id="cbtPlayerBody">${activeCbtQuestions.map((question,index)=>`
+          <article class="cbt-question">
+            <div class="cbt-meta">Question ${index+1} · ${Number(question.marks)} mark(s)</div>
+            <p style="font-weight:700;margin:8px 0 12px;white-space:pre-wrap">${esc(question.question_text)}</p>
+            ${question.options.map((option,optionIndex)=>`<label class="cbt-option"><input type="radio" name="cbt_${esc(question.id)}" value="${esc(option.id)}" data-act="cbt-answer" data-question-id="${esc(question.id)}" ${activeCbtAnswers[question.id]===option.id?"checked":""}><span>${String.fromCharCode(65+optionIndex)}. ${esc(option.option_text)}</span></label>`).join("")}
+          </article>`).join("")}
+          <button class="btn primary" style="width:100%;margin:12px 0" data-act="cbt-submit">Submit exam</button>
+        </div>
+      </section>
+    </div>`;
+}
+async function chooseCbtAnswer(questionId, optionId) {
+  if (!activeCbtAttempt || cbtSubmitting) return;
+  activeCbtAnswers[questionId] = optionId;
+  const result = await sb.from("studyhub_cbt_answers").upsert({
+    attempt_id:activeCbtAttempt.id, question_id:questionId,
+    selected_option_id:optionId, answered_at:new Date().toISOString()
+  }, {onConflict:"attempt_id,question_id"});
+  if (result.error) { console.error("CBT answer save:",result.error); toast("Answer could not be saved. Please try again."); }
+  const count = Object.keys(activeCbtAnswers).length;
+  const label = $("#cbtAnswered"); if (label) label.textContent = count;
+}
+function startCbtTimer() {
+  clearInterval(cbtTimerHandle);
+  const deadline = new Date(activeCbtAttempt.started_at).getTime() + Number(activeCbtExam.duration_minutes)*60000;
+  const tick = () => {
+    const remaining = Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    const timer = $("#cbtTimer");
+    if (timer) timer.textContent = String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
+    if (remaining<=0) { clearInterval(cbtTimerHandle); toast("Time is up. Submitting your exam."); submitCbtExam(true); }
+  };
+  tick(); cbtTimerHandle = setInterval(tick,1000);
+}
+async function submitCbtExam(autoSubmit=false) {
+  if (!activeCbtAttempt || cbtSubmitting) return;
+  if (!autoSubmit && !confirm("Submit your exam now? You cannot change answers after submission.")) return;
+  cbtSubmitting = true; clearInterval(cbtTimerHandle);
+  const button = $('[data-act="cbt-submit"]'); if (button) { button.disabled=true; button.textContent="Submitting..."; }
+  try {
+    const result = await sb.from("studyhub_cbt_attempts").update({status:"submitted"})
+      .eq("id",activeCbtAttempt.id).eq("user_id",user().id).eq("status","in_progress")
+      .select("id,score,total_marks,percentage,passed,submitted_at").single();
+    if (result.error) throw result.error;
+    const score = result.data;
+    $("#cbtRoot").innerHTML = `
+      <div class="cbt-overlay"><section class="cbt-modal" role="dialog" aria-modal="true">
+        <div style="text-align:center;padding:28px 10px">
+          <h2>${score.passed?"Congratulations! You passed":"Exam submitted"}</h2>
+          <div class="cbt-timer" style="font-size:38px;margin:16px 0">${Number(score.percentage||0)}%</div>
+          <p>${Number(score.score||0)} / ${Number(score.total_marks||0)} marks</p>
+          <p class="meta" style="margin-top:8px">${score.passed?"You achieved the pass mark.":"Keep practising and try again."}</p>
+          <button class="btn primary" style="margin-top:20px" data-act="cbt-result-close">View my results</button>
+        </div>
+      </section></div>`;
+    activeCbtAttempt = null; activeCbtQuestions=[]; activeCbtAnswers={}; activeCbtExam=null;
+    await loadMyCbtResults();
+  } catch (error) {
+    console.error("CBT submit:",error); toast(errMsg(error)+" Your saved answers are retained.");
+    cbtSubmitting=false;
+    const retry=$('[data-act="cbt-submit"]'); if(retry){retry.disabled=false;retry.textContent="Retry submit";}
+  }
+}
+function hideCbtPlayer() {
+  if (!activeCbtAttempt) return;
+  $("#cbtRoot").innerHTML = "";
+  toast("Exam timer continues while you are away from the exam screen.");
+}
+
 function viewSoon(v) {
   $("#app").innerHTML = `<div class="pagehead"><h1>${esc(v.label === "Groups" ? "Study Communities" : v.label === "AI" ? "StudyHub AI" : v.label === "CBT" ? "Past Questions and CBT" : v.label === "Learning" ? "My Learning" : v.label)}</h1></div>
     <div class="card state" style="margin-top:14px"><b>Scheduled for Phase ${v.phase}</b>${esc(v.blurb)}<br><button class="btn primary" data-act="nav" data-view="home">Back to dashboard</button></div>`;
@@ -812,6 +1123,7 @@ function render() {
   else if (S.view === "ai") viewStudyAI();
   else if (S.view === "courses") viewCourses();
   else if (S.view === "mylearning") viewMyLearning();
+  else if (S.view === "cbt") viewCbt();
   else viewSoon(VIEWS.find(v => v.id === S.view));
   window.scrollTo(0, 0);
 }
@@ -956,6 +1268,13 @@ document.addEventListener("click", e => {
   else if (a === "course-enrol") enrolStudyCourse(t.dataset.id);
   else if (a === "lesson-open") openStudyLesson(t.dataset.id);
   else if (a === "lesson-complete") completeStudyLesson(t.dataset.id);
+  else if (a === "cbt-add-question") openCbtQuestionBuilder(t.dataset.id);
+  else if (a === "cbt-publish") toggleCbtPublish(t.dataset.id, t.dataset.publish === "true");
+  else if (a === "cbt-start") startCbtExam(t.dataset.id);
+  else if (a === "cbt-hide-player") hideCbtPlayer();
+  else if (a === "cbt-submit") submitCbtExam();
+  else if (a === "cbt-result-close") { $("#cbtRoot").innerHTML = ""; viewCbt(); }
+  else if (a === "cbt-close-question") { if (e.target === t || e.target.closest("button[data-act='cbt-close-question']")) $("#cbtRoot").innerHTML = ""; }
   else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
   else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
   else if (a === "retry") { t.dataset.key === "library" ? fetchLib() : loadSec(t.dataset.key); }
@@ -995,6 +1314,16 @@ document.addEventListener("error", e => {
     const d = document.createElement("div"); d.className = "fb"; d.setAttribute("aria-hidden", "true"); d.textContent = img.dataset.fb; img.replaceWith(d);
   }
 }, true);
+
+
+document.addEventListener("submit", event => {
+  if (event.target.id === "cbtCreateForm") createCbtExam(event);
+  else if (event.target.id === "cbtQuestionForm") saveCbtQuestion(event);
+});
+document.addEventListener("change", event => {
+  const input = event.target.closest('[data-act="cbt-answer"]');
+  if (input && input.checked) chooseCbtAnswer(input.dataset.questionId, input.value);
+});
 
 /* ---------- boot ---------- */
 function fullState(title, text, btn) {
