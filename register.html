@@ -249,6 +249,18 @@ document.getElementById("verifyBtn").addEventListener("click", async () => {
       await createProfile(data.user, signupData);
     }
 
+    // Send the welcome email only after signup OTP verification succeeds.
+    try {
+      const { error: welcomeError } = await supabaseClient.functions.invoke("welcome-email");
+      if (welcomeError) {
+        console.warn("Welcome email could not be sent:", welcomeError.message);
+        showMsg("Account verified! Welcome email may arrive later.");
+      }
+    } catch (welcomeError) {
+      console.warn("Welcome email could not be sent:", welcomeError);
+      showMsg("Account verified! Welcome email may arrive later.");
+    }
+
     setTimeout(() => {
       window.location.href = "home.html";
     }, 1500);
