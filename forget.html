@@ -232,59 +232,63 @@ function moveToNext(current, nextId) {
 // Global var to store email during reset
 let resetEmailValue = "";
 
-// 1. Send OTP for Reset
+// 1. Send Password Recovery OTP
 async function sendResetOtp() {
   const email = document.getElementById("resetEmail").value.trim();
-  if (!email || email.indexOf("@") === -1) { showMsg("Please enter a valid email."); return; }
+  if (!email || !email.includes("@")) {
+    showMsg("Please enter a valid email.");
+    return;
+  }
 
   const btn = document.getElementById("sendOtpBtn");
-  btn.disabled = true; btn.textContent = "Sending...";
+  btn.disabled = true;
+  btn.textContent = "Sending...";
 
   try {
-    // Supabase magic link with code. This logs the user in if they enter the code.
-    // We use this to send the OTP code.
-    const { error } = await supabaseClient.auth.signInWithOtp({
-      email: email,
-      options: { shouldCreateUser: false }
-    });
-
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
     if (error) throw error;
 
     resetEmailValue = email;
-    showMsg("Code sent! Check your email.");
+    showMsg("Password reset code sent! Check your email.");
     showForgotOtpScreen(email);
-
   } catch (err) {
-    showMsg(err.message || "Could not send code.");
+    showMsg(err.message || "Could not send password reset code.");
   } finally {
-    btn.disabled = false; btn.textContent = "Send Code";
+    btn.disabled = false;
+    btn.textContent = "Send Code";
   }
 }
 
-// 2. Verify OTP
+// 2. Verify Password Recovery OTP
 async function verifyResetOtp() {
-  const otp = ['otp1','otp2','otp3','otp4','otp5','otp6'].map(id => document.getElementById(id).value).join('');
-  if (otp.length !== 6) { showMsg("Please enter the full 6-digit code."); return; }
+  const otp = ['otp1','otp2','otp3','otp4','otp5','otp6']
+    .map(id => document.getElementById(id).value.trim())
+    .join('');
+
+  if (!/^\\d{6}$/.test(otp)) {
+    showMsg("Please enter the full 6-digit code.");
+    return;
+  }
 
   const btn = document.getElementById("verifyOtpBtn");
-  btn.disabled = true; btn.textContent = "Verifying...";
+  btn.disabled = true;
+  btn.textContent = "Verifying...";
 
   try {
-    const { data, error } = await supabaseClient.auth.verifyOtp({
+    const { error } = await supabaseClient.auth.verifyOtp({
       email: resetEmailValue,
       token: otp,
-      type: "magiclink" // or "email" depending on Supabase settings
+      type: "recovery"
     });
-
     if (error) throw error;
 
-    showMsg("Verified! Set your new password.");
+    showMsg("Code verified! Set your new password.");
     showNewPassScreen();
-
   } catch (err) {
-    showMsg(err.message || "Invalid code.");
+    showMsg(err.message || "Invalid or expired reset code.");
   } finally {
-    btn.disabled = false; btn.textContent = "Verify Code";
+    btn.disabled = false;
+    btn.textContent = "Verify Code";
   }
 }
 
