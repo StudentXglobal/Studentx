@@ -199,7 +199,7 @@ main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px
 window.STUDYHUB_CONFIG = Object.assign({
   SUPABASE_URL: "",
   SUPABASE_ANON_KEY: "",
-  LOGIN_URL: "/login",
+  LOGIN_URL: "login.html",
   PROFILE_TABLE: "profiles",
   PROFILE_NAME_FIELD: "full_name",
   PROFILE_AVATAR_FIELD: "avatar_url",
@@ -323,9 +323,10 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
       await new Promise(r => setTimeout(r, 250));
       return {items: a.slice(offset, offset + limit), total: a.length};
     }
-    let q = sb.from("sh_resources").select("*", {count: "exact"}).eq("is_published", true);
+    let q = sb.from("studyhub_resources").select("*", {count: "exact"}).eq("is_published", true);
     if (o.type) q = q.eq("resource_type", o.type);
-    for (const k of ["faculty","level","subject"]) if (o[k]) q = q.eq(k, o[k]);
+    for (const k of ["faculty","subject"]) if (o[k]) q = q.eq(k, o[k]);
+    if (o.level) q = q.eq("academic_level", o.level);
     if (o.department) q = q.ilike("department", "%" + o.department.replace(/[%,()*\\]/g, " ").trim() + "%");
     if (o.ids) q = q.in("id", o.ids);
     const t = (o.text || "").replace(/[%,()*\\]/g, " ").trim();
@@ -336,7 +337,8 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
     q = q.order(o.orderBy || "created_at", {ascending: !!o.asc}).range(offset, offset + limit - 1);
     const {data, error, count} = await q;
     if (error) throw error;
-    return {items: data || [], total: count ?? (data || []).length};
+    const items = (data || []).map(r => ({...r, level: r.academic_level || r.level || ""}));
+    return {items, total: count ?? items.length};
   },
   async facets() {
     let rows;
@@ -347,11 +349,11 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
       rows = data || [];
     }
     const u = k => [...new Set(rows.map(r => r[k]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, {numeric: true}));
-    return {faculty: u("faculty"), level: u("level"), subject: u("subject")};
+    return {faculty: u("faculty"), level: u("academic_level"), subject: u("subject")};
   },
   async favouriteIds(user) {
     if (DEMO) return new Set(demoFavs);
-    const {data, error} = await sb.from("sh_favourites").select("resource_id").eq("user_id", user.id);
+    const {data, error} = await sb.from("studyhub_bookmarks").select("resource_id").eq("user_id", user.id);
     if (error) throw error;
     return new Set((data || []).map(r => r.resource_id));
   },
@@ -364,21 +366,21 @@ const col = o.orderBy || "created_at", asc = !!o.asc;
   },
   async featuredCourses() {
     if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.courses; }
-    const {data, error} = await sb.from("sh_courses").select("*").eq("is_published", true).eq("is_featured", true).order("created_at", {ascending: false}).limit(8);
+    const {data, error} = await sb.from("courses").select("*").order("created_at", {ascending: false}).limit(8);
     if (error) throw error;
     return data || [];
   },
   async enrolments(user) {
     if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.enrolments; }
-    const {data, error} = await sb.from("sh_enrolments").select("*, course:sh_courses(*)").eq("user_id", user.id).order("last_accessed_at", {ascending: false, nullsFirst: false});
+    const {data, error} = await sb.from("course_enrollments").select("*, course:courses(*)").eq("user_id", user.id).order("created_at", {ascending: false});
     if (error) throw error;
-    return data || [];
+    return (data || []).map(row => ({...row, progress_percent: Number(row.progress || 0), completed_lessons: 0, course: row.course || null}));
   },
   async examSets() {
     if (DEMO) { await new Promise(r => setTimeout(r, 200)); return DEMO_DATA.exams; }
-    const {data, error} = await sb.from("sh_exam_sets").select("*").eq("is_published", true).order("created_at", {ascending: false}).limit(8);
+    const {data, error} = await sb.from("studyhub_resources").select("id,title,exam_type,subject,created_at,download_count").eq("is_published", true).not("exam_type", "is", null).order("created_at", {ascending: false}).limit(8);
 if (error) throw error;
-    return data || [];
+    return (data || []).map(row => ({...row, exam_body: row.exam_type, year: row.created_at ? new Date(row.created_at).getFullYear() : null}));
   }
 };
 
@@ -432,8 +434,8 @@ function courseCard(c) {
     <div class="cover">${coverHtml(c.thumbnail_url, c.title)}<span class="badge">${esc(c.category || "Course")}</span></div>
     <button class="rc-body" data-act="soon" data-phase="3" style="text-align:left">
       <span class="rc-title">${esc(c.title)}</span>
-      <span class="meta">${esc(c.instructor_name || "")}</span>
-      <span class="rc-foot"><span>${num(c.lesson_count)} lessons</span><span>${c.duration_minutes ? Math.round(c.duration_minutes / 60 * 10) / 10 + " h" : ""}</span></span>
+      <span class="meta">${esc(c.code || c.category || "StudentX course")}</span>
+      <span class="rc-foot"><span>${esc(c.category || "Course")}</span><span>${esc(c.icon || "Course")}</span></span>
     </button>
   </article>`;
 }
@@ -452,7 +454,7 @@ function examCard(x) {
     <span class="body-tag">${esc(x.exam_body)}</span>
     <span class="rc-title">${esc(x.title)}</span>
     <span class="meta">${esc(x.subject || "")}${x.year ? " | " + esc(x.year) : ""}</span>
-    <span class="rc-foot"><span>${num(x.question_count)} questions</span><span>${num(x.duration_minutes)} min</span></span>
+    <span class="rc-foot"><span>${x.question_count ? num(x.question_count) + " questions" : "Past-question material"}</span><span>${x.duration_minutes ? num(x.duration_minutes) + " min" : esc(x.exam_type || x.exam_body || "Study resource")}</span></span>
   </button>`;
 }
 
