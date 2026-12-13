@@ -200,12 +200,10 @@ a{color:inherit;text-decoration:none}
     <div class="sheet-handle"></div>
     <div class="sheet-title"><span id="cdTitle">Course</span><i class="fas fa-times" onclick="closeSheet('courseDetailsOv')"></i></div>
     <div class="form" style="padding-bottom:0">
-      <label style="margin-top:0">Your progress (manual tracking)</label>
+      <label style="margin-top:0">Your learning progress</label>
     </div>
     <div class="prog-ctl">
-      <button class="prog-btn" onclick="bumpProgress(-10)">-</button>
       <div class="prog-val" id="cdProgressVal">0%</div>
-      <button class="prog-btn" onclick="bumpProgress(10)">+</button>
     </div>
     <div class="form"><div class="prog-bar" style="margin:10px 0 0"><div class="prog-fill" id="cdProgressBar" style="width:0%;background:var(--accent)"></div></div></div>
     
@@ -443,6 +441,9 @@ async function loadAll(){
   courseLessons = lessonsRes.error ? [] : (lessonsRes.data || []);
   lessonProgress = lessonProgressRes.error ? [] : (lessonProgressRes.data || []);
 
+  // Lesson-based progress replaces manual percentages whenever a course has published lessons.
+  await syncAutomaticCourseProgress();
+
   populateCourseSelects();
 
   if (failures.length) {
@@ -450,6 +451,37 @@ async function loadAll(){
     const first = failures[0];
     const message = first[1].message || first[1].details || "Unknown database error";
     toast("StudyHub: " + first[0] + " — " + message);
+  }
+}
+
+function getCourseProgressStats(courseId){
+  const published = courseLessons.filter(l => l.course_id === courseId && l.is_published);
+  const completedIds = new Set(lessonProgress.filter(p => p.completed_at).map(p => p.lesson_id));
+  const completed = published.filter(l => completedIds.has(l.id)).length;
+  return { total: published.length, completed, percent: published.length ? Math.round(completed / published.length * 100) : null };
+}
+
+async function syncAutomaticCourseProgress(){
+  const updates = [];
+  for (const enrollment of enrollments){
+    const stats = getCourseProgressStats(enrollment.course_id);
+    // Preserve legacy progress until at least one published lesson exists.
+    if (stats.percent === null) continue;
+    const next = Math.max(0, Math.min(100, stats.percent));
+    if (Number(enrollment.progress) === next) continue;
+    updates.push({ enrollment, next });
+  }
+  for (const item of updates){
+    const result = await supabaseClient.from("course_enrollments")
+      .update({ progress: item.next })
+      .eq("user_id", me.id)
+      .eq("course_id", item.enrollment.course_id);
+    if (result.error){
+      console.error("Automatic course progress sync:", result.error);
+      toast("Could not sync lesson progress");
+      continue;
+    }
+    item.enrollment.progress = item.next;
   }
 }
 
@@ -540,7 +572,8 @@ function renderCoursesTab(){
 
 function renderCourseCard(e){
   const c = e.course;
-  const pct = Math.max(0, Math.min(100, Number(e.progress) || 0));
+  const stats = getCourseProgressStats(e.course_id);
+  const pct = stats.percent === null ? Math.max(0, Math.min(100, Number(e.progress) || 0)) : stats.percent;
   const color = c.color || "#7c3aed";
   const icon = c.icon || "fa-book";
   const certIcon = pct === 100 ? `<i class="fas fa-award" style="color:gold; margin-left:5px;"></i>` : '';
@@ -637,7 +670,12 @@ function openCourseDetails(courseId){
   activeCourseId = courseId;
 
   $("cdTitle").textContent = e.course.title;
-  const pct = Math.max(0, Math.min(100, Number(e.progress) || 0));
+  const stats = getCourseProgressStats(courseId);
+  const pct = stats.percent === null ? Math.max(0, Math.min(100, Number(e.progress) || 0)) : stats.percent;
+  const progressLabel = document.querySelector("#courseDetailsOv .form label");
+  if (progressLabel) progressLabel.textContent = stats.percent === null
+    ? "Your progress"
+    : "Lesson completion progress (" + stats.completed + "/" + stats.total + ")";
   $("cdProgressVal").textContent = pct + "%";
   $("cdProgressBar").style.width = pct + "%";
   $("cdProgressBar").style.background = e.course.color || "var(--accent)";
@@ -707,6 +745,7 @@ async function saveManagedLesson(){
   btn.disabled=false;btn.textContent="Save lesson";
   if(result.error){console.error(result.error);toast("Could not save lesson: "+result.error.message);return;}
   courseLessons.push(result.data);
+  await syncAutomaticCourseProgress();
   $("lmTitle").value="";$("lmDescription").value="";$("lmVideoUrl").value="";
   $("lmOrder").value=String(order+1);
   renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
@@ -717,7 +756,7 @@ async function toggleLessonPublish(lessonId){
   const lesson=courseLessons.find(l=>l.id===lessonId);if(!lesson)return;
   const result=await supabaseClient.from("studyhub_lessons").update({is_published:!lesson.is_published,updated_at:new Date().toISOString()}).eq("id",lessonId).select().single();
   if(result.error){toast("Could not update lesson");return;}
-  Object.assign(lesson,result.data);renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
+  Object.assign(lesson,result.data);await syncAutomaticCourseProgress();renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
 }
 async function deleteManagedLesson(lessonId){
   if(!isStudyHubAdmin)return;
@@ -726,6 +765,7 @@ async function deleteManagedLesson(lessonId){
   if(result.error){toast("Could not delete lesson");return;}
   courseLessons=courseLessons.filter(l=>l.id!==lessonId);
   lessonProgress=lessonProgress.filter(p=>p.lesson_id!==lessonId);
+  await syncAutomaticCourseProgress();
   renderManagedLessons();openCourseDetails(activeCourseId);openSheet("lessonManagerOv");
   toast("Lesson deleted");
 }
@@ -803,6 +843,7 @@ async function markLessonComplete(fromVideoEnd=false){
   if(result.error){console.error(result.error);toast("Could not save lesson completion");btn.disabled=false;return;}
   const i=lessonProgress.findIndex(p=>p.lesson_id===activeLesson.id);
   if(i>=0) lessonProgress[i]=result.data; else lessonProgress.push(result.data);
+  await syncAutomaticCourseProgress();
   btn.textContent="Completed";
   toast(fromVideoEnd ? "Lesson completed" : "Completion saved");
   openCourseDetails(activeCourseId);
@@ -827,24 +868,7 @@ function openUploadForCourse(courseId) {
   $("resTitle").focus();
 }
 
-async function bumpProgress(delta){
-  const e = enrollments.find(x => x.course_id === activeCourseId);
-  if (!e) return;
-
-  const oldVal = Math.max(0, Math.min(100, Number(e.progress) || 0));
-  const newVal = Math.max(0, Math.min(100, oldVal + delta));
-  const r = await supabaseClient.from("course_enrollments").update({ progress: newVal }).eq("user_id", me.id).eq("course_id", activeCourseId);
-  if (r.error){ console.error(r.error); toast("Could not save progress"); return; }
-
-  e.progress = newVal;
-  $("cdProgressVal").textContent = newVal + "%";
-  $("cdProgressBar").style.width = newVal + "%";
-  $("cdActionBtns").innerHTML =
-    (newVal === 100 ? '<div class="center" style="padding:8px 0 12px">Certificate issuance will be enabled after verified lesson completion is connected.</div>' : '') +
-    `<button class="btn" onclick="openUploadForCourse('${esc(activeCourseId)}')"><i class="fas fa-file-pdf"></i> Upload PDF/Material</button>`;
-  if (newVal === 100) toast("Progress saved. Certificate verification is not enabled yet.");
-  renderTab();
-}
+// Progress is now derived from completed published lessons; manual percentage editing is disabled.
 
 async function unenrollCourse(){
   if (!activeCourseId) return;
