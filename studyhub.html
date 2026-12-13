@@ -262,6 +262,20 @@ a{color:inherit;text-decoration:none}
   </div>
 </div>
 
+<!-- LESSON PLAYER -->
+<div class="viewer-ov" id="lessonPlayerOv" onclick="if(event.target===this)closeLessonPlayer()">
+  <div class="viewer-panel">
+    <div class="viewer-head">
+      <div class="viewer-name" id="lessonPlayerTitle">Video lesson</div>
+      <button class="viewer-close" type="button" onclick="closeLessonPlayer()" aria-label="Close lesson">&times;</button>
+    </div>
+    <video id="lessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" hidden></video>
+    <iframe id="lessonFrame" class="viewer-frame" title="Video lesson" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen hidden></iframe>
+    <div class="viewer-empty" id="lessonPlayerMessage">Loading lesson...</div>
+    <div style="padding:14px"><button class="btn main" id="lessonCompleteBtn" type="button" onclick="markLessonComplete()" disabled>Mark lesson complete</button></div>
+  </div>
+</div>
+
 <!-- ADD DEADLINE SHEET -->
 <div class="ov" id="addDeadlineOv" onclick="if(event.target===this)closeSheet('addDeadlineOv')">
   <div class="sheet">
@@ -294,6 +308,9 @@ let allCourses = [];       // full catalog: [{id,title,code,category,icon,color}
 let enrollments = [];      // [{course_id, progress, course}]
 let resources = [];
 let deadlines = [];
+let courseLessons = [];
+let lessonProgress = [];
+let activeLesson = null;
 let currentTab = "overview";
 let activeCourseId = null; // for the details sheet
 
@@ -373,24 +390,30 @@ async function init(){
 }
 
 async function loadAll(){
-  const [coursesRes, enrollRes, resRes, dlRes] = await Promise.all([
+  const [coursesRes, enrollRes, resRes, dlRes, lessonsRes, lessonProgressRes] = await Promise.all([
     supabaseClient.from("courses").select("*").order("title", { ascending: true }),
     supabaseClient.from("course_enrollments").select("course_id,progress,course:courses(id,title,code,category,icon,color)").eq("user_id", me.id),
     supabaseClient.from("studyhub_resources").select("*").eq("is_published", true).order("created_at", { ascending: false }),
-    supabaseClient.from("studyhub_deadlines").select("*, course:courses(title,code)").order("due_date", { ascending: true })
+    supabaseClient.from("studyhub_deadlines").select("*, course:courses(title,code)").order("due_date", { ascending: true }),
+    supabaseClient.from("studyhub_lessons").select("*").eq("is_published", true).order("lesson_order", { ascending: true }),
+    supabaseClient.from("studyhub_lesson_progress").select("*").eq("user_id", me.id)
   ]);
 
   const failures = [
     ["courses", coursesRes.error],
     ["course_enrollments", enrollRes.error],
     ["studyhub_resources", resRes.error],
-    ["studyhub_deadlines", dlRes.error]
+    ["studyhub_deadlines", dlRes.error],
+    ["studyhub_lessons", lessonsRes.error],
+    ["studyhub_lesson_progress", lessonProgressRes.error]
   ].filter(item => item[1]);
 
   allCourses = coursesRes.error ? [] : (coursesRes.data || []);
   enrollments = enrollRes.error ? [] : (enrollRes.data || []).filter(e => e.course);
   resources = resRes.error ? [] : (resRes.data || []);
   deadlines = dlRes.error ? [] : (dlRes.data || []);
+  courseLessons = lessonsRes.error ? [] : (lessonsRes.data || []);
+  lessonProgress = lessonProgressRes.error ? [] : (lessonProgressRes.data || []);
 
   populateCourseSelects();
 
@@ -599,7 +622,110 @@ function openCourseDetails(courseId){
     ? related.map(renderResourceRow).join("")
     : '<div class="center" style="padding:16px 0">No PDFs or resources linked to this course yet.</div>';
 
+  const lessons = courseLessons.filter(item => item.course_id === courseId);
+  const lessonHtml = lessons.length ? lessons.map((lesson,index) => {
+    const progress = lessonProgress.find(p => p.lesson_id === lesson.id);
+    const done = !!(progress && progress.completed_at);
+    return `<button class="resource" type="button" style="width:100%;text-align:left;color:var(--text);cursor:pointer" onclick="openLesson('${esc(lesson.id)}')">
+      <span class="res-ic" style="background:rgba(220,39,67,.12);color:var(--accent)"><i class="fas ${done ? 'fa-circle-check' : 'fa-play'}"></i></span>
+      <span class="res-info"><span class="res-name">${index+1}. ${esc(lesson.title)}</span><span class="res-meta">${done ? 'Completed' : 'Video lesson'}${lesson.duration_seconds ? ' · '+Math.ceil(lesson.duration_seconds/60)+' min' : ''}</span></span>
+      <i class="fas fa-chevron-right res-act"></i>
+    </button>`;
+  }).join("") : '<div class="center" style="padding:16px 0">No published video lessons for this course yet.</div>';
+  $("cdResources").insertAdjacentHTML("beforebegin", '<div class="sec-head" style="padding:14px 20px 6px;margin-bottom:0"><div class="sec-title" style="font-size:13px">Lessons & Video Tutorials</div><span class="res-meta">'+lessons.length+' lessons</span></div><div id="cdLessons" style="padding:0 20px">'+lessonHtml+'</div>');
+
   openSheet("courseDetailsOv");
+}
+
+
+async function openLesson(lessonId){
+  const lesson = courseLessons.find(item => item.id === lessonId);
+  if (!lesson) return;
+  activeLesson = lesson;
+  $("lessonPlayerTitle").textContent = lesson.title;
+  $("lessonPlayerMessage").textContent = lesson.description || "Video lesson";
+  $("lessonPlayerMessage").hidden = false;
+  $("lessonVideo").hidden = true;
+  $("lessonFrame").hidden = true;
+  $("lessonVideo").pause();
+  $("lessonVideo").removeAttribute("src");
+  $("lessonFrame").removeAttribute("src");
+  $("lessonCompleteBtn").disabled = false;
+  $("lessonCompleteBtn").textContent = lessonProgress.some(p => p.lesson_id === lessonId && p.completed_at) ? "Completed" : "Mark lesson complete";
+
+  const url = safeLessonUrl(lesson.video_url, lesson.video_provider);
+  if (!url){ $("lessonPlayerMessage").textContent = "This lesson does not have a valid video link yet."; }
+  else if (lesson.video_provider === "youtube" || lesson.video_provider === "vimeo"){
+    $("lessonFrame").src = url;
+    $("lessonFrame").hidden = false;
+    $("lessonPlayerMessage").hidden = true;
+  } else {
+    $("lessonVideo").src = url;
+    $("lessonVideo").hidden = false;
+    $("lessonPlayerMessage").hidden = true;
+    $("lessonVideo").onended = () => markLessonComplete(true);
+
+  }
+  $("lessonPlayerOv").classList.add("show");
+  document.body.style.overflow = "hidden";
+  await saveLessonPosition(lessonId, 0, 0);
+}
+function safeLessonUrl(raw, provider){
+  try{
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return null;
+    if (provider === "youtube"){
+      let id = "";
+      if (u.hostname === "youtu.be") id = u.pathname.slice(1);
+      else if (u.hostname.endsWith("youtube.com")) id = u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop();
+      return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? "https://www.youtube-nocookie.com/embed/"+id : null;
+    }
+    if (provider === "vimeo"){
+      const id = u.pathname.split("/").filter(Boolean).pop();
+      return id && /^\d+$/.test(id) ? "https://player.vimeo.com/video/"+id : null;
+    }
+    return u.href;
+  }catch(_){ return null; }
+}
+async function saveLessonPosition(lessonId, position, watched){
+  const existing = lessonProgress.find(p => p.lesson_id === lessonId);
+  const payload = {user_id:me.id,lesson_id:lessonId,last_position_seconds:Math.max(0,Math.floor(position)),watched_seconds:Math.max(0,Math.floor(watched)),last_watched_at:new Date().toISOString()};
+  const result = await supabaseClient.from("studyhub_lesson_progress").upsert(payload,{onConflict:"user_id,lesson_id"}).select().maybeSingle();
+  if (result.error){ console.warn("Lesson progress:",result.error.message); return; }
+  if (result.data){
+    const i=lessonProgress.findIndex(p=>p.lesson_id===lessonId);
+    if(i>=0) lessonProgress[i]=result.data; else lessonProgress.push(result.data);
+  }
+}
+async function markLessonComplete(fromVideoEnd=false){
+  if (!activeLesson || $("lessonCompleteBtn").disabled) return;
+  const btn=$("lessonCompleteBtn");
+  btn.disabled=true;
+  const existing=lessonProgress.find(p=>p.lesson_id===activeLesson.id);
+  const result=await supabaseClient.from("studyhub_lesson_progress").upsert({
+    user_id:me.id,lesson_id:activeLesson.id,
+    last_position_seconds:activeLesson.duration_seconds || 0,
+    watched_seconds:Math.max(Number(existing?.watched_seconds)||0,Number(activeLesson.duration_seconds)||0),
+    completed_at:new Date().toISOString(),last_watched_at:new Date().toISOString()
+  },{onConflict:"user_id,lesson_id"}).select().single();
+  if(result.error){console.error(result.error);toast("Could not save lesson completion");btn.disabled=false;return;}
+  const i=lessonProgress.findIndex(p=>p.lesson_id===activeLesson.id);
+  if(i>=0) lessonProgress[i]=result.data; else lessonProgress.push(result.data);
+  btn.textContent="Completed";
+  toast(fromVideoEnd ? "Lesson completed" : "Completion saved");
+  openCourseDetails(activeCourseId);
+  $("lessonPlayerOv").classList.remove("show");
+  $("lessonVideo").pause();
+  $("lessonVideo").removeAttribute("src");
+  $("lessonFrame").removeAttribute("src");
+  document.body.style.overflow="";
+}
+function closeLessonPlayer(){
+  $("lessonPlayerOv").classList.remove("show");
+  $("lessonVideo").pause();
+  $("lessonVideo").removeAttribute("src");
+  $("lessonFrame").removeAttribute("src");
+  document.body.style.overflow="";
 }
 
 function openUploadForCourse(courseId) {
