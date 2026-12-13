@@ -11,16 +11,16 @@
 <script src="supabase.js"></script>
 <style>
 :root{
-  --bg:#F0F2F5; --card:#FFFFFF; --text:#050505; --text2:#65676B; --border:#E4E6EB; --soft:#F5F6F8;
+  --bg:#121212; --card:#1E1E1E; --text:#FFFFFF; --text2:#888888; --border:#2E2E2E; --soft:#262626;
   --accent:#DC2743;
   --grad:linear-gradient(45deg,#F09433 0%,#E6683C 25%,#DC2743 50%,#CC2366 75%,#BC1888 100%);
-  --shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
+  --shadow:none;
   --radius:14px;
   --font:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-[data-theme="dark"],[data-bs-theme="dark"],.dark,.dark-mode,.dark-theme{
-  --bg:#121212; --card:#1E1E1E; --text:#FFFFFF; --text2:#888888; --border:#2E2E2E; --soft:#262626;
-  --shadow:none;
+.sx-light,[data-theme="light"],[data-bs-theme="light"]{
+  --bg:#F0F2F5; --card:#FFFFFF; --text:#050505; --text2:#65676B; --border:#E4E6EB; --soft:#F5F6F8;
+  --shadow:0 1px 2px rgba(0,0,0,.08),0 2px 8px rgba(0,0,0,.04);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
