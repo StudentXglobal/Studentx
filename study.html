@@ -1230,7 +1230,7 @@ function openRes(id) {
   $(".modal .mclose").focus();
 }
 
-function closeModal() { $("#modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+function closeModal() { stopLessonWatch("pause"); $("#modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
 
 function safeStudyResourceUrl(item) {
   if (!item || !item.file_url) throw new Error("This resource has no uploaded file.");
