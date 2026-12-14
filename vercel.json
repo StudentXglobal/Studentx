@@ -1,4 +1,5 @@
 {
+  "outputDirectory": ".",
   "trailingSlash": false,
   "functions": {
     "api/og.js": {
