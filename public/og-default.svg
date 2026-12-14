@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#02051A"/>
+      <stop offset="100%" stop-color="#0D1442"/>
+    </linearGradient>
+    <linearGradient id="logo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E38A3"/>
+      <stop offset="100%" stop-color="#4552E6"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E38A3"/>
+      <stop offset="100%" stop-color="#4552E6"/>
+    </linearGradient>
+    <radialGradient id="blob1" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2E38A3" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#2E38A3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blob2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4552E6" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#4552E6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="100" cy="80" r="260" fill="url(#blob1)"/>
+  <circle cx="1120" cy="680" r="280" fill="url(#blob2)"/>
+
+  <!-- logo + brand -->
+  <g transform="translate(80,72)">
+    <rect width="56" height="56" rx="14" fill="url(#logo)"/>
+    <text x="28" y="40" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle">X</text>
+    <text x="72" y="30" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800" fill="#fff">StudentX</text>
+    <text x="72" y="52" font-family="Inter, Arial, sans-serif" font-size="14" fill="#9AA3D2">Learn. Discover. Achieve.</text>
+  </g>
+
+  <!-- badge -->
+  <g transform="translate(80,250)">
+    <rect width="240" height="40" rx="20" fill="url(#badge)"/>
+    <text x="120" y="26" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">THE GLOBAL STUDENT NETWORK</text>
+  </g>
+
+  <!-- headline -->
+  <text x="80" y="370" font-family="Inter, Arial, sans-serif" font-size="62" font-weight="800" fill="#fff" letter-spacing="-2">Where students</text>
+  <text x="80" y="438" font-family="Inter, Arial, sans-serif" font-size="62" font-weight="800" fill="url(#logo)" letter-spacing="-2">connect &amp; grow.</text>
+
+  <!-- sub -->
+  <text x="80" y="492" font-family="Inter, Arial, sans-serif" font-size="20" fill="#9AA3D2">Videos, StudyHub, scholarships, events &amp; more — one app.</text>
+
+  <!-- footer url -->
+  <text x="80" y="568" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600" fill="#9AA3D2">studentx.app</text>
+  <rect x="80" y="544" width="60" height="2" fill="#4552E6"/>
+</svg>
