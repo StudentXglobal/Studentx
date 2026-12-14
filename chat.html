@@ -3794,5 +3794,19 @@ initTabs();
 #chatView .ch-ib,#chatView .ch-send{flex:0 0 38px;min-width:38px;min-height:38px}
 </style>
 
+
+<style id="chat-nav-clearance-fix">
+/* Keep the chat composer above the shared fixed bottom navigation. */
+#chatView.chat-view{
+  top:0!important;
+  bottom:calc(var(--sx-nav-h,62px) + env(safe-area-inset-bottom,0px))!important;
+  height:auto!important;
+  inset-inline:0!important;
+}
+#chatView.chat-view.show{
+  display:flex!important;
+}
+</style>
+
 </body>
 </html>
