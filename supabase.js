@@ -7,3 +7,6 @@ const supabaseClient = createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
 );
+
+// Share the existing client with pages such as StudyHub.
+window.STUDENTX_SUPABASE = supabaseClient;
