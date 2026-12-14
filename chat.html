@@ -3808,5 +3808,48 @@ initTabs();
 }
 </style>
 
+
+<style id="group-chat-nav-clearance-fix">
+/* Group/community chat uses #gcView, separate from the 1-to-1 #chatView. */
+#gcView{
+  top:0!important;
+  bottom:calc(var(--sx-nav-h,62px) + env(safe-area-inset-bottom,0px))!important;
+  height:auto!important;
+  inset-inline:0!important;
+  overflow:hidden!important;
+}
+#gcView.show{
+  display:flex!important;
+}
+#gcView .gc-msgs{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+}
+#gcView .gc-input{
+  display:flex!important;
+  position:relative!important;
+  z-index:5!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-height:58px!important;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+#gcView #gcTa{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  flex:1 1 0%!important;
+  width:0!important;
+  min-width:0!important;
+  min-height:38px!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  pointer-events:auto!important;
+}
+</style>
+
 </body>
 </html>
