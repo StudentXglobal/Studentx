@@ -471,27 +471,83 @@ function showStudyCourse(courseId) {
     <button class="btn primary" type="submit">Save lesson</button></form>`:''}
     </div></div></div>`;
 }
+let activeLessonWatch = null;
+let lessonWatchHeartbeat = null;
+let lessonWatchPlaying = false;
+async function callLessonWatch(action, extra = {}) {
+  if (!activeLessonWatch) return null;
+  const { data, error } = await sb.functions.invoke("studyhub-watch-progress", {
+    body: { action, lesson_id: activeLessonWatch.lessonId, session_id: activeLessonWatch.sessionId, ...extra }
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+async function stopLessonWatch(action = "pause") {
+  if (lessonWatchHeartbeat) clearInterval(lessonWatchHeartbeat);
+  lessonWatchHeartbeat = null;
+  lessonWatchPlaying = false;
+  if (activeLessonWatch) {
+    try { await callLessonWatch(action); } catch (e) { console.warn("Lesson watch session:", errMsg(e)); }
+  }
+  activeLessonWatch = null;
+}
+async function beginLessonWatch(lesson) {
+  if (activeLessonWatch?.lessonId === lesson.id) return;
+  await stopLessonWatch();
+  try {
+    const { data, error } = await sb.functions.invoke("studyhub-watch-progress", {
+      body: { action: "start", lesson_id: lesson.id }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    activeLessonWatch = { lessonId: lesson.id, sessionId: data.session_id };
+    lessonWatchHeartbeat = setInterval(async () => {
+      if (!activeLessonWatch || !lessonWatchPlaying) return;
+      try {
+        const result = await callLessonWatch("heartbeat", { playing: true });
+        const status = $("#lessonWatchStatus");
+        if (status && result) status.textContent = result.completed
+          ? "Lesson completed. You can now qualify for the course certificate."
+          : Math.floor(result.watched_seconds / 60) + " min watched · " + Math.ceil(result.required_seconds / 60) + " min required";
+        if (result?.completed) {
+          await stopLessonWatch("finish");
+          await loadStudyCourses();
+          if (S.activeCourseId) showStudyCourse(S.activeCourseId);
+        }
+      } catch (e) {
+        console.warn("Lesson watch heartbeat:", errMsg(e));
+        const status = $("#lessonWatchStatus");
+        if (status) status.textContent = "Watch tracking paused. Please reload this lesson.";
+        await stopLessonWatch("finish");
+      }
+    }, 10000);
+  } catch (e) {
+    toast("Could not start secure watch tracking: " + errMsg(e));
+  }
+}
 async function openStudyLesson(lessonId) {
+  await stopLessonWatch("pause");
   const lesson=S.lessonData.find(x=>x.id===lessonId); if(!lesson)return;
   const courseEnrolled=S.enrolData.some(x=>x.course_id===lesson.course_id);
   if(!courseEnrolled&&!S.isStudyHubAdmin){toast("Enrol in this course to access its lessons.");return;}
   let video=lesson.video_url||"";
   const provider=lesson.video_provider||"external";
-  if(provider==="youtube"){const m=video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
-  if(provider==="vimeo"){const m=video.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
+  if(provider==="youtube"){const m=video.match(/(?:youtu\\.be\\/|youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/))([\\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
+  if(provider==="vimeo"){const m=video.match(/vimeo\\.com\\/(?:video\\/)?(\\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
   const isDirect=provider==="external"||provider==="supabase";
+  const durationReady=Number(lesson.duration_seconds)>0;
+  const canTrack=isDirect&&durationReady;
   $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>${esc(lesson.title)}</h2><p class="meta">${esc(lesson.description||"")}</p>
-  ${isDirect?`<video controls playsinline style="width:100%;max-height:55vh;background:#000" src="${esc(video)}"></video>`:`<iframe title="Video lesson" src="${esc(video)}" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`}
-  <p class="note">Marking a lesson complete records your progress; it does not independently verify watch time.</p><button class="btn primary" data-act="lesson-complete" data-id="${esc(lesson.id)}">Mark lesson complete</button></div></div></div>`;
-}
-async function completeStudyLesson(lessonId) {
-  const uid=user()?.id;
-  const r=await sb.from("studyhub_lesson_progress").upsert({user_id:uid,lesson_id:lessonId,completed_at:new Date().toISOString()},{onConflict:"user_id,lesson_id"});
-  if(r.error){toast(errMsg(r.error));return;}
-  toast("Lesson progress saved.");
-  await loadStudyCourses();
-  closeModal();
-  if(S.activeCourseId)showStudyCourse(S.activeCourseId);
+  ${isDirect?`<video id="studyLessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" src="${esc(video)}"></video>`:`<iframe title="Video lesson" src="${esc(video)}" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`}
+  <p class="note" id="lessonWatchStatus">${canTrack?"Play the video. Watch time is recorded while playback is active; 90% is required.":!durationReady?"This lesson needs its duration set by the instructor before it can count toward a certificate.":"YouTube/Vimeo playback tracking is not enabled yet; this lesson will not count toward certificate completion."}</p>
+  </div></div></div>`;
+  const media=$("#studyLessonVideo");
+  if(media&&canTrack){
+    media.addEventListener("play",async()=>{lessonWatchPlaying=true;await beginLessonWatch(lesson);});
+    media.addEventListener("pause",()=>{lessonWatchPlaying=false;});
+    media.addEventListener("ended",()=>{lessonWatchPlaying=false;});
+  }
 }
 /* ---------- state ---------- */
 const VIEWS = [
@@ -1277,7 +1333,7 @@ document.addEventListener("click", e => {
   else if (a === "course-open") { loadStudyCourses().then(()=>showStudyCourse(t.dataset.id)).catch(e=>toast(errMsg(e))); }
   else if (a === "course-enrol") enrolStudyCourse(t.dataset.id);
   else if (a === "lesson-open") openStudyLesson(t.dataset.id);
-  else if (a === "lesson-complete") completeStudyLesson(t.dataset.id);
+  
   else if (a === "cbt-add-question") openCbtQuestionBuilder(t.dataset.id);
   else if (a === "cbt-publish") toggleCbtPublish(t.dataset.id, t.dataset.publish === "true");
   else if (a === "cbt-start") startCbtExam(t.dataset.id);
