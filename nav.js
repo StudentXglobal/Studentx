@@ -25,7 +25,7 @@ yana cire shi kansa, amma ka share shi daga HTML shima.
         { key: "home",     label: "Home",     icon: "fa-house",          href: "home.html" },
         { key: "video",    label: "Video",    icon: "fa-video",          href: "video.html" },
         { key: "chat",     label: "Chat",     icon: "fa-comment-dots",   href: "chat.html" },
-        { key: "studyhub", label: "StudyHub", icon: "fa-book-open",      href: "studyhub.html" },
+        { key: "studyhub", label: "StudyHub", icon: "fa-book-open",      href: "study.html" },
         { key: "profile",  label: "Profile",  icon: "fa-user",           href: "profile.html" }
     ];
 
