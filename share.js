@@ -37,7 +37,7 @@
   }
 
   function ogImage(type, id) {
-    if (!type || TYPES.indexOf(type) < 0 || !id) return ORIGIN + "/og-default.png";
+    if (!type || TYPES.indexOf(type) < 0 || !id) return ORIGIN + "/api/og";
     return ORIGIN + "/api/og?type=" + encodeURIComponent(type) + "&id=" + encodeURIComponent(id);
   }
 

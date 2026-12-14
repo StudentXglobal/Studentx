@@ -21,6 +21,26 @@ export default async function handler(req, res) {
   const type = (url.searchParams.get("type") || "").toLowerCase();
   const id = url.searchParams.get("id") || "";
 
+  // No type/id → render the default branded card (used by static pages
+  // like index.html that just need a generic StudentX preview image).
+  if (!type || !id) {
+    const typeMeta = {
+      label: BRAND.tagline,
+      accent: [BRAND.gradA, BRAND.gradB],
+      icon: "✦",
+    };
+    const data = {
+      title: "StudentX — The Global Student Network",
+      description: "Where students connect and grow.",
+      author: BRAND.name,
+      extra: BRAND.domain,
+      image: null,
+    };
+    const cover = pickFallback("default", "home");
+    const card = buildCard({ data, typeMeta, isError: false, cover });
+    return sendImage(res, card);
+  }
+
   const resolved = await resolveContent(type, id);
 
   const isError = !!resolved.error;
@@ -33,13 +53,17 @@ export default async function handler(req, res) {
 
   const cover = (data && data.image) || pickFallback(type, id);
   const card = buildCard({ data, typeMeta, isError, cover });
+  return sendImage(res, card);
+}
 
+async function sendImage(res, card) {
   try {
     const image = new ImageResponse(card, { width: 1200, height: 630 });
+    const arrayBuffer = await image.arrayBuffer();
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", CACHE);
     res.setHeader("X-Content-Type-Options", "nosniff");
-    return image;
+    return res.status(200).send(Buffer.from(arrayBuffer));
   } catch (e) {
     console.error("OG render error:", e);
     res.setHeader("Cache-Control", "no-store");
