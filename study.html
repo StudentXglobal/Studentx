@@ -533,8 +533,8 @@ async function openStudyLesson(lessonId) {
   if(!courseEnrolled&&!S.isStudyHubAdmin){toast("Enrol in this course to access its lessons.");return;}
   let video=lesson.video_url||"";
   const provider=lesson.video_provider||"external";
-  if(provider==="youtube"){const m=video.match(/(?:youtu\\.be\\/|youtube\\.com\\/(?:watch\\?v=|embed\\/|shorts\\/))([\\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
-  if(provider==="vimeo"){const m=video.match(/vimeo\\.com\\/(?:video\\/)?(\\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
+  if(provider==="youtube"){const m=video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
+  if(provider==="vimeo"){const m=video.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
   const isDirect=provider==="external"||provider==="supabase";
   const durationReady=Number(lesson.duration_seconds)>0;
   const canTrack=isDirect&&durationReady;
