@@ -631,7 +631,7 @@ function renderPollCard(p){
     var pct = poll.totalVotes ? Math.round(o.votes * 100 / poll.totalVotes) : 0;
     var selected = poll.myVote === o.id;
     html += '<button type="button" class="poll-option' + (selected ? ' selected' : '') + '" ' +
-      (showResults ? 'disabled' : 'onclick="voteOnPoll(\\'' + esc(p.id) + '\\',\\'' + esc(poll.id) + '\\',\\'' + esc(o.id) + '\\')"') + '>' +
+      (showResults ? 'disabled' : 'onclick="voteOnPoll(\'' + esc(p.id) + '\',\'' + esc(poll.id) + '\',\'' + esc(o.id) + '\')"') + '>' +
       (showResults ? '<span class="poll-bar" style="width:' + pct + '%"></span>' : '') +
       '<span class="poll-option-label">' + esc(o.option_text) + (selected ? ' <i class="fas fa-check"></i>' : '') + '</span>' +
       (showResults ? '<span class="poll-percent">' + pct + '%</span>' : '') +
