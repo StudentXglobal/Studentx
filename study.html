@@ -1176,6 +1176,101 @@ function hideCbtPlayer() {
   toast("Exam timer continues while you are away from the exam screen.");
 }
 
+/* StudyHub Phase 6: Study Communities */
+let studyGroups = [];
+let studyGroupMemberships = new Map();
+let studyGroupsBusy = false;
+
+async function loadStudyGroups() {
+  if (studyGroupsBusy) return;
+  studyGroupsBusy = true;
+  try {
+    if (DEMO) {
+      studyGroups = [
+        {id:"demo-science",name:"Science Students Hub",description:"Discuss science subjects, practicals and exam preparation.",privacy:"public",university:"All institutions"},
+        {id:"demo-tech",name:"Computer Science Community",description:"Programming, projects, algorithms and peer learning.",privacy:"public",university:"All institutions"}
+      ];
+      studyGroupMemberships = new Map();
+    } else {
+      if (!user()) throw new Error("Please sign in to access Study Communities.");
+      const [g,m] = await Promise.all([
+        sb.from("groups").select("id,name,description,avatar_url,cover_url,type,privacy,university,created_by,created_at").or("privacy.eq.public,created_by.eq."+user().id).order("created_at",{ascending:false}).limit(100),
+        sb.from("group_members").select("group_id,role,status").eq("user_id",user().id)
+      ]);
+      if (g.error) throw g.error;
+      if (m.error) throw m.error;
+      studyGroups = g.data || [];
+      studyGroupMemberships = new Map((m.data || []).map(x=>[x.group_id,x]));
+    }
+    if (S.view === "community") renderStudyGroups();
+  } catch(e) {
+    const host=$("#studyGroupsList");
+    if(host) host.innerHTML=errorBox(errMsg(e),"community");
+  } finally { studyGroupsBusy = false; }
+}
+
+function groupCard(g) {
+  const membership=studyGroupMemberships.get(g.id);
+  const joined=membership?.status==="active";
+  const pending=membership?.status==="pending";
+  const privacy=g.privacy==="private"?"Private":"Public";
+  const action=joined
+    ? '<span class="meta">Member</span>'
+    : pending
+      ? '<span class="meta">Request pending</span>'
+      : '<button class="btn primary sm" data-act="group-join" data-id="'+esc(g.id)+'">'+(g.privacy==="private"?"Request to join":"Join group")+'</button>';
+  return '<article class="card" style="padding:16px;margin:10px 0"><div class="row" style="align-items:flex-start;gap:12px"><div class="avatar">'+esc(initials(g.name))+'</div><div class="info" style="min-width:0"><b>'+esc(g.name)+'</b><div class="meta">'+privacy+(g.university?' · '+esc(g.university):'')+'</div><p style="margin:8px 0 12px">'+esc(g.description||"No description provided.")+'</p></div></div><div class="row" style="justify-content:flex-end">'+action+'</div></article>';
+}
+
+function renderStudyGroups() {
+  const host=$("#studyGroupsList"); if(!host)return;
+  if(!studyGroups.length){host.innerHTML=empty("No study groups yet","Create the first academic community for students.");return;}
+  host.innerHTML=studyGroups.map(groupCard).join("");
+}
+
+function viewCommunity() {
+  $("#app").innerHTML='<div class="pagehead"><h1>Study Communities</h1><p>Find students with shared courses and academic interests.</p></div>'+
+    '<section class="card" style="padding:16px;margin:14px 0"><h2 style="margin:0 0 12px">Create a study group</h2>'+
+    '<form id="studyGroupCreateForm" style="display:grid;gap:10px">'+
+    '<label>Group name<input class="field" style="width:100%" name="name" maxlength="80" required placeholder="e.g. Computer Science 200 Level"></label>'+
+    '<label>Description<textarea class="field" style="width:100%" name="description" maxlength="500" rows="3" placeholder="What will members learn or discuss?"></textarea></label>'+
+    '<label>University / Institution<input class="field" style="width:100%" name="university" maxlength="120" placeholder="Optional"></label>'+
+    '<label>Privacy<select class="sel" name="privacy"><option value="public">Public — anyone can join</option><option value="private">Private — request to join</option></select></label>'+
+    '<button class="btn primary" type="submit">Create group</button></form></section>'+
+    '<div class="pagehead"><h2>Discover groups</h2></div><div id="studyGroupsList"><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div></div>';
+  if(!studyGroups.length) loadStudyGroups(); else renderStudyGroups();
+}
+
+async function joinStudyGroup(groupId) {
+  if(DEMO){toast("Sign in to join a real study group.");return;}
+  if(!user()){toast("Please sign in to join a study group.");return;}
+  const group=studyGroups.find(x=>x.id===groupId); if(!group)return;
+  const status=group.privacy==="public"?"active":"pending";
+  const {error}=await sb.from("group_members").insert({group_id:groupId,user_id:user().id,role:"member",status});
+  if(error){toast(errMsg(error));return;}
+  toast(status==="active"?"You joined the study group.":"Join request sent.");
+  studyGroupMemberships.set(groupId,{group_id:groupId,role:"member",status});
+  renderStudyGroups();
+}
+
+async function createStudyGroup(form) {
+  if(DEMO){toast("Sign in to create a real study group.");return;}
+  if(!user()){toast("Please sign in to create a study group.");return;}
+  const fd=new FormData(form);
+  const name=String(fd.get("name")||"").trim();
+  if(!name){toast("Enter a group name.");return;}
+  const payload={name,description:String(fd.get("description")||"").trim()||null,university:String(fd.get("university")||"").trim()||null,privacy:String(fd.get("privacy")||"public"),type:"group",created_by:user().id};
+  const {data,error}=await sb.from("groups").insert(payload).select("id,name,description,avatar_url,cover_url,type,privacy,university,created_by,created_at").single();
+  if(error){toast(errMsg(error));return;}
+  const member=await sb.from("group_members").insert({group_id:data.id,user_id:user().id,role:"admin",status:"active"});
+  if(member.error){toast("Group created, but admin membership could not be saved: "+errMsg(member.error));}
+  else toast("Study group created.");
+  studyGroups.unshift(data);
+  studyGroupMemberships.set(data.id,{group_id:data.id,role:"admin",status:"active"});
+  renderStudyGroups();
+  form.reset();
+}
+
 function viewSoon(v) {
   $("#app").innerHTML = `<div class="pagehead"><h1>${esc(v.label === "Groups" ? "Study Communities" : v.label === "AI" ? "StudyHub AI" : v.label === "CBT" ? "Past Questions and CBT" : v.label === "Learning" ? "My Learning" : v.label)}</h1></div>
     <div class="card state" style="margin-top:14px"><b>Scheduled for Phase ${v.phase}</b>${esc(v.blurb)}<br><button class="btn primary" data-act="nav" data-view="home">Back to dashboard</button></div>`;
@@ -1190,6 +1285,7 @@ function render() {
   else if (S.view === "courses") viewCourses();
   else if (S.view === "mylearning") viewMyLearning();
   else if (S.view === "cbt") viewCbt();
+  else if (S.view === "community") viewCommunity();
   else viewSoon(VIEWS.find(v => v.id === S.view));
   window.scrollTo(0, 0);
 }
@@ -1343,6 +1439,7 @@ document.addEventListener("click", e => {
   else if (a === "cbt-result-close") { $("#cbtRoot").innerHTML = ""; viewCbt(); }
   else if (a === "cbt-close-question") { if (e.target === t || e.target.closest("button[data-act='cbt-close-question']")) $("#cbtRoot").innerHTML = ""; }
   else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
+  else if (a === "group-join") joinStudyGroup(t.dataset.id);
   else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
   else if (a === "retry") { t.dataset.key === "library" ? fetchLib() : loadSec(t.dataset.key); }
   else if (a === "type") { S.lib.type = t.dataset.v; fetchLib(); viewLibraryKeep(); }
@@ -1373,6 +1470,7 @@ document.addEventListener("submit", async e => {
   if (e.target.id === "homeSearch") { e.preventDefault(); S.lib.q = new FormData(e.target).get("q").trim(); S.lib.status = "idle"; go("library"); }
   if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
   if (e.target.id === "studyAiForm") { e.preventDefault(); sendStudyAI(); }
+  if (e.target.id === "studyGroupCreateForm") { e.preventDefault(); createStudyGroup(e.target); }
 });
 document.addEventListener("input", debounce(e => { if (e.target.id === "libQ") { S.lib.q = e.target.value.trim(); fetchLib(); } }, 350));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").firstChild) closeModal(); if (e.target && e.target.id === "studyAiInput" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendStudyAI(); } });
