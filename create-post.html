@@ -540,7 +540,12 @@ function showMsg(t) {
   setTimeout(function() { d.remove(); }, 2500);
 }
 
-document.addEventListener('DOMContentLoaded', function(){ loadCurrentUser(); });
+document.addEventListener('DOMContentLoaded', function(){
+  loadCurrentUser();
+  if(new URLSearchParams(window.location.search).get('type') === 'poll'){
+    setTimeout(function(){ openPollModal(); }, 250);
+  }
+});
 </script>
 <script src="theme.js"></script>
 </body>
