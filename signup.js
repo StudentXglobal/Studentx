@@ -92,6 +92,7 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
     const confirmPassword = document.getElementById("confirmPassword").value;
+    const captchaToken = window.studentxCaptchaToken || "";
 
     if (!fullName || !validName(fullName)) {
         showMsg("Please enter your full name (letters only).");
@@ -118,6 +119,11 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
         return;
     }
 
+    if (!captchaToken) {
+        showMsg("Please complete the security check.");
+        return;
+    }
+
     const btn = document.getElementById("signupBtn");
     btn.disabled = true;
     btn.textContent = "Creating account...";
@@ -137,6 +143,7 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
             password: password,
             options: {
                 emailRedirectTo: redirectUrl,
+                captchaToken: captchaToken,
                 data: {
                     full_name: fullName,
                     username: username,
@@ -160,6 +167,8 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
         console.error(err);
         showMsg(err.message || "Could not create your account.");
     } finally {
+        window.studentxCaptchaToken = "";
+        if (window.turnstile) window.turnstile.reset();
         btn.disabled = false;
         btn.textContent = "Create Account";
     }
