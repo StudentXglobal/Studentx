@@ -192,6 +192,18 @@ main{padding:16px 16px calc(88px + env(safe-area-inset-bottom));max-width:1180px
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .note{font-size:12px;color:var(--text2)}
 
+
+/* Study Communities discussion */
+.group-chat{display:flex;flex-direction:column;gap:12px}
+.group-chat-head{display:flex;align-items:center;gap:10px;padding:12px}
+.group-chat-messages{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:56vh;overflow:auto;padding:14px;background:var(--soft);border:1px solid var(--border);border-radius:14px}
+.group-msg{max-width:88%;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--border);overflow-wrap:anywhere}
+.group-msg.mine{align-self:flex-end;background:rgba(220,39,67,.12);border-color:rgba(220,39,67,.35)}
+.group-msg .meta{display:block;font-size:11px;margin-bottom:4px}
+.group-msg p{white-space:pre-wrap;font-size:14px}
+.group-compose{display:flex;gap:8px;align-items:flex-end;padding:10px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.group-compose textarea{flex:1;min-width:0;min-height:44px;max-height:130px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:9px}
+
 .demo{background:var(--grad);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:6px 12px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:80;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 
@@ -1181,6 +1193,11 @@ let studyGroups = [];
 let studyGroupMemberships = new Map();
 let studyGroupsBusy = false;
 
+let activeStudyGroupId = null;
+let groupMessagesChannel = null;
+let groupMessagesBusy = false;
+
+
 async function loadStudyGroups() {
   if (studyGroupsBusy) return;
   studyGroupsBusy = true;
@@ -1215,7 +1232,7 @@ function groupCard(g) {
   const pending=membership?.status==="pending";
   const privacy=g.privacy==="private"?"Private":"Public";
   const action=joined
-    ? '<span class="meta">Member</span>'
+    ? '<button class="btn primary sm" data-act="group-open" data-id="'+esc(g.id)+'">Open discussion</button>'
     : pending
       ? '<span class="meta">Request pending</span>'
       : '<button class="btn primary sm" data-act="group-join" data-id="'+esc(g.id)+'">'+(g.privacy==="private"?"Request to join":"Join group")+'</button>';
@@ -1269,6 +1286,115 @@ async function createStudyGroup(form) {
   studyGroupMemberships.set(data.id,{group_id:data.id,role:"admin",status:"active"});
   renderStudyGroups();
   form.reset();
+}
+
+
+async function openStudyGroup(groupId) {
+  const group = studyGroups.find(x => x.id === groupId);
+  const membership = studyGroupMemberships.get(groupId);
+  if (!group || membership?.status !== "active") { toast("Join this group before opening its discussion."); return; }
+  activeStudyGroupId = groupId;
+  if (groupMessagesChannel && sb?.removeChannel) { try { await sb.removeChannel(groupMessagesChannel); } catch {} }
+  groupMessagesChannel = null;
+  $("#app").innerHTML = `
+    <div class="pagehead">
+      <button class="btn sm" data-act="group-back">Back to communities</button>
+      <h1 style="margin-top:12px">${esc(group.name)}</h1>
+      <p>${esc(group.description || "Study group discussion")}</p>
+    </div>
+    <section class="card group-chat" style="padding:12px;margin-top:14px">
+      <div class="group-chat-head">
+        <div class="avatar">${esc(initials(group.name))}</div>
+        <div><b>Group discussion</b><div class="meta">${group.privacy === "private" ? "Private group" : "Public group"}</div></div>
+        <div class="spacer"></div>
+        <button class="btn sm" data-act="group-refresh">Refresh</button>
+      </div>
+      <div id="studyGroupMessages" class="group-chat-messages"><div class="state">Loading discussion…</div></div>
+      <form id="studyGroupMessageForm" class="group-compose">
+        <label class="sr" for="studyGroupMessageInput">Write a message</label>
+        <textarea id="studyGroupMessageInput" name="content" maxlength="2000" required placeholder="Write a message to your study group…"></textarea>
+        <button class="btn primary" id="studyGroupSendBtn" type="submit">Send</button>
+      </form>
+      <p class="note">Only active group members can read and send messages.</p>
+    </section>`;
+  await loadStudyGroupMessages();
+  if (sb?.channel) {
+    groupMessagesChannel = sb.channel("study-group-" + groupId)
+      .on("postgres_changes", {event:"*",schema:"public",table:"group_messages",filter:"group_id=eq." + groupId}, () => {
+        if (activeStudyGroupId === groupId) loadStudyGroupMessages();
+      }).subscribe();
+  }
+}
+
+async function loadStudyGroupMessages() {
+  if (groupMessagesBusy || !activeStudyGroupId) return;
+  const groupId = activeStudyGroupId;
+  const host = $("#studyGroupMessages");
+  if (!host) return;
+  groupMessagesBusy = true;
+  try {
+    const q = await sb.from("group_messages")
+      .select("id,group_id,sender_id,content,message_type,media_url,created_at")
+      .eq("group_id", groupId).order("created_at", {ascending:true}).limit(100);
+    if (q.error) throw q.error;
+    const rows = q.data || [];
+    const ids = [...new Set(rows.map(x => x.sender_id).filter(Boolean))];
+    let profiles = [];
+    if (ids.length) {
+      const p = await sb.from("profiles").select("id,full_name,username,avatar_url").in("id", ids);
+      if (p.error) throw p.error;
+      profiles = p.data || [];
+    }
+    const byId = new Map(profiles.map(x => [x.id, x]));
+    if (!rows.length) {
+      host.innerHTML = empty("No messages yet", "Start the discussion with your study group.");
+      return;
+    }
+    host.innerHTML = rows.map(m => {
+      const profile = byId.get(m.sender_id) || {};
+      const name = profile.full_name || profile.username || "StudentX member";
+      const time = new Date(m.created_at).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+      return '<article class="group-msg'+(m.sender_id === user()?.id ? ' mine' : '')+'"><span class="meta">'+esc(name)+' · '+esc(time)+'</span><p>'+esc(m.content)+'</p></article>';
+    }).join("");
+    host.scrollTop = host.scrollHeight;
+  } catch (e) {
+    host.innerHTML = errorBox(errMsg(e), "community");
+  } finally {
+    groupMessagesBusy = false;
+  }
+}
+
+async function sendStudyGroupMessage(form) {
+  if (!activeStudyGroupId || !user()) { toast("Please sign in again."); return; }
+  const input = $("#studyGroupMessageInput");
+  const content = String(new FormData(form).get("content") || "").trim();
+  if (!content) return;
+  const btn = $("#studyGroupSendBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+  try {
+    const result = await sb.from("group_messages").insert({
+      group_id: activeStudyGroupId,
+      sender_id: user().id,
+      content,
+      message_type: "text"
+    });
+    if (result.error) throw result.error;
+    input.value = "";
+    await loadStudyGroupMessages();
+  } catch (e) {
+    toast("Could not send message: " + errMsg(e));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Send"; }
+  }
+}
+
+async function leaveStudyGroupDiscussion() {
+  activeStudyGroupId = null;
+  if (groupMessagesChannel && sb?.removeChannel) {
+    try { await sb.removeChannel(groupMessagesChannel); } catch {}
+  }
+  groupMessagesChannel = null;
+  go("community");
 }
 
 function viewSoon(v) {
@@ -1440,6 +1566,9 @@ document.addEventListener("click", e => {
   else if (a === "cbt-close-question") { if (e.target === t || e.target.closest("button[data-act='cbt-close-question']")) $("#cbtRoot").innerHTML = ""; }
   else if (a === "fav") toggleFav(t.dataset.id, !!t.dataset.modal);
   else if (a === "group-join") joinStudyGroup(t.dataset.id);
+  else if (a === "group-open") openStudyGroup(t.dataset.id);
+  else if (a === "group-back") leaveStudyGroupDiscussion();
+  else if (a === "group-refresh") loadStudyGroupMessages();
   else if (a === "soon") toast(`This feature is scheduled for Phase ${t.dataset.phase}.`);
   else if (a === "retry") { t.dataset.key === "library" ? fetchLib() : loadSec(t.dataset.key); }
   else if (a === "type") { S.lib.type = t.dataset.v; fetchLib(); viewLibraryKeep(); }
@@ -1471,6 +1600,7 @@ document.addEventListener("submit", async e => {
   if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
   if (e.target.id === "studyAiForm") { e.preventDefault(); sendStudyAI(); }
   if (e.target.id === "studyGroupCreateForm") { e.preventDefault(); createStudyGroup(e.target); }
+  if (e.target.id === "studyGroupMessageForm") { e.preventDefault(); sendStudyGroupMessage(e.target); }
 });
 document.addEventListener("input", debounce(e => { if (e.target.id === "libQ") { S.lib.q = e.target.value.trim(); fetchLib(); } }, 350));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modalRoot").firstChild) closeModal(); if (e.target && e.target.id === "studyAiInput" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendStudyAI(); } });
