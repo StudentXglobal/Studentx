@@ -67,6 +67,7 @@ button,input{font-family:Poppins,sans-serif}
 .foot{text-align:center;margin-top:18px;font-size:12px;color:var(--muted)}
 .foot span{color:var(--accent);font-weight:700;cursor:pointer}
 .hint{font-size:10px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.5}
+.captcha-wrap{display:flex;justify-content:center;margin:16px 0 10px;min-height:65px}
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:11px 20px;background:#1f1f2b;color:#fff;border-radius:12px;font-size:12px;font-weight:600;font-family:Poppins,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);border-left:3px solid var(--accent);animation:fi .3s ease}
 @keyframes fi{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 
@@ -125,6 +126,7 @@ button,input{font-family:Poppins,sans-serif}
 <div class="fg-input"><i class="fas fa-lock"></i><input type="password" id="confirmPassword" placeholder="Re-enter your password">
 <button type="button" class="pw-toggle" onclick="togglePassword('confirmPassword','pwIcon2')"><i class="far fa-eye" id="pwIcon2"></i></button></div>
 </div>
+<div class="captcha-wrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
 <button id="signupBtn" class="btn">Create Account</button>
 <div class="foot">Already have an account? <span onclick="window.location.href='login.html'">Log In</span></div>
 <div class="hint">By signing up, you agree to StudentX's community guidelines.</div>
@@ -167,6 +169,9 @@ button,input{font-family:Poppins,sans-serif}
 // Global variables for OTP
 let signupEmail = "";
 let signupData = null;
+window.studentxCaptchaToken = "";
+function onStudentXCaptchaSuccess(token){ window.studentxCaptchaToken = token || ""; }
+function onStudentXCaptchaExpired(){ window.studentxCaptchaToken = ""; }
 
 function showMsg(text){
     const old = document.querySelector(".toast");
@@ -303,6 +308,8 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
   if (!email || email.indexOf("@") === -1) { showMsg("Please enter a valid email address."); return; }
   if (!password || password.length < 6) { showMsg("Password must be at least 6 characters."); return; }
   if (password !== confirmPassword) { showMsg("Passwords do not match."); return; }
+  const captchaToken = window.studentxCaptchaToken || "";
+  if (!captchaToken) { showMsg("Please complete the security check."); return; }
 
   const btn = document.getElementById("signupBtn");
   btn.disabled = true;
@@ -317,6 +324,7 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
       email: email,
       password: password,
       options: {
+        captchaToken: captchaToken,
         data: { full_name: fullName, username: username, university: university || null }
       }
     });
@@ -335,10 +343,13 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
     console.error(err);
     showMsg(err.message || "Could not create your account.");
   } finally {
+    window.studentxCaptchaToken = "";
+    if (window.turnstile) window.turnstile.reset();
     btn.disabled = false;
     btn.textContent = "Create Account";
   }
 });
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
