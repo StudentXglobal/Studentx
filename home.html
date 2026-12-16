@@ -86,6 +86,14 @@ a{color:inherit;text-decoration:none}
 .p-body.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .see-more{display:block;padding:0 14px 10px;font-size:12px;font-weight:700;color:var(--accent);cursor:pointer}
 .p-media{display:block;width:100%;max-height:620px;object-fit:contain;background:#111}
+.poll-card{margin:0 14px 12px;padding:14px;background:var(--card-2);border:1px solid var(--border);border-radius:14px}
+.poll-question{font-size:14px;font-weight:700;line-height:1.5;margin-bottom:12px;white-space:pre-wrap;word-break:break-word}
+.poll-option{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:10px 12px;margin:7px 0;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font:600 12px Poppins,sans-serif;text-align:left;overflow:hidden;cursor:pointer}
+.poll-option:disabled{cursor:default;opacity:1}
+.poll-option.selected{border-color:var(--accent)}
+.poll-option .poll-bar{position:absolute;inset:0 auto 0 0;background:rgba(220,39,67,.13);pointer-events:none}
+.poll-option .poll-option-label,.poll-option .poll-percent{position:relative;z-index:1}
+.poll-meta{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:var(--muted)}
 .p-acts{display:flex;align-items:center;padding:4px 8px 10px;border-top:1px solid var(--border)}
 .p-a{display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:20px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;background:none;border:0}
 .p-a:active{background:var(--card-2)}
@@ -202,7 +210,7 @@ a{color:inherit;text-decoration:none}
   <div class="cpb-tools">
     <div class="cpb-t g" onclick="event.stopPropagation();location.href='create-post.html?type=photo'"><i class="fas fa-image"></i></div>
     <div class="cpb-t r" onclick="event.stopPropagation();location.href='create-post.html?type=video'"><i class="fas fa-video"></i></div>
-    <div class="cpb-t y" onclick="event.stopPropagation();toast('Polls are coming soon')"><i class="fas fa-poll"></i></div>
+    <div class="cpb-t y" onclick="event.stopPropagation();location.href='create-post.html?type=poll'"><i class="fas fa-poll"></i></div>
   </div>
 </div>
 
@@ -562,6 +570,7 @@ async function enrich(rows){
   var userIds = Array.from(new Set(rows.map(function(p){ return p.User_id; }).filter(Boolean)));
   var groupIds = Array.from(new Set(rows.map(function(p){ return p.group_id; }).filter(Boolean)));
   var postIds = rows.map(function(p){ return p.id; });
+  var pollIds = Array.from(new Set(rows.map(function(p){ return p.poll_id; }).filter(Boolean)));
 
   var res = await Promise.all([
     userIds.length ? supabaseClient.from("profiles").select("id,full_name,username,avatar_url,verified,premium_plan").in("id", userIds) : Promise.resolve({ data: [] }),
@@ -569,7 +578,10 @@ async function enrich(rows){
     supabaseClient.from("likes").select("post_id,user_id").in("post_id", postIds),
     supabaseClient.from("comments").select("post_id").in("post_id", postIds),
     supabaseClient.from("reposts").select("post_id,user_id").in("post_id", postIds),
-    supabaseClient.from("bookmarks").select("post_id").eq("user_id", me.id).in("post_id", postIds)
+    supabaseClient.from("bookmarks").select("post_id").eq("user_id", me.id).in("post_id", postIds),
+    pollIds.length ? supabaseClient.from("polls").select("id,question,expires_at").in("id", pollIds) : Promise.resolve({ data: [] }),
+    pollIds.length ? supabaseClient.from("poll_options").select("id,poll_id,option_text,position").in("poll_id", pollIds).order("position") : Promise.resolve({ data: [] }),
+    pollIds.length ? supabaseClient.from("poll_votes").select("poll_id,option_id,user_id").in("poll_id", pollIds) : Promise.resolve({ data: [] })
   ]);
 
   var pmap = {}, gmap = {};
@@ -582,6 +594,18 @@ async function enrich(rows){
   (res[3].data || []).forEach(function(c){ commentCounts[String(c.post_id)]++; });
   (res[4].data || []).forEach(function(r){ var k = String(r.post_id); repostCounts[k]++; if (r.user_id === me.id) repostedSet.add(k); });
   (res[5].data || []).forEach(function(b){ savedSet.add(String(b.post_id)); });
+
+  var pollMap = {}, optionMap = {}, voteMap = {};
+  (res[6].data || []).forEach(function(p){ pollMap[p.id] = Object.assign({}, p, { options: [], totalVotes: 0, myVote: null }); });
+  (res[7].data || []).forEach(function(o){ if(pollMap[o.poll_id]) pollMap[o.poll_id].options.push(Object.assign({}, o, { votes: 0 })); });
+  (res[8].data || []).forEach(function(v){
+    var poll = pollMap[v.poll_id]; if(!poll) return;
+    poll.totalVotes++;
+    var option = poll.options.find(function(o){ return o.id === v.option_id; });
+    if(option) option.votes++;
+    if(v.user_id === me.id) poll.myVote = v.option_id;
+  });
+  rows.forEach(function(p){ p.poll = p.poll_id ? (pollMap[p.poll_id] || null) : null; });
 }
 
 /* =========================================================
@@ -593,6 +617,68 @@ function normalizeMedia(value, bucket){
   if (!v) return "";
   if (/^(https?:|data:|blob:)/i.test(v)) return v;
   try { return supabaseClient.storage.from(bucket).getPublicUrl(v.replace(/^\/+/, "")).data.publicUrl; } catch (e) { return v; }
+}
+
+function renderPollCard(p){
+  var poll = p.poll;
+  if(!poll) return "";
+  var expired = !!(poll.expires_at && new Date(poll.expires_at).getTime() <= Date.now());
+  var showResults = !!poll.myVote || expired;
+  var options = poll.options || [];
+  var html = '<section class="poll-card" id="poll-card-' + esc(p.id) + '">' +
+    '<div class="poll-question">' + esc(poll.question) + '</div>';
+  options.forEach(function(o){
+    var pct = poll.totalVotes ? Math.round(o.votes * 100 / poll.totalVotes) : 0;
+    var selected = poll.myVote === o.id;
+    html += '<button type="button" class="poll-option' + (selected ? ' selected' : '') + '" ' +
+      (showResults ? 'disabled' : 'onclick="voteOnPoll(\\'' + esc(p.id) + '\\',\\'' + esc(poll.id) + '\\',\\'' + esc(o.id) + '\\')"') + '>' +
+      (showResults ? '<span class="poll-bar" style="width:' + pct + '%"></span>' : '') +
+      '<span class="poll-option-label">' + esc(o.option_text) + (selected ? ' <i class="fas fa-check"></i>' : '') + '</span>' +
+      (showResults ? '<span class="poll-percent">' + pct + '%</span>' : '') +
+      '</button>';
+  });
+  html += '<div class="poll-meta"><span>' + fmt(poll.totalVotes) + (poll.totalVotes === 1 ? ' vote' : ' votes') + '</span><span>' +
+    (expired ? 'Poll ended' : (poll.expires_at ? 'Ends ' + timeAgo(poll.expires_at) : 'No end date')) +
+    (showResults && !expired ? ' · You voted' : '') + '</span></div></section>';
+  return html;
+}
+
+async function voteOnPoll(postId, pollId, optionId){
+  var post = postsById[String(postId)];
+  if(!post || !post.poll || post.poll.myVote) return;
+  if(post.poll.expires_at && new Date(post.poll.expires_at).getTime() <= Date.now()){ toast('This poll has ended'); return; }
+  var card = $('poll-card-' + postId);
+  if(card) Array.prototype.forEach.call(card.querySelectorAll('button'), function(b){ b.disabled = true; });
+  var result = await supabaseClient.from('poll_votes').insert({ poll_id: pollId, option_id: optionId, user_id: me.id });
+  if(result.error){
+    console.error('Poll vote error:', result.error);
+    toast(result.error.code === '23505' ? 'You have already voted' : 'Could not submit your vote');
+    await refreshPollCard(post);
+    return;
+  }
+  await refreshPollCard(post);
+  toast('Your vote has been recorded');
+}
+
+async function refreshPollCard(post){
+  var pollId = post.poll_id;
+  var results = await Promise.all([
+    supabaseClient.from('polls').select('id,question,expires_at').eq('id', pollId).maybeSingle(),
+    supabaseClient.from('poll_options').select('id,poll_id,option_text,position').eq('poll_id', pollId).order('position'),
+    supabaseClient.from('poll_votes').select('poll_id,option_id,user_id').eq('poll_id', pollId)
+  ]);
+  if(results[0].error || results[1].error || results[2].error){ toast('Could not refresh poll results'); return; }
+  var poll = Object.assign({}, results[0].data, { options: results[1].data || [], totalVotes: 0, myVote: null });
+  poll.options.forEach(function(o){ o.votes = 0; });
+  (results[2].data || []).forEach(function(v){
+    poll.totalVotes++;
+    var option = poll.options.find(function(o){ return o.id === v.option_id; });
+    if(option) option.votes++;
+    if(v.user_id === me.id) poll.myVote = v.option_id;
+  });
+  post.poll = poll;
+  var old = $('poll-card-' + post.id);
+  if(old) old.outerHTML = renderPollCard(post);
 }
 
 function renderPost(p){
@@ -628,6 +714,7 @@ function renderPost(p){
       (p.group ? '' : '<div class="p-more" onclick="openMenu(\'' + esc(id) + '\')"><i class="fas fa-ellipsis-h"></i></div>') +
     '</div>' +
     body +
+    renderPollCard(p) +
     (img ? '<img class="p-media" src="' + esc(img) + '" alt="Post image" loading="lazy" onerror="this.style.display=\'none\'">' : "") +
     (vid ? '<video class="p-media" controls playsinline preload="metadata" src="' + esc(vid) + '"></video>' : "") +
     '<div class="p-acts">' +
