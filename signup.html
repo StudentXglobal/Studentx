@@ -79,6 +79,7 @@ button,input{font-family:Poppins,sans-serif}
 .foot span{color:var(--accent);font-weight:700;cursor:pointer}
 
 .hint{font-size:10px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.5}
+.captcha-wrap{display:flex;justify-content:center;margin:16px 0 10px;min-height:65px}
 
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:11px 20px;background:#1f1f2b;color:#fff;border-radius:12px;font-size:12px;font-weight:600;font-family:Poppins,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);border-left:3px solid var(--accent);animation:fi .3s ease}
 @keyframes fi{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
@@ -139,6 +140,7 @@ button,input{font-family:Poppins,sans-serif}
 <button type="button" class="pw-toggle" onclick="togglePassword('confirmPassword','pwIcon2')"><i class="far fa-eye" id="pwIcon2"></i></button></div>
 </div>
 
+<div class="captcha-wrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
 <button id="signupBtn" class="btn">Create Account</button>
 
 <div class="foot">Already have an account? <span onclick="window.location.href='login.html'">Log In</span></div>
@@ -157,6 +159,10 @@ button,input{font-family:Poppins,sans-serif}
     document.documentElement.classList.toggle("sx-light", light);
   } catch (e) {}
 })();
+
+window.studentxCaptchaToken = "";
+function onStudentXCaptchaSuccess(token){ window.studentxCaptchaToken = token || ""; }
+function onStudentXCaptchaExpired(){ window.studentxCaptchaToken = ""; }
 
 function togglePassword(inputId, iconId){
   const input = document.getElementById(inputId);
@@ -178,5 +184,6 @@ async function googleSignup(){
   }
 }
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
