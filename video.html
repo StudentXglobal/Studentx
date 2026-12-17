@@ -342,6 +342,90 @@ async function publishVideo() {
   loadVideos();
 }
 
+
+let liveSessions = [];
+let liveFeedChannel = null;
+
+function escapeLiveText(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function formatLiveCount(value) {
+  const n = Number(value || 0);
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return String(n);
+}
+
+async function loadLiveFeed() {
+  const feed = document.getElementById('videoFeed');
+  feed.style.scrollSnapType = 'none';
+  feed.innerHTML = '<div class="video-message">Loading live streams...</div>';
+
+  const { data: sessions, error } = await supabaseClient
+    .from('live_sessions').select('*').eq('status', 'live')
+    .order('viewer_count', { ascending: false });
+
+  if (error) {
+    console.error('StudentX live feed:', error);
+    feed.innerHTML = '<div class="video-message">Unable to load live streams. Please try again.</div>';
+    return;
+  }
+
+  const rows = sessions || [];
+  if (!rows.length) {
+    liveSessions = [];
+    feed.innerHTML = '<div class="video-message">No one is live right now. Be the first to go live.</div>';
+    return;
+  }
+
+  const userIds = [...new Set(rows.map(session => session.user_id).filter(Boolean))];
+  const { data: profiles, error: profileError } = await supabaseClient
+    .from('profiles').select('id, full_name, username, avatar_url').in('id', userIds);
+  if (profileError) console.warn('StudentX live profile lookup:', profileError);
+
+  const profileMap = {};
+  (profiles || []).forEach(profile => { profileMap[profile.id] = profile; });
+  liveSessions = rows.map(session => ({ ...session, profile: profileMap[session.user_id] || null }));
+  renderLiveFeed();
+}
+
+function renderLiveFeed() {
+  const feed = document.getElementById('videoFeed');
+  if (!liveSessions.length) {
+    feed.innerHTML = '<div class="video-message">No one is live right now. Be the first to go live.</div>';
+    return;
+  }
+
+  feed.innerHTML = '<div class="live-grid">' + liveSessions.map(session => {
+    const profile = session.profile || {};
+    const displayName = profile.full_name || (profile.username ? '@' + profile.username : 'StudentX User');
+    const avatar = profile.avatar_url || defaultAvatar();
+    const title = session.title || 'Live now';
+    return `
+      <article class="live-card" data-live-session-id="${escapeLiveText(session.id)}" aria-label="Live stream by ${escapeLiveText(displayName)}">
+        <img src="${escapeLiveText(avatar)}" alt="" onerror="this.src=defaultAvatar()">
+        <div class="lc-badge"><i class="fas fa-circle" style="font-size:5px;"></i> LIVE</div>
+        <div class="lc-viewers"><i class="fas fa-eye"></i> ${formatLiveCount(session.viewer_count)}</div>
+        <div class="lc-info">
+          <img src="${escapeLiveText(avatar)}" class="lc-avatar" alt="">
+          <span class="lc-name">${escapeLiveText(displayName)} · ${escapeLiveText(title)}</span>
+        </div>
+      </article>
+    `;
+  }).join('') + '</div>';
+}
+
+function subscribeLiveFeed() {
+  if (liveFeedChannel) return;
+  liveFeedChannel = supabaseClient.channel('studentx-video-live-feed')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'live_sessions' }, () => {
+      if (document.getElementById('liveTab').classList.contains('active')) loadLiveFeed();
+    }).subscribe();
+}
+
 // ==========================================
 // TAB LISTENERS (Following, For You, Live)
 // ==========================================
@@ -384,46 +468,17 @@ document.getElementById('followingTab').addEventListener('click', async function
   videos = originalVideos;
 });
 
-// Live Tab (Now renders Live Grid inside video.html)
+// Live Tab — display actual sessions from Supabase.
 document.getElementById('liveTab').addEventListener('click', async function() {
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
-  
-  const feed = document.getElementById('videoFeed');
-  feed.style.scrollSnapType = 'none'; // Disable snap for grid
-  feed.innerHTML = '<div class="video-message" style="height:100vh;">Loading live streams...</div>';
-  
-  // Mock Live Data (Replace with Supabase live streams table if available)
-  const liveStreams = [
-    {id: 1, name: 'Fatima', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=600&fit=crop', viewers: '1.2K'},
-    {id: 2, name: 'David', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&h=600&fit=crop', viewers: '845'},
-    {id: 3, name: 'Aisha', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=400&h=600&fit=crop', viewers: '3.4K'},
-    {id: 4, name: 'Yusuf', avatar: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=50&h=50&fit=crop', bg: 'https://images.unsplash.com/photo-1532104173425-5b05215f4d35?w=400&h=600&fit=crop', viewers: '567'}
-  ];
-  
-  let html = '<div class="live-grid">';
-  liveStreams.forEach(s => {
-    html += `
-      <div class="live-card" onclick="window.location.href='view-live.html?id=${s.id}'">
-        <img src="${s.bg}" alt="Live">
-        <div class="lc-badge"><i class="fas fa-circle" style="font-size: 5px;"></i> LIVE</div>
-        <div class="lc-viewers"><i class="fas fa-eye"></i> ${s.viewers}</div>
-        <div class="lc-info">
-          <img src="${s.avatar}" class="lc-avatar">
-          <span class="lc-name">${s.name}</span>
-        </div>
-      </div>
-    `;
-  });
-  html += '</div>';
-  
-  feed.innerHTML = html;
+  await loadLiveFeed();
 });
 
 // ==========================================
 // INIT
 // ==========================================
-async function init() { await loadCurrentUser(); await loadVideos(); }
+async function init() { await loadCurrentUser(); await loadVideos(); subscribeLiveFeed(); }
 init();
 </script>
 
