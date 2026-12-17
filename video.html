@@ -94,6 +94,32 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
 .upload-close { background: #1e1e1e; border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
 .upload-option { width: 100%; padding: 15px; background: #1e1e1e; border: 1px solid #2c2c2c; border-radius: 12px; color: #fff; margin-bottom: 10px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 15px; font-size: 15px; }
 #sxWatchLive{position:fixed;inset:0;z-index:10050;background:#000;display:none;color:#fff}#sxWatchLive.active{display:block}#sxWatchLiveVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sx-watch-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.5),transparent 35%,rgba(0,0,0,.8))}.sx-watch-top{position:absolute;top:0;left:0;right:0;padding:42px 14px 12px;display:flex;align-items:center;justify-content:space-between;z-index:3}.sx-watch-host{display:flex;align-items:center;gap:8px;background:#0009;padding:5px 10px;border-radius:24px;max-width:72%}.sx-watch-host img{width:36px;height:36px;border-radius:50%;object-fit:cover}.sx-watch-host strong{font-size:13px}.sx-watch-host small{display:block;font-size:10px;color:#ddd}.sx-watch-live-tag{background:#dc2743;padding:2px 5px;border-radius:4px;font-size:9px;margin-left:5px}.sx-watch-viewers,.sx-watch-close{background:#0009;border:0;color:#fff;border-radius:20px;padding:8px 10px}.sx-watch-close{width:34px;height:34px;border-radius:50%;font-size:17px}.sx-watch-chat{position:absolute;left:12px;right:76px;bottom:76px;max-height:31%;overflow:auto;display:flex;flex-direction:column;gap:7px;z-index:2}.sx-watch-message{background:#0009;padding:7px 11px;border-radius:14px;font-size:12px;overflow-wrap:anywhere}.sx-watch-message b{color:#ff8092;margin-right:4px}.sx-watch-actions{position:absolute;right:12px;bottom:110px;display:flex;flex-direction:column;gap:20px;z-index:3}.sx-watch-actions button{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}.sx-watch-actions i{font-size:25px}.sx-watch-actions .is-liked i{color:#dc2743}.sx-watch-bottom{position:absolute;left:12px;right:12px;bottom:14px;display:flex;gap:8px;z-index:3}.sx-watch-bottom input{flex:1;min-width:0;border:1px solid #ffffff55;border-radius:24px;background:#141414bb;padding:11px 15px;color:#fff;font-size:13px}.sx-watch-bottom button{width:42px;height:42px;border:0;border-radius:50%;background:#dc2743;color:#fff}.sx-watch-status{position:absolute;left:15%;right:15%;top:50%;transform:translateY(-50%);text-align:center;z-index:1}
+
+/* Integrated Go Live setup and host room */
+#sxGoLiveFab{position:fixed;left:16px;bottom:82px;z-index:120;background:#dc2743;color:#fff;border:0;border-radius:24px;padding:13px 18px;font-weight:700;box-shadow:0 5px 18px #0007;display:none}
+#sxGoLiveSetup,#sxHostRoom{position:fixed;inset:0;z-index:10040;background:#090909;color:#fff;display:none}
+#sxGoLiveSetup.active,#sxHostRoom.active{display:flex;flex-direction:column}
+.sx-go-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#151515}
+.sx-go-shade{position:absolute;inset:0;background:linear-gradient(180deg,#0009,transparent 28%,#0009);pointer-events:none}
+.sx-go-top{position:relative;z-index:2;display:flex;justify-content:space-between;padding:42px 16px 12px}
+.sx-go-top button,.sx-host-top button{border:0;border-radius:50%;width:42px;height:42px;background:#0009;color:#fff;font-size:17px}
+.sx-go-form{position:relative;z-index:2;margin:auto 16px 34px;background:#111e;padding:18px;border:1px solid #ffffff30;border-radius:18px;backdrop-filter:blur(12px)}
+.sx-go-form input,.sx-go-form select{width:100%;padding:14px;margin:6px 0 10px;border:1px solid #ffffff35;border-radius:10px;background:#171717;color:#fff;font-size:15px}
+.sx-go-start{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;font-weight:800;font-size:15px}
+.sx-go-hint{font-size:12px;color:#ddd;margin:0 0 12px}
+#sxHostRoom{background:#000}
+#sxHostVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sx-host-shade{position:absolute;inset:0;background:linear-gradient(#0009,transparent 25%,transparent 55%,#000c);pointer-events:none}
+.sx-host-top{position:absolute;top:0;left:0;right:0;padding:42px 14px 12px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.sx-host-live-info{background:#0009;border-radius:20px;padding:8px 12px;font-size:13px}
+.sx-host-live-info b{color:#ff6079}
+.sx-host-chat{position:absolute;left:12px;right:80px;bottom:105px;max-height:27%;overflow:auto;display:flex;flex-direction:column;gap:6px;z-index:3}
+.sx-host-chat div{background:#0009;border-radius:14px;padding:7px 10px;font-size:12px;overflow-wrap:anywhere}
+.sx-host-controls{position:absolute;left:12px;right:12px;bottom:20px;display:flex;justify-content:center;gap:12px;z-index:4}
+.sx-host-controls button{border:0;border-radius:22px;padding:12px 15px;background:#222;color:#fff;font-weight:600}
+.sx-host-controls .sx-host-end{background:#dc2743}
+.sx-host-status{position:absolute;left:12px;right:12px;top:50%;text-align:center;color:#fff;z-index:2;text-shadow:0 2px 5px #000}
+
 </style>
 </head>
 <body>
@@ -113,6 +139,40 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
 </main>
 <!-- Integrated Watch Live overlay -->
 <section id="sxWatchLive" aria-label="Watch live stream"><video id="sxWatchLiveVideo" autoplay playsinline controls></video><div class="sx-watch-shade"></div><div class="sx-watch-top"><div class="sx-watch-host"><img id="sxWatchAvatar" src="" alt=""><div><strong><span id="sxWatchHostName">StudentX User</span><span class="sx-watch-live-tag">LIVE</span></strong><small id="sxWatchFollowers">Connecting...</small></div></div><div><span class="sx-watch-viewers"><i class="fas fa-eye"></i> <span id="sxWatchViewerCount">0</span></span> <button class="sx-watch-close" onclick="closeStudentXWatch()" aria-label="Close live"><i class="fas fa-times"></i></button></div></div><div id="sxWatchStatus" class="sx-watch-status">Connecting...</div><div id="sxWatchChat" class="sx-watch-chat"></div><div class="sx-watch-actions"><button id="sxWatchLike" onclick="toggleStudentXWatchLike()"><i class="fas fa-heart"></i><span id="sxWatchLikeCount">0</span></button><button onclick="shareStudentXLive()"><i class="fas fa-share"></i><span>Share</span></button></div><form class="sx-watch-bottom" onsubmit="sendStudentXWatchChat(event)"><input id="sxWatchChatInput" maxlength="500" placeholder="Say something..." autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form></section>
+
+
+<button id="sxGoLiveFab" onclick="openStudentXGoLiveSetup()"><i class="fas fa-broadcast-tower"></i> Go Live</button>
+<section id="sxGoLiveSetup" aria-label="Go live setup">
+  <video id="sxGoPreview" class="sx-go-preview" autoplay muted playsinline></video>
+  <div class="sx-go-shade"></div>
+  <div class="sx-go-top">
+    <button onclick="cancelStudentXGoLive()" aria-label="Close setup"><i class="fas fa-times"></i></button>
+    <button onclick="switchStudentXSetupCamera()" aria-label="Switch camera"><i class="fas fa-camera-rotate"></i></button>
+  </div>
+  <div class="sx-go-form">
+    <h2 style="font-size:20px;margin-bottom:5px">Set up your Live</h2>
+    <p class="sx-go-hint">Choose a title and category before broadcasting.</p>
+    <input id="sxGoTitle" maxlength="100" placeholder="Add a title for your stream">
+    <select id="sxGoCategory">
+      <option>General</option><option>Education</option><option>Gaming</option><option>Music</option><option>News</option><option>Business</option><option>Technology</option><option>Sports</option>
+    </select>
+    <button id="sxGoStart" class="sx-go-start" onclick="startStudentXHosting()"><i class="fas fa-broadcast-tower"></i> Go Live Now</button>
+  </div>
+</section>
+<section id="sxHostRoom" aria-label="Live host room">
+  <video id="sxHostVideo" autoplay muted playsinline></video><div class="sx-host-shade"></div>
+  <div class="sx-host-top">
+    <div class="sx-host-live-info"><b>LIVE</b> · <span id="sxHostTimer">00:00</span> · <i class="fas fa-eye"></i> <span id="sxHostViewers">0</span></div>
+    <button onclick="endStudentXHosting()" aria-label="End live"><i class="fas fa-times"></i></button>
+  </div>
+  <div id="sxHostStatus" class="sx-host-status">You are live. Waiting for viewers...</div>
+  <div id="sxHostChat" class="sx-host-chat"></div>
+  <div class="sx-host-controls">
+    <button id="sxHostMic" onclick="toggleStudentXHostMic()"><i class="fas fa-microphone"></i> Mic</button>
+    <button onclick="switchStudentXHostCamera()"><i class="fas fa-camera-rotate"></i> Flip</button>
+    <button class="sx-host-end" onclick="endStudentXHosting()"><i class="fas fa-stop"></i> End Live</button>
+  </div>
+</section>
 
 <!-- Floating Upload Button (TikTok Style) -->
 <button class="upload-fab" onclick="openVideoUpload()"><i class="fas fa-plus"></i></button>
@@ -445,12 +505,164 @@ function toggleStudentXWatchLike(){sxWatchLiked=!sxWatchLiked;sxWatchLikeCount=M
 async function shareStudentXLive(){if(!sxWatchSession)return;const url=location.origin+location.pathname+'?live='+encodeURIComponent(sxWatchSession.id);try{if(navigator.share)await navigator.share({title:'StudentX Live',url});else{await navigator.clipboard.writeText(url);alert('Live link copied.');}}catch(e){if(e.name!=='AbortError')console.warn(e);}}
 async function closeStudentXWatch(refresh=true){const s=sxWatchSession;sxWatchSession=null;if(s&&currentUser){const d=await supabaseClient.from('live_viewers').delete().eq('room_id',s.room_id).eq('user_id',currentUser.id);if(d.error)console.warn(d.error);const l=await supabaseClient.from('live_signals').insert({room_id:s.room_id,sender_id:currentUser.id,receiver_id:s.user_id,signal_type:'leave',payload:null});if(l.error)console.warn(l.error);}if(sxWatchPeer){try{sxWatchPeer.close();}catch(e){}sxWatchPeer=null;}if(sxWatchSignalChannel){try{await supabaseClient.removeChannel(sxWatchSignalChannel);}catch(e){}sxWatchSignalChannel=null;}if(sxWatchChatChannel){try{await supabaseClient.removeChannel(sxWatchChatChannel);}catch(e){}sxWatchChatChannel=null;}if(sxWatchCountTimer){clearInterval(sxWatchCountTimer);sxWatchCountTimer=null;}const v=document.getElementById('sxWatchLiveVideo');v.pause();v.srcObject=null;document.getElementById('sxWatchLive').classList.remove('active');if(refresh&&document.getElementById('liveTab').classList.contains('active'))await loadLiveFeed();}
 
+
+/* STUDENTX GO LIVE — integrated host flow */
+let sxSetupStream=null,sxSetupFacing='user',sxHostStream=null,sxHostSession=null;
+let sxHostSignalChannel=null,sxHostChatChannel=null,sxHostTimer=null,sxHostCountTimer=null,sxHostStartedAt=0;
+let sxHostPeers={},sxHostPendingIce={};
+
+function setStudentXGoLiveFab(show){
+  const b=document.getElementById('sxGoLiveFab');
+  if(b)b.style.display=show?'block':'none';
+}
+async function openStudentXGoLiveSetup(){
+  if(!currentUser){alert('Please log in before going live.');return;}
+  document.getElementById('sxGoLiveSetup').classList.add('active');
+  document.getElementById('sxGoTitle').focus();
+  await startStudentXSetupCamera();
+}
+async function startStudentXSetupCamera(){
+  try{
+    if(sxSetupStream)sxSetupStream.getTracks().forEach(t=>t.stop());
+    sxSetupStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:sxSetupFacing,width:{ideal:1280},height:{ideal:720}},audio:true});
+    const v=document.getElementById('sxGoPreview');v.srcObject=sxSetupStream;await v.play();
+  }catch(e){console.error('Go Live camera:',e);alert('Allow camera and microphone access to continue.');}
+}
+async function switchStudentXSetupCamera(){sxSetupFacing=sxSetupFacing==='user'?'environment':'user';await startStudentXSetupCamera();}
+function cancelStudentXGoLive(){
+  if(sxSetupStream){sxSetupStream.getTracks().forEach(t=>t.stop());sxSetupStream=null;}
+  document.getElementById('sxGoPreview').srcObject=null;
+  document.getElementById('sxGoLiveSetup').classList.remove('active');
+}
+async function startStudentXHosting(){
+  const title=document.getElementById('sxGoTitle').value.trim();
+  if(!title){alert('Add a title for your live stream.');return;}
+  if(!sxSetupStream){alert('Camera and microphone are required.');return;}
+  const btn=document.getElementById('sxGoStart');btn.disabled=true;btn.textContent='Starting...';
+  try{
+    const room='studentx-'+currentUser.id+'-'+Date.now();
+    const result=await supabaseClient.from('live_sessions').insert({
+      user_id:currentUser.id,broadcaster_id:currentUser.id,title,category:document.getElementById('sxGoCategory').value,
+      status:'live',room_id:room,viewer_count:0,started_at:new Date().toISOString()
+    }).select().single();
+    if(result.error)throw result.error;
+    sxHostSession=result.data;sxHostStream=sxSetupStream;sxSetupStream=null;
+    document.getElementById('sxGoPreview').srcObject=null;
+    document.getElementById('sxGoLiveSetup').classList.remove('active');
+    document.getElementById('sxHostVideo').srcObject=sxHostStream;
+    document.getElementById('sxHostChat').innerHTML='';
+    document.getElementById('sxHostStatus').textContent='You are live. Waiting for viewers...';
+    document.getElementById('sxHostRoom').classList.add('active');
+    sxHostStartedAt=Date.now();
+    sxHostTimer=setInterval(()=>{
+      const sec=Math.floor((Date.now()-sxHostStartedAt)/1000);
+      document.getElementById('sxHostTimer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+    },1000);
+    sxHostSignalChannel=supabaseClient.channel('sx-host-'+currentUser.id)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_signals',filter:'receiver_id=eq.'+currentUser.id},async p=>{
+        const sig=p.new;if(!sxHostSession||!sig||sig.room_id!==sxHostSession.room_id)return;
+        try{
+          if(sig.signal_type==='join')await createStudentXHostOffer(sig.sender_id);
+          else if(sig.signal_type==='answer')await handleStudentXHostAnswer(sig.sender_id,sig.payload);
+          else if(sig.signal_type==='candidate')await handleStudentXHostCandidate(sig.sender_id,sig.payload);
+          else if(sig.signal_type==='leave')removeStudentXHostPeer(sig.sender_id);
+        }catch(e){console.error('Host signaling:',e);}
+      }).subscribe();
+    sxHostChatChannel=supabaseClient.channel('sx-host-chat-'+room)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_chat_messages',filter:'room_id=eq.'+room},async p=>{
+        if(!sxHostSession)return;
+        const q=await supabaseClient.from('profiles').select('id,full_name,username').eq('id',p.new.user_id).maybeSingle();
+        appendStudentXHostChat(p.new,q.data);
+      }).subscribe();
+    const old=await supabaseClient.from('live_chat_messages').select('*').eq('room_id',room).order('created_at',{ascending:true}).limit(30);
+    if(!old.error)(old.data||[]).forEach(m=>appendStudentXHostChat(m,null));
+    sxHostCountTimer=setInterval(updateStudentXHostViewerCount,7000);updateStudentXHostViewerCount();
+  }catch(e){console.error('Start live failed:',e);alert(e.message||'Could not start live. Check your connection and permissions.');}
+  finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-broadcast-tower"></i> Go Live Now';}
+}
+async function createStudentXHostOffer(viewerId){
+  if(!sxHostStream||sxHostPeers[viewerId])return;
+  const peer=new RTCPeerConnection(sxRtcConfig);sxHostPeers[viewerId]=peer;sxHostPendingIce[viewerId]=[];
+  sxHostStream.getTracks().forEach(t=>peer.addTrack(t,sxHostStream));
+  peer.onicecandidate=e=>{if(e.candidate)sendStudentXHostSignal(viewerId,'candidate',e.candidate.toJSON());};
+  peer.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(peer.connectionState))removeStudentXHostPeer(viewerId);};
+  const offer=await peer.createOffer();await peer.setLocalDescription(offer);
+  await sendStudentXHostSignal(viewerId,'offer',{type:offer.type,sdp:offer.sdp});
+}
+async function handleStudentXHostAnswer(viewerId,payload){
+  const peer=sxHostPeers[viewerId];if(!peer||!payload)return;
+  if(!peer.remoteDescription)await peer.setRemoteDescription({type:payload.type,sdp:payload.sdp});
+  for(const c of (sxHostPendingIce[viewerId]||[])){try{await peer.addIceCandidate(c);}catch(e){}}
+  sxHostPendingIce[viewerId]=[];
+}
+async function handleStudentXHostCandidate(viewerId,payload){
+  const peer=sxHostPeers[viewerId];if(!peer||!payload)return;
+  const c=new RTCIceCandidate(payload);
+  if(!peer.remoteDescription){(sxHostPendingIce[viewerId]||(sxHostPendingIce[viewerId]=[])).push(c);}
+  else await peer.addIceCandidate(c);
+}
+async function sendStudentXHostSignal(receiver,type,payload){
+  const r=await supabaseClient.from('live_signals').insert({room_id:sxHostSession.room_id,sender_id:currentUser.id,receiver_id:receiver,signal_type:type,payload});
+  if(r.error)console.error('Host signal insert:',r.error);
+}
+function removeStudentXHostPeer(id){if(sxHostPeers[id]){try{sxHostPeers[id].close();}catch(e){}}delete sxHostPeers[id];delete sxHostPendingIce[id];}
+function appendStudentXHostChat(message,profile){
+  const box=document.getElementById('sxHostChat');if(!box)return;
+  const row=document.createElement('div');const name=(profile&&(profile.full_name||profile.username))||'StudentX User';
+  const strong=document.createElement('b');strong.textContent=name+' ';const span=document.createElement('span');span.textContent=message.content||'';
+  row.append(strong,span);box.appendChild(row);box.scrollTop=box.scrollHeight;
+}
+async function updateStudentXHostViewerCount(){
+  if(!sxHostSession)return;
+  const r=await supabaseClient.from('live_viewers').select('id',{count:'exact',head:true}).eq('room_id',sxHostSession.room_id);
+  if(r.error){console.warn('Viewer count:',r.error);return;}
+  const count=r.count||0;document.getElementById('sxHostViewers').textContent=formatLiveCount(count);
+  await supabaseClient.from('live_sessions').update({viewer_count:count}).eq('id',sxHostSession.id).eq('user_id',currentUser.id);
+}
+async function toggleStudentXHostMic(){
+  if(!sxHostStream)return;
+  const track=sxHostStream.getAudioTracks()[0];if(!track)return;
+  track.enabled=!track.enabled;
+  document.getElementById('sxHostMic').innerHTML=track.enabled?'<i class="fas fa-microphone"></i> Mic':'<i class="fas fa-microphone-slash"></i> Muted';
+}
+async function switchStudentXHostCamera(){
+  if(!sxHostStream||!navigator.mediaDevices?.getUserMedia)return;
+  const oldTrack=sxHostStream.getVideoTracks()[0];const nextFacing=sxSetupFacing==='user'?'environment':'user';
+  try{
+    const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:nextFacing,width:{ideal:1280},height:{ideal:720}},audio:false});
+    const next=fresh.getVideoTracks()[0];if(!next)throw new Error('Camera unavailable');
+    for(const peer of Object.values(sxHostPeers)){const sender=peer.getSenders().find(x=>x.track&&x.track.kind==='video');if(sender)await sender.replaceTrack(next);}
+    if(oldTrack){sxHostStream.removeTrack(oldTrack);oldTrack.stop();}
+    sxHostStream.addTrack(next);document.getElementById('sxHostVideo').srcObject=sxHostStream;sxSetupFacing=nextFacing;
+  }catch(e){console.error('Switch host camera:',e);alert('Unable to switch camera.');}
+}
+async function endStudentXHosting(){
+  if(!sxHostSession){document.getElementById('sxHostRoom').classList.remove('active');return;}
+  if(!confirm('End this live stream?'))return;
+  const session=sxHostSession;sxHostSession=null;
+  const upd=await supabaseClient.from('live_sessions').update({status:'ended',ended_at:new Date().toISOString(),viewer_count:0}).eq('id',session.id).eq('user_id',currentUser.id);
+  if(upd.error)console.error('End live update:',upd.error);
+  for(const id of Object.keys(sxHostPeers))removeStudentXHostPeer(id);
+  if(sxHostSignalChannel){await supabaseClient.removeChannel(sxHostSignalChannel);sxHostSignalChannel=null;}
+  if(sxHostChatChannel){await supabaseClient.removeChannel(sxHostChatChannel);sxHostChatChannel=null;}
+  if(sxHostTimer){clearInterval(sxHostTimer);sxHostTimer=null;}
+  if(sxHostCountTimer){clearInterval(sxHostCountTimer);sxHostCountTimer=null;}
+  if(sxHostStream){sxHostStream.getTracks().forEach(t=>t.stop());sxHostStream=null;}
+  document.getElementById('sxHostVideo').srcObject=null;document.getElementById('sxHostRoom').classList.remove('active');
+  if(document.getElementById('liveTab').classList.contains('active'))await loadLiveFeed();
+}
+window.addEventListener('pagehide',()=>{
+  if(sxSetupStream)sxSetupStream.getTracks().forEach(t=>t.stop());
+  if(sxHostStream)sxHostStream.getTracks().forEach(t=>t.stop());
+});
+
 // ==========================================
 // TAB LISTENERS (Following, For You, Live)
 // ==========================================
 
 // For You Tab
 document.getElementById('forYouTab').addEventListener('click', function() {
+  setStudentXGoLiveFab(false);
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
   loadVideos(); // Load all videos
@@ -458,6 +670,7 @@ document.getElementById('forYouTab').addEventListener('click', function() {
 
 // Following Tab
 document.getElementById('followingTab').addEventListener('click', async function() {
+  setStudentXGoLiveFab(false);
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
   if (!currentUser) { alert('Please login first'); return; }
@@ -489,6 +702,7 @@ document.getElementById('followingTab').addEventListener('click', async function
 
 // Live Tab — display actual sessions from Supabase.
 document.getElementById('liveTab').addEventListener('click', async function() {
+  setStudentXGoLiveFab(true);
   document.querySelectorAll('.video-tab').forEach(t => t.classList.remove('active'));
   this.classList.add('active');
   await loadLiveFeed();
