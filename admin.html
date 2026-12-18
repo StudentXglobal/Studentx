@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
+.captcha-wrap{display:flex;justify-content:center;margin:16px 0 10px;min-height:65px}
 :root{
   --bg:#0a0a0f; --panel:#101018; --card:rgba(255,255,255,.04); --card2:rgba(255,255,255,.07);
   --border:rgba(255,255,255,.08); --text:#fff; --text2:rgba(255,255,255,.78); --muted:rgba(255,255,255,.45);
@@ -196,6 +197,7 @@ td.acts{text-align:right;white-space:nowrap}
 <div id="modalRoot"></div>
 <div id="toasts"></div>
 
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer onload="onStudentXTurnstileLoad()"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script>
@@ -206,6 +208,20 @@ td.acts{text-align:right;white-space:nowrap}
 ========================================================= */
 var sb = supabaseClient;
 var me = null, adminEmail = "";
+var adminCaptchaToken = "", adminCaptchaWidget = null, adminTurnstileReady = false;
+function onStudentXCaptchaSuccess(token){ adminCaptchaToken = token || ""; }
+function onStudentXCaptchaExpired(){ adminCaptchaToken = ""; }
+function onStudentXTurnstileLoad(){ adminTurnstileReady = true; renderAdminCaptcha(); }
+function renderAdminCaptcha(){
+  var el = document.getElementById("adminCaptcha");
+  if (!adminTurnstileReady || !window.turnstile || !el || adminCaptchaWidget !== null) return;
+  adminCaptchaWidget = window.turnstile.render(el, {
+    sitekey: "0x4AAAAAAGyo7iS54ygnj26g",
+    callback: onStudentXCaptchaSuccess,
+    "expired-callback": onStudentXCaptchaExpired,
+    "error-callback": onStudentXCaptchaExpired
+  });
+}
 var ACT = {}, actN = 0;
 var badges = { ads: 0, support: 0, deletions: 0, live: 0 };
 var current = null;
@@ -1003,13 +1019,27 @@ function needsReverify(){
 }
 function reverify(){
   return new Promise(function(resolve){
-    gate('<div class="gi"><i class="fas fa-lock"></i></div><h2>Confirm it\'s you</h2><p>Enter the password for <b>' + esc(adminEmail) + '</b> to open the admin console.</p><input id="gPass" type="password" placeholder="Account password"><button class="btn main" style="width:100%;justify-content:center" id="gGo">Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
+    gate('<div class="gi"><i class="fas fa-lock"></i></div><h2>Confirm it\'s you</h2><p>Enter the password for <b>' + esc(adminEmail) + '</b> to open the admin console.</p><input id="gPass" type="password" placeholder="Account password"><div class="captcha-wrap"><div id="adminCaptcha"></div></div><button class="btn main" style="width:100%;justify-content:center" id="gGo">Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
+    renderAdminCaptcha();
     function go(){
-      var pw = $("gPass").value; if (!pw) return;
+      var pw = $("gPass").value;
+      if (!pw) { $("gErr").textContent = "Enter your account password."; return; }
+      if (!adminCaptchaToken) { $("gErr").textContent = "Please complete the security check."; return; }
       $("gGo").disabled = true;
-      sb.auth.signInWithPassword({ email: adminEmail, password: pw }).then(function(r){
-        if (r.error) { $("gErr").textContent = "Incorrect password."; $("gGo").disabled = false; return; }
+      sb.auth.signInWithPassword({ email: adminEmail, password: pw, options: { captchaToken: adminCaptchaToken } }).then(function(r){
+        if (r.error) {
+          $("gErr").textContent = r.error.message || "Could not verify your account. Try again.";
+          $("gGo").disabled = false;
+          adminCaptchaToken = "";
+          if (window.turnstile && adminCaptchaWidget !== null) window.turnstile.reset(adminCaptchaWidget);
+          return;
+        }
         sessionStorage.setItem("sx_admin_ok", String(Date.now())); resolve();
+      }).catch(function(e){
+        $("gErr").textContent = e.message || "Verification failed. Try again.";
+        $("gGo").disabled = false;
+        adminCaptchaToken = "";
+        if (window.turnstile && adminCaptchaWidget !== null) window.turnstile.reset(adminCaptchaWidget);
       });
     }
     $("gGo").onclick = go; $("gPass").addEventListener("keydown", function(e){ if (e.key === "Enter") go(); }); $("gPass").focus();
