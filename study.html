@@ -507,6 +507,34 @@ async function stopLessonWatch(action = "pause") {
   }
   activeLessonWatch = null;
 }
+let lessonWatchFinalizing = false;
+async function finalizeLessonWatch(action = "pause") {
+  if (!activeLessonWatch || lessonWatchFinalizing) return;
+  lessonWatchFinalizing = true;
+  lessonWatchPlaying = false;
+  try {
+    // Flush the final playback position before pausing or closing the watch session.
+    const result = await callLessonWatch("heartbeat", { playing: true });
+    const status = $("#lessonWatchStatus");
+    if (status && result) {
+      status.textContent = result.completed
+        ? "Lesson completed. You can now qualify for the course certificate."
+        : result.coverage_percent + "% watched · " + Math.ceil(result.required_seconds / 60) + " min required";
+    }
+    await stopLessonWatch(result?.completed ? "finish" : action);
+    if (result?.completed) {
+      await loadStudyCourses();
+      if (S.activeCourseId) showStudyCourse(S.activeCourseId);
+    }
+  } catch (e) {
+    console.warn("Lesson watch final update:", errMsg(e));
+    await stopLessonWatch(action);
+    const status = $("#lessonWatchStatus");
+    if (status) status.textContent = "Could not save the final watch progress. Please try again.";
+  } finally {
+    lessonWatchFinalizing = false;
+  }
+}
 async function beginLessonWatch(lesson, media) {
   if (activeLessonWatch?.lessonId === lesson.id) { activeLessonWatch.media = media; return; }
   await stopLessonWatch();
@@ -562,9 +590,16 @@ async function openStudyLesson(lessonId) {
   </div></div></div>`;
   const media=$("#studyLessonVideo");
   if(media&&canTrack){
-    media.addEventListener("play",async()=>{lessonWatchPlaying=true;await beginLessonWatch(lesson,media);});
-    media.addEventListener("pause",()=>{lessonWatchPlaying=false;});
-    media.addEventListener("ended",()=>{lessonWatchPlaying=false;});
+    media.addEventListener("play",async()=>{
+      if (lessonWatchFinalizing) return;
+      lessonWatchPlaying=true;
+      await beginLessonWatch(lesson,media);
+    });
+    media.addEventListener("pause",()=>{
+      if (media.ended) return;
+      finalizeLessonWatch("pause");
+    });
+    media.addEventListener("ended",()=>finalizeLessonWatch("finish"));
   }
 }
 /* ---------- state ---------- */
