@@ -477,7 +477,7 @@ function showStudyCourse(courseId) {
     <form id="studyLessonForm"><label class="meta">Lesson title</label><input name="title" required maxlength="140" placeholder="Lesson title">
     <label class="meta">Description</label><textarea name="description" rows="2" maxlength="1000" placeholder="What will students learn?"></textarea>
     <label class="meta">Video URL (HTTPS)</label><input name="video_url" type="url" required placeholder="https://...">
-    <label class="meta">Provider</label><select name="video_provider"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="external">Direct MP4</option><option value="supabase">Supabase Storage</option></select>
+    <label class="meta">Provider</label><select name="video_provider"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="facebook">Facebook</option><option value="external">Direct MP4</option><option value="supabase">Supabase Storage</option></select>
     <label class="meta">Duration (minutes)</label><input name="duration" type="number" min="0" value="0">
     <label><input name="published" type="checkbox" checked> Publish immediately</label>
     <button class="btn primary" type="submit">Save lesson</button></form>`:''}
@@ -622,6 +622,37 @@ function makeStudyIframeMedia(getTime, setTime, isPaused, isEnded) {
     get ended() { return isEnded(); }
   };
 }
+function loadStudyFacebookSdk() {
+  if (window.FB?.Event && window.FB?.XFBML) return Promise.resolve(window.FB);
+  if (window.studyFacebookSdkPromise) return window.studyFacebookSdkPromise;
+  window.studyFacebookSdkPromise = new Promise((resolve, reject) => {
+    const prior = window.fbAsyncInit;
+    window.fbAsyncInit = () => {
+      try { if (typeof prior === "function") prior(); } catch (_) {}
+      try {
+        if (window.FB && !window.studyFacebookSdkInitialised) {
+          window.FB.init({ xfbml: true, version: "v22.0" });
+          window.studyFacebookSdkInitialised = true;
+        }
+        if (window.FB?.Event && window.FB?.XFBML) resolve(window.FB);
+        else reject(new Error("Facebook SDK did not initialise."));
+      } catch (e) { reject(e); }
+    };
+    let script = document.querySelector('script[src*="connect.facebook.net"][src*="/sdk.js"]');
+    if (!script) {
+      script = document.createElement("script");
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = "anonymous";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
+      script.onerror = () => reject(new Error("Could not load Facebook SDK."));
+      document.head.appendChild(script);
+    } else if (window.FB?.Event) {
+      window.fbAsyncInit();
+    }
+  });
+  return window.studyFacebookSdkPromise;
+}
 async function openStudyLesson(lessonId) {
   await stopLessonWatch("pause");
   const lesson = S.lessonData.find(x => x.id === lessonId);
@@ -632,10 +663,11 @@ async function openStudyLesson(lessonId) {
   const provider = String(lesson.video_provider || "external").toLowerCase();
   const video = String(lesson.video_url || "").trim();
   const isDirect = provider === "external" || provider === "supabase";
-  const durationReady = Number(lesson.duration_seconds) > 0;
+  const isFacebook = provider === "facebook" || /(?:facebook\.com|fb\.watch)\//i.test(video);
   const isYouTube = provider === "youtube";
   const isVimeo = provider === "vimeo";
-  const canTrack = durationReady && (isDirect || isYouTube || isVimeo);
+  const durationReady = Number(lesson.duration_seconds) > 0;
+  const canTrack = durationReady && (isDirect || isFacebook || isYouTube || isVimeo);
   let youtubeId = "";
   let vimeoId = "";
   if (isYouTube) {
@@ -645,7 +677,7 @@ async function openStudyLesson(lessonId) {
     const match = video.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
     vimeoId = match?.[1] || "";
   }
-  const providerValid = isDirect || (isYouTube && !!youtubeId) || (isVimeo && !!vimeoId);
+  const providerValid = isDirect || (isFacebook && /(?:facebook\.com|fb\.watch)\//i.test(video)) || (isYouTube && !!youtubeId) || (isVimeo && !!vimeoId);
   const statusText = !durationReady
     ? "This lesson needs its duration set by the instructor before it can count toward a certificate."
     : !providerValid
@@ -654,6 +686,7 @@ async function openStudyLesson(lessonId) {
 
   $("#modalRoot").innerHTML = '<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>' + esc(lesson.title) + '</h2><p class="meta">' + esc(lesson.description || "") + '</p>' +
     (isDirect ? '<video id="studyLessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" src="' + esc(video) + '"></video>' :
+      isFacebook ? '<div id="studyFacebookPlayer" class="fb-video" data-href="' + esc(video) + '" data-width="640" data-allowfullscreen="true" data-show-text="false"></div>' :
       isYouTube && youtubeId ? '<div id="studyLessonFrame" style="width:100%;aspect-ratio:16/9;background:#000"></div>' :
       isVimeo && vimeoId ? '<iframe id="studyLessonFrame" title="Video lesson" src="https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>' :
       '<iframe title="Video lesson" src="' + esc(video) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>') +
@@ -685,7 +718,34 @@ async function openStudyLesson(lessonId) {
   }
 
   try {
-    if (isYouTube) {
+    if (isFacebook) {
+      const FB = await loadStudyFacebookSdk();
+      const playerElement = $("#studyFacebookPlayer");
+      if (!playerElement) return;
+      let playerInstance = null;
+      let paused = true;
+      let ended = false;
+      const media = makeStudyIframeMedia(
+        () => playerInstance.getCurrentPosition(),
+        seconds => { playerInstance.seek(seconds); return Promise.resolve(); },
+        () => paused,
+        () => ended
+      );
+      const readyHandler = msg => {
+        if (msg.type !== "video" || (msg.id && msg.id !== "studyFacebookPlayer")) return;
+        playerInstance = msg.instance;
+        playerInstance.subscribe("startedPlaying", () => { paused = false; ended = false; startTracking(media); });
+        playerInstance.subscribe("paused", () => { paused = true; pauseTracking(); });
+        playerInstance.subscribe("finishedPlaying", () => { paused = true; ended = true; finishTracking(); });
+        playerInstance.subscribe("error", () => { if (status) status.textContent = "Facebook could not play this video. Make sure the Facebook video is public and embeddable."; });
+        if (status) status.textContent = "Facebook player ready. Play the video to record lesson progress.";
+      };
+      FB.Event.subscribe("xfbml.ready", readyHandler);
+      FB.XFBML.parse(playerElement.parentElement);
+      window.setTimeout(() => {
+        if (!playerInstance && status) status.textContent = "Facebook player did not become ready. Check that the video is public and its URL can be embedded.";
+      }, 12000);
+    } else if (isYouTube) {
       const YT = await loadStudyYouTubeApi();
       if (!$("#studyLessonFrame")) return;
       let player;
@@ -1844,6 +1904,7 @@ document.addEventListener("submit", async e => {
     const provider=String(fd.get("video_provider")||"youtube");
     if(provider==="youtube"&&!/(youtu\.be\/|youtube\.com\/)/i.test(url)){toast("Enter a valid YouTube URL.");return;}
     if(provider==="vimeo"&&!/vimeo\.com\//i.test(url)){toast("Enter a valid Vimeo URL.");return;}
+    if(provider==="facebook"&&!/(facebook\.com|fb\.watch)\//i.test(url)){toast("Enter a valid Facebook video URL.");return;}
     const ins=await sb.from("studyhub_lessons").insert({course_id:S.activeCourseId,title,description:String(fd.get("description")||"").trim()||null,video_url:url,video_provider:provider,lesson_order:S.lessonData.filter(l=>l.course_id===S.activeCourseId).length+1,duration_seconds:Math.max(0,Number(fd.get("duration")||0))*60,is_published:fd.get("published")==="on",created_by:user().id}).select().single();
     if(ins.error){toast(errMsg(ins.error));return;}
     toast("Lesson saved.");
