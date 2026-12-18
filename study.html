@@ -488,8 +488,13 @@ let lessonWatchHeartbeat = null;
 let lessonWatchPlaying = false;
 async function callLessonWatch(action, extra = {}) {
   if (!activeLessonWatch) return null;
-  const position = activeLessonWatch.media && Number.isFinite(activeLessonWatch.media.currentTime)
-    ? Math.floor(activeLessonWatch.media.currentTime) : undefined;
+  let currentPosition;
+  if (activeLessonWatch.media?.getCurrentTime) {
+    try { currentPosition = await activeLessonWatch.media.getCurrentTime(); } catch (_) {}
+  } else if (activeLessonWatch.media && Number.isFinite(activeLessonWatch.media.currentTime)) {
+    currentPosition = activeLessonWatch.media.currentTime;
+  }
+  const position = Number.isFinite(Number(currentPosition)) ? Math.floor(Number(currentPosition)) : undefined;
   const { data, error } = await sb.functions.invoke("studyhub-watch-progress", {
     body: { action, lesson_id: activeLessonWatch.lessonId, session_id: activeLessonWatch.sessionId,
       ...(position !== undefined ? { position_seconds: position } : {}), ...extra }
@@ -548,7 +553,8 @@ async function beginLessonWatch(lesson, media) {
     // stopLessonWatch() resets this flag; restore it after the new session starts.
     lessonWatchPlaying = !media.paused && !media.ended;
     if (Number.isFinite(Number(data.position_seconds)) && Number(data.position_seconds) > 0) {
-      media.currentTime = Number(data.position_seconds);
+      if (media.setCurrentTime) await media.setCurrentTime(Number(data.position_seconds));
+      else media.currentTime = Number(data.position_seconds);
     }
     lessonWatchHeartbeat = setInterval(async () => {
       if (!activeLessonWatch || !lessonWatchPlaying) return;
@@ -574,34 +580,160 @@ async function beginLessonWatch(lesson, media) {
     toast("Could not start secure watch tracking: " + errMsg(e));
   }
 }
+function loadStudyYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (window.studyYouTubeApiPromise) return window.studyYouTubeApiPromise;
+  window.studyYouTubeApiPromise = new Promise((resolve, reject) => {
+    const previous = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      try { if (typeof previous === "function") previous(); } catch (_) {}
+      if (window.YT?.Player) resolve(window.YT);
+      else reject(new Error("YouTube player API did not initialise."));
+    };
+    let script = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+    if (!script) {
+      script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      script.onerror = () => reject(new Error("Could not load YouTube player API."));
+      document.head.appendChild(script);
+    }
+  });
+  return window.studyYouTubeApiPromise;
+}
+function loadStudyVimeoApi() {
+  if (window.Vimeo?.Player) return Promise.resolve(window.Vimeo);
+  if (window.studyVimeoApiPromise) return window.studyVimeoApiPromise;
+  window.studyVimeoApiPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://player.vimeo.com/api/player.js";
+    script.async = true;
+    script.onload = () => window.Vimeo?.Player ? resolve(window.Vimeo) : reject(new Error("Vimeo player API did not initialise."));
+    script.onerror = () => reject(new Error("Could not load Vimeo player API."));
+    document.head.appendChild(script);
+  });
+  return window.studyVimeoApiPromise;
+}
+function makeStudyIframeMedia(getTime, setTime, isPaused, isEnded) {
+  return {
+    getCurrentTime: getTime,
+    setCurrentTime: setTime,
+    get paused() { return isPaused(); },
+    get ended() { return isEnded(); }
+  };
+}
 async function openStudyLesson(lessonId) {
   await stopLessonWatch("pause");
-  const lesson=S.lessonData.find(x=>x.id===lessonId); if(!lesson)return;
-  const courseEnrolled=S.enrolData.some(x=>x.course_id===lesson.course_id);
-  if(!courseEnrolled&&!S.isStudyHubAdmin){toast("Enrol in this course to access its lessons.");return;}
-  let video=lesson.video_url||"";
-  const provider=lesson.video_provider||"external";
-  if(provider==="youtube"){const m=video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);if(m)video="https://www.youtube-nocookie.com/embed/"+m[1];}
-  if(provider==="vimeo"){const m=video.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)video="https://player.vimeo.com/video/"+m[1];}
-  const isDirect=provider==="external"||provider==="supabase";
-  const durationReady=Number(lesson.duration_seconds)>0;
-  const canTrack=isDirect&&durationReady;
-  $("#modalRoot").innerHTML=`<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>${esc(lesson.title)}</h2><p class="meta">${esc(lesson.description||"")}</p>
-  ${isDirect?`<video id="studyLessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" src="${esc(video)}"></video>`:`<iframe title="Video lesson" src="${esc(video)}" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`}
-  <p class="note" id="lessonWatchStatus">${canTrack?"Play the video. Watch time is recorded while playback is active; 90% is required.":!durationReady?"This lesson needs its duration set by the instructor before it can count toward a certificate.":"YouTube/Vimeo playback tracking is not enabled yet; this lesson will not count toward certificate completion."}</p>
-  </div></div></div>`;
-  const media=$("#studyLessonVideo");
-  if(media&&canTrack){
-    media.addEventListener("play",async()=>{
-      if (lessonWatchFinalizing) return;
-      lessonWatchPlaying=true;
-      await beginLessonWatch(lesson,media);
-    });
-    media.addEventListener("pause",()=>{
-      if (media.ended) return;
-      finalizeLessonWatch("pause");
-    });
-    media.addEventListener("ended",()=>finalizeLessonWatch("finish"));
+  const lesson = S.lessonData.find(x => x.id === lessonId);
+  if (!lesson) return;
+  const courseEnrolled = S.enrolData.some(x => x.course_id === lesson.course_id);
+  if (!courseEnrolled && !S.isStudyHubAdmin) { toast("Enrol in this course to access its lessons."); return; }
+
+  const provider = String(lesson.video_provider || "external").toLowerCase();
+  const video = String(lesson.video_url || "").trim();
+  const isDirect = provider === "external" || provider === "supabase";
+  const durationReady = Number(lesson.duration_seconds) > 0;
+  const isYouTube = provider === "youtube";
+  const isVimeo = provider === "vimeo";
+  const canTrack = durationReady && (isDirect || isYouTube || isVimeo);
+  let youtubeId = "";
+  let vimeoId = "";
+  if (isYouTube) {
+    const match = video.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/i);
+    youtubeId = match?.[1] || "";
+  } else if (isVimeo) {
+    const match = video.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+    vimeoId = match?.[1] || "";
+  }
+  const providerValid = isDirect || (isYouTube && !!youtubeId) || (isVimeo && !!vimeoId);
+  const statusText = !durationReady
+    ? "This lesson needs its duration set by the instructor before it can count toward a certificate."
+    : !providerValid
+      ? "This video link is invalid or the selected video provider does not match the link."
+      : "Play the video. Watch time is recorded while playback is active; 90% is required.";
+
+  $("#modalRoot").innerHTML = '<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>' + esc(lesson.title) + '</h2><p class="meta">' + esc(lesson.description || "") + '</p>' +
+    (isDirect ? '<video id="studyLessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" src="' + esc(video) + '"></video>' :
+      isYouTube && youtubeId ? '<div id="studyLessonFrame" style="width:100%;aspect-ratio:16/9;background:#000"></div>' :
+      isVimeo && vimeoId ? '<iframe id="studyLessonFrame" title="Video lesson" src="https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>' :
+      '<iframe title="Video lesson" src="' + esc(video) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>') +
+    '<p class="note" id="lessonWatchStatus">' + statusText + '</p></div></div></div>';
+
+  const status = $("#lessonWatchStatus");
+  const startTracking = async media => {
+    if (!canTrack || lessonWatchFinalizing) return;
+    lessonWatchPlaying = true;
+    await beginLessonWatch(lesson, media);
+  };
+  const pauseTracking = () => {
+    lessonWatchPlaying = false;
+    if (activeLessonWatch?.lessonId === lesson.id) finalizeLessonWatch("pause");
+  };
+  const finishTracking = () => {
+    lessonWatchPlaying = false;
+    if (activeLessonWatch?.lessonId === lesson.id) finalizeLessonWatch("finish");
+  };
+  if (!canTrack || !providerValid) return;
+
+  if (isDirect) {
+    const media = $("#studyLessonVideo");
+    if (!media) return;
+    media.addEventListener("play", () => startTracking(media));
+    media.addEventListener("pause", () => { if (!media.ended) pauseTracking(); });
+    media.addEventListener("ended", finishTracking);
+    return;
+  }
+
+  try {
+    if (isYouTube) {
+      const YT = await loadStudyYouTubeApi();
+      if (!$("#studyLessonFrame")) return;
+      let player;
+      let media;
+      player = new YT.Player("studyLessonFrame", {
+        videoId: youtubeId,
+        playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 },
+        events: {
+          onReady: () => {
+            media = makeStudyIframeMedia(
+              () => Promise.resolve(player.getCurrentTime()),
+              seconds => { player.seekTo(seconds, true); return Promise.resolve(); },
+              () => player.getPlayerState() !== YT.PlayerState.PLAYING,
+              () => player.getPlayerState() === YT.PlayerState.ENDED
+            );
+            if (status) status.textContent = "YouTube player ready. Play to record your lesson progress.";
+          },
+          onStateChange: event => {
+            if (!media) return;
+            if (event.data === YT.PlayerState.PLAYING) startTracking(media);
+            else if (event.data === YT.PlayerState.PAUSED) pauseTracking();
+            else if (event.data === YT.PlayerState.ENDED) finishTracking();
+          },
+          onError: () => { if (status) status.textContent = "YouTube could not play this video. Check the video privacy and embed settings."; }
+        }
+      });
+    } else if (isVimeo) {
+      const Vimeo = await loadStudyVimeoApi();
+      const iframe = $("#studyLessonFrame");
+      if (!iframe) return;
+      const player = new Vimeo.Player(iframe);
+      let paused = true;
+      let ended = false;
+      const media = makeStudyIframeMedia(
+        () => player.getCurrentTime(),
+        seconds => player.setCurrentTime(seconds),
+        () => paused,
+        () => ended
+      );
+      player.on("play", () => { paused = false; ended = false; startTracking(media); });
+      player.on("pause", () => { paused = true; pauseTracking(); });
+      player.on("ended", () => { paused = true; ended = true; finishTracking(); });
+      await player.ready();
+      if (status) status.textContent = "Vimeo player ready. Play to record your lesson progress.";
+    }
+  } catch (error) {
+    console.error("StudyHub embedded player:", error);
+    if (status) status.textContent = "Could not initialise this video player. Please reload the lesson.";
   }
 }
 /* ---------- state ---------- */
