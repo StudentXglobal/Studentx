@@ -488,8 +488,11 @@ let lessonWatchHeartbeat = null;
 let lessonWatchPlaying = false;
 async function callLessonWatch(action, extra = {}) {
   if (!activeLessonWatch) return null;
+  const position = activeLessonWatch.media && Number.isFinite(activeLessonWatch.media.currentTime)
+    ? Math.floor(activeLessonWatch.media.currentTime) : undefined;
   const { data, error } = await sb.functions.invoke("studyhub-watch-progress", {
-    body: { action, lesson_id: activeLessonWatch.lessonId, session_id: activeLessonWatch.sessionId, ...extra }
+    body: { action, lesson_id: activeLessonWatch.lessonId, session_id: activeLessonWatch.sessionId,
+      ...(position !== undefined ? { position_seconds: position } : {}), ...extra }
   });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
@@ -504,8 +507,8 @@ async function stopLessonWatch(action = "pause") {
   }
   activeLessonWatch = null;
 }
-async function beginLessonWatch(lesson) {
-  if (activeLessonWatch?.lessonId === lesson.id) return;
+async function beginLessonWatch(lesson, media) {
+  if (activeLessonWatch?.lessonId === lesson.id) { activeLessonWatch.media = media; return; }
   await stopLessonWatch();
   try {
     const { data, error } = await sb.functions.invoke("studyhub-watch-progress", {
@@ -513,7 +516,10 @@ async function beginLessonWatch(lesson) {
     });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
-    activeLessonWatch = { lessonId: lesson.id, sessionId: data.session_id };
+    activeLessonWatch = { lessonId: lesson.id, sessionId: data.session_id, media };
+    if (Number.isFinite(Number(data.position_seconds)) && Number(data.position_seconds) > 0) {
+      media.currentTime = Number(data.position_seconds);
+    }
     lessonWatchHeartbeat = setInterval(async () => {
       if (!activeLessonWatch || !lessonWatchPlaying) return;
       try {
@@ -521,7 +527,7 @@ async function beginLessonWatch(lesson) {
         const status = $("#lessonWatchStatus");
         if (status && result) status.textContent = result.completed
           ? "Lesson completed. You can now qualify for the course certificate."
-          : Math.floor(result.watched_seconds / 60) + " min watched · " + Math.ceil(result.required_seconds / 60) + " min required";
+          : result.coverage_percent + "% watched · " + Math.ceil(result.required_seconds / 60) + " min required";
         if (result?.completed) {
           await stopLessonWatch("finish");
           await loadStudyCourses();
@@ -556,7 +562,7 @@ async function openStudyLesson(lessonId) {
   </div></div></div>`;
   const media=$("#studyLessonVideo");
   if(media&&canTrack){
-    media.addEventListener("play",async()=>{lessonWatchPlaying=true;await beginLessonWatch(lesson);});
+    media.addEventListener("play",async()=>{lessonWatchPlaying=true;await beginLessonWatch(lesson,media);});
     media.addEventListener("pause",()=>{lessonWatchPlaying=false;});
     media.addEventListener("ended",()=>{lessonWatchPlaying=false;});
   }
