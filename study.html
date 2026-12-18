@@ -545,6 +545,8 @@ async function beginLessonWatch(lesson, media) {
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     activeLessonWatch = { lessonId: lesson.id, sessionId: data.session_id, media };
+    // stopLessonWatch() resets this flag; restore it after the new session starts.
+    lessonWatchPlaying = !media.paused && !media.ended;
     if (Number.isFinite(Number(data.position_seconds)) && Number(data.position_seconds) > 0) {
       media.currentTime = Number(data.position_seconds);
     }
