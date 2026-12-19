@@ -695,7 +695,7 @@ async function handleStudentXCohostHostSignal(sig){
   }else if(sig.signal_type==='cohost-candidate'&&sig.payload){
     const c=new RTCIceCandidate(sig.payload);
     if(!sxHostCohostPeer.remoteDescription)sxHostCohostPendingIce.push(c);else await sxHostCohostPeer.addIceCandidate(c);
-  }else if(sig.signal_type==='cohost-hangup')closeStudentXHostCohost(false);
+  }else if(sig.signal_type==='cohost-hangup')closeStudentXHostCohost(true);
 }
 function closeStudentXHostCohost(updateRow=true){
   if(sxHostCohostPeer){try{sxHostCohostPeer.close();}catch(e){}sxHostCohostPeer=null;}
@@ -769,6 +769,7 @@ function subscribeStudentXCohostGuest(session){
       if(!sxGuestCohostSession||String(p.new.id)!==String(sxGuestCohostSession.request_id))return;
       if(p.new.status==='accepted')await setupStudentXCohostGuest(p.new.id,session);
       else if(p.new.status==='rejected'){const b=document.getElementById('sxWatchCohostRequest');b.disabled=false;b.innerHTML='<i class="fas fa-user-plus"></i><span>Declined</span>';alert('The host declined your co-host request.');}
+      else if(['ended','cancelled'].includes(p.new.status)){closeStudentXCohostGuest(false);const b=document.getElementById('sxWatchCohostRequest');b.disabled=false;b.innerHTML='<i class="fas fa-user-plus"></i><span>Co-host</span>';}
     }).subscribe();
   sxGuestCohostSignalChannel=supabaseClient.channel('sx-cohost-signals-'+session.id+'-'+currentUser.id)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_signals',filter:'receiver_id=eq.'+currentUser.id},async p=>{
@@ -887,7 +888,7 @@ async function endStudentXHosting(){
   sxHostSession=null;
   const upd=await supabaseClient.from('live_sessions').update({status:'ended',ended_at:new Date().toISOString(),viewer_count:0}).eq('id',session.id).eq('user_id',currentUser.id);
   if(upd.error)console.error('End live update:',upd.error);
-  closeStudentXHostCohost(false);
+  closeStudentXHostCohost(true);
   if(sxHostCohostChannel){await supabaseClient.removeChannel(sxHostCohostChannel);sxHostCohostChannel=null;}
   if(sxHostBroadcastFrame)cancelAnimationFrame(sxHostBroadcastFrame);
   if(sxHostBroadcastStream){sxHostBroadcastStream.getTracks().forEach(t=>t.stop());sxHostBroadcastStream=null;}
