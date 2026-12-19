@@ -587,7 +587,8 @@ async function startStudentXHosting(){
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_signals',filter:'receiver_id=eq.'+currentUser.id},async p=>{
         const sig=p.new;if(!sxHostSession||!sig||sig.room_id!==sxHostSession.room_id)return;
         try{
-          if(sig.signal_type==='join')await createStudentXHostOffer(sig.sender_id);
+          if(sig.signal_type&&sig.signal_type.startsWith('cohost-'))await handleStudentXCohostHostSignal(sig);
+          else if(sig.signal_type==='join')await createStudentXHostOffer(sig.sender_id);
           else if(sig.signal_type==='answer')await handleStudentXHostAnswer(sig.sender_id,sig.payload);
           else if(sig.signal_type==='candidate')await handleStudentXHostCandidate(sig.sender_id,sig.payload);
           else if(sig.signal_type==='leave')removeStudentXHostPeer(sig.sender_id);
@@ -880,7 +881,6 @@ async function endStudentXHosting(){
   sxHostSession=null;
   const upd=await supabaseClient.from('live_sessions').update({status:'ended',ended_at:new Date().toISOString(),viewer_count:0}).eq('id',session.id).eq('user_id',currentUser.id);
   if(upd.error)console.error('End live update:',upd.error);
-  if(sxHostCohostId)await sendStudentXCohostHostSignal(sxHostCohostId,'cohost-hangup',null);
   closeStudentXHostCohost(false);
   if(sxHostCohostChannel){await supabaseClient.removeChannel(sxHostCohostChannel);sxHostCohostChannel=null;}
   if(sxHostBroadcastFrame)cancelAnimationFrame(sxHostBroadcastFrame);
