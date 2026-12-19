@@ -56,3 +56,10 @@ with check (
       )
   )
 );
+
+-- Allow a co-host to withdraw a request that is still pending.
+drop policy if exists "live_cohosts_cohost_cancel_pending" on public.live_cohosts;
+create policy "live_cohosts_cohost_cancel_pending"
+on public.live_cohosts for update to authenticated
+using (auth.uid() = cohost_id and status = 'pending')
+with check (auth.uid() = cohost_id and status = 'cancelled');
