@@ -186,7 +186,7 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
   </div>
   <div id="sxHostCohostPanel" class="sx-cohost-panel">
     <strong style="font-size:13px">Co-host requests</strong>
-    <div id="sxHostCohostRequests" style="margin-top:8px;color:#ccc;font-size:12px">No requests yet.</div>
+    <div id="sxHostCohostRequests" style="margin-top:8px;color:#ccc;font-size:12px">No requests yet.</div><button type="button" onclick="endStudentXHostCohost()" style="margin-top:10px;background:#a6263d;width:100%">End Co-host</button>
   </div>
   <video id="sxHostCohostVideo" autoplay playsinline></video>
 
@@ -697,6 +697,12 @@ async function handleStudentXCohostHostSignal(sig){
     if(!sxHostCohostPeer.remoteDescription)sxHostCohostPendingIce.push(c);else await sxHostCohostPeer.addIceCandidate(c);
   }else if(sig.signal_type==='cohost-hangup')closeStudentXHostCohost(true);
 }
+async function endStudentXHostCohost(){
+  if(!sxHostCohostId||!sxHostSession)return;
+  const r=await supabaseClient.from('live_signals').insert({room_id:sxHostSession.room_id,session_id:sxHostSession.id,sender_id:currentUser.id,receiver_id:sxHostCohostId,signal_type:'cohost-hangup',payload:null});
+  if(r.error)console.warn('Co-host end signal:',r.error);
+  closeStudentXHostCohost(true);
+}
 function closeStudentXHostCohost(updateRow=true){
   if(sxHostCohostPeer){try{sxHostCohostPeer.close();}catch(e){}sxHostCohostPeer=null;}
   sxHostCohostPendingIce=[];sxHostCohostId=null;
@@ -815,7 +821,11 @@ async function sendStudentXCohostGuestSignal(type,payload){
   if(r.error)console.error('Co-host guest signal:',r.error);
 }
 function closeStudentXCohostGuest(notifyHost=true){
-  if(notifyHost&&sxGuestCohostSession&&currentUser){supabaseClient.from('live_signals').insert({room_id:sxGuestCohostSession.room_id,session_id:sxGuestCohostSession.id,sender_id:currentUser.id,receiver_id:sxGuestCohostSession.user_id,signal_type:'cohost-hangup',payload:null}).then(({error})=>{if(error)console.warn(error);});}
+  if(notifyHost&&sxGuestCohostSession&&currentUser){
+    const session=sxGuestCohostSession;
+    supabaseClient.from('live_signals').insert({room_id:session.room_id,session_id:session.id,sender_id:currentUser.id,receiver_id:session.user_id,signal_type:'cohost-hangup',payload:null}).then(({error})=>{if(error)console.warn(error);});
+    if(session.request_id)supabaseClient.from('live_cohosts').update({status:'cancelled',responded_at:new Date().toISOString()}).eq('id',session.request_id).eq('cohost_id',currentUser.id).eq('status','pending').then(({error})=>{if(error)console.warn('Cancel co-host request:',error);});
+  }
   if(sxGuestCohostPeer){try{sxGuestCohostPeer.close();}catch(e){}sxGuestCohostPeer=null;}
   if(sxGuestCohostStream){sxGuestCohostStream.getTracks().forEach(t=>t.stop());sxGuestCohostStream=null;}
   const preview=document.getElementById('sxGuestCohostPreview');if(preview){preview.srcObject=null;preview.style.display='none';}
