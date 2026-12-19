@@ -120,6 +120,20 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
 .sx-host-controls .sx-host-end{background:#dc2743}
 .sx-host-status{position:absolute;left:12px;right:12px;top:50%;text-align:center;color:#fff;z-index:2;text-shadow:0 2px 5px #000}
 
+
+/* Co-host controls — keeps the existing StudentX Live layout */
+.sx-host-cohost-tools{position:absolute;right:12px;top:105px;z-index:5;display:flex;flex-direction:column;gap:8px}
+.sx-host-cohost-tools button,.sx-cohost-panel button{border:0;border-radius:20px;padding:9px 12px;background:#191919dd;color:#fff;font-size:12px;font-weight:700}
+.sx-cohost-panel{display:none;position:absolute;z-index:8;top:155px;right:12px;width:min(310px,calc(100% - 24px));max-height:42%;overflow:auto;background:#101010f2;border:1px solid #ffffff25;border-radius:14px;padding:12px}
+.sx-cohost-panel.show{display:block}
+.sx-cohost-request{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff18;font-size:12px}
+.sx-cohost-request-actions{display:flex;gap:5px}
+.sx-cohost-request-actions button{padding:7px 9px}
+.sx-cohost-approve{background:#167a50!important}.sx-cohost-reject{background:#a6263d!important}
+#sxHostCohostVideo{position:absolute;right:14px;top:160px;width:118px;height:158px;object-fit:cover;border:2px solid #fff;border-radius:12px;background:#222;z-index:4;display:none}
+#sxGuestCohostPreview{position:absolute;right:14px;top:100px;width:92px;height:124px;object-fit:cover;border:2px solid #fff;border-radius:10px;background:#222;z-index:4;display:none}
+.sx-cohost-request-live{background:#dc2743!important;color:#fff!important;border-radius:18px!important;padding:8px 10px!important}
+
 </style>
 </head>
 <body>
@@ -138,7 +152,8 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
   <div class="video-message">Loading videos...</div>
 </main>
 <!-- Integrated Watch Live overlay -->
-<section id="sxWatchLive" aria-label="Watch live stream"><video id="sxWatchLiveVideo" autoplay playsinline controls></video><div class="sx-watch-shade"></div><div class="sx-watch-top"><div class="sx-watch-host"><img id="sxWatchAvatar" src="" alt=""><div><strong><span id="sxWatchHostName">StudentX User</span><span class="sx-watch-live-tag">LIVE</span></strong><small id="sxWatchFollowers">Connecting...</small></div></div><div><span class="sx-watch-viewers"><i class="fas fa-eye"></i> <span id="sxWatchViewerCount">0</span></span> <button class="sx-watch-close" onclick="closeStudentXWatch()" aria-label="Close live"><i class="fas fa-times"></i></button></div></div><div id="sxWatchStatus" class="sx-watch-status">Connecting...</div><div id="sxWatchChat" class="sx-watch-chat"></div><div class="sx-watch-actions"><button id="sxWatchLike" onclick="toggleStudentXWatchLike()"><i class="fas fa-heart"></i><span id="sxWatchLikeCount">0</span></button><button onclick="shareStudentXLive()"><i class="fas fa-share"></i><span>Share</span></button></div><form class="sx-watch-bottom" onsubmit="sendStudentXWatchChat(event)"><input id="sxWatchChatInput" maxlength="500" placeholder="Say something..." autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form></section>
+<section id="sxWatchLive" aria-label="Watch live stream"><video id="sxWatchLiveVideo" autoplay playsinline controls></video><div class="sx-watch-shade"></div><div class="sx-watch-top"><div class="sx-watch-host"><img id="sxWatchAvatar" src="" alt=""><div><strong><span id="sxWatchHostName">StudentX User</span><span class="sx-watch-live-tag">LIVE</span></strong><small id="sxWatchFollowers">Connecting...</small></div></div><div><span class="sx-watch-viewers"><i class="fas fa-eye"></i> <span id="sxWatchViewerCount">0</span></span> <button class="sx-watch-close" onclick="closeStudentXWatch()" aria-label="Close live"><i class="fas fa-times"></i></button></div></div><video id="sxGuestCohostPreview" autoplay muted playsinline></video>
+<div id="sxWatchStatus" class="sx-watch-status">Connecting...</div><div id="sxWatchChat" class="sx-watch-chat"></div><div class="sx-watch-actions"><button id="sxWatchCohostRequest" class="sx-cohost-request-live" onclick="requestStudentXCohost()"><i class="fas fa-user-plus"></i><span>Co-host</span></button><button id="sxWatchLike" onclick="toggleStudentXWatchLike()"><i class="fas fa-heart"></i><span id="sxWatchLikeCount">0</span></button><button onclick="shareStudentXLive()"><i class="fas fa-share"></i><span>Share</span></button></div><form class="sx-watch-bottom" onsubmit="sendStudentXWatchChat(event)"><input id="sxWatchChatInput" maxlength="500" placeholder="Say something..." autocomplete="off"><button type="submit"><i class="fas fa-paper-plane"></i></button></form></section>
 
 
 <button id="sxGoLiveFab" onclick="openStudentXGoLiveSetup()"><i class="fas fa-broadcast-tower"></i> Go Live</button>
@@ -165,6 +180,16 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
     <div class="sx-host-live-info"><b>LIVE</b> · <span id="sxHostTimer">00:00</span> · <i class="fas fa-eye"></i> <span id="sxHostViewers">0</span></div>
     <button onclick="endStudentXHosting()" aria-label="End live"><i class="fas fa-times"></i></button>
   </div>
+  
+  <div class="sx-host-cohost-tools">
+    <button type="button" onclick="toggleStudentXHostCohostPanel()"><i class="fas fa-user-plus"></i> Co-host <span id="sxHostCohostPendingCount"></span></button>
+  </div>
+  <div id="sxHostCohostPanel" class="sx-cohost-panel">
+    <strong style="font-size:13px">Co-host requests</strong>
+    <div id="sxHostCohostRequests" style="margin-top:8px;color:#ccc;font-size:12px">No requests yet.</div>
+  </div>
+  <video id="sxHostCohostVideo" autoplay playsinline></video>
+
   <div id="sxHostStatus" class="sx-host-status">You are live. Waiting for viewers...</div>
   <div id="sxHostChat" class="sx-host-chat"></div>
   <div class="sx-host-controls">
@@ -568,6 +593,9 @@ async function startStudentXHosting(){
           else if(sig.signal_type==='leave')removeStudentXHostPeer(sig.sender_id);
         }catch(e){console.error('Host signaling:',e);}
       }).subscribe();
+    sxHostCohostChannel=supabaseClient.channel('sx-host-cohost-'+sxHostSession.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:'live_cohosts',filter:'host_id=eq.'+currentUser.id},p=>handleStudentXHostCohostChange(p)).subscribe();
+    await loadStudentXHostCohostRequests();
     sxHostChatChannel=supabaseClient.channel('sx-host-chat-'+room)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_chat_messages',filter:'room_id=eq.'+room},async p=>{
         if(!sxHostSession)return;
@@ -580,10 +608,213 @@ async function startStudentXHosting(){
   }catch(e){console.error('Start live failed:',e);alert(e.message||'Could not start live. Check your connection and permissions.');}
   finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-broadcast-tower"></i> Go Live Now';}
 }
+
+/* STUDENTX CO-HOST — WebRTC peer connection over existing live_signals */
+let sxHostCohostChannel=null,sxHostCohostPeer=null,sxHostCohostId=null,sxHostCohostRowId=null;
+let sxHostCohostRequests=[],sxHostCohostPendingIce=[];
+let sxGuestCohostChannel=null,sxGuestCohostSignalChannel=null,sxGuestCohostPeer=null;
+let sxGuestCohostStream=null,sxGuestCohostSession=null,sxGuestCohostPendingIce=[];
+let sxHostBroadcastCanvas=null,sxHostBroadcastContext=null,sxHostBroadcastStream=null;
+let sxHostBroadcastAudioContext=null,sxHostBroadcastAudioDestination=null,sxHostAudioSource=null,sxCohostAudioSource=null,sxHostBroadcastFrame=null;
+
+function toggleStudentXHostCohostPanel(){
+  document.getElementById('sxHostCohostPanel').classList.toggle('show');
+}
+function renderStudentXHostCohostRequests(){
+  const box=document.getElementById('sxHostCohostRequests');
+  const count=document.getElementById('sxHostCohostPendingCount');
+  const pending=sxHostCohostRequests.filter(x=>x.status==='pending');
+  if(count)count.textContent=pending.length?'('+pending.length+')':'';
+  if(!box)return;
+  if(!pending.length){box.textContent='No pending requests.';return;}
+  box.innerHTML=pending.map(x=>'<div class="sx-cohost-request"><span>'+escapeLiveText(x.display_name||'StudentX User')+'</span><span class="sx-cohost-request-actions"><button class="sx-cohost-approve" onclick="respondStudentXCohost(\''+x.id+'\',true)">Accept</button><button class="sx-cohost-reject" onclick="respondStudentXCohost(\''+x.id+'\',false)">Decline</button></span></div>').join('');
+}
+async function loadStudentXHostCohostRequests(){
+  if(!sxHostSession||!currentUser)return;
+  const r=await supabaseClient.from('live_cohosts').select('*').eq('session_id',sxHostSession.id).eq('status','pending').order('requested_at',{ascending:true});
+  if(r.error){console.warn('Co-host requests:',r.error);return;}
+  const ids=(r.data||[]).map(x=>x.cohost_id);
+  let profiles=[];
+  if(ids.length){const p=await supabaseClient.from('profiles').select('id,full_name,username').in('id',ids);profiles=p.data||[];}
+  const map={};profiles.forEach(p=>map[p.id]=p);
+  sxHostCohostRequests=(r.data||[]).map(x=>({...x,display_name:(map[x.cohost_id]&&(map[x.cohost_id].full_name||map[x.cohost_id].username))||'StudentX User'}));
+  renderStudentXHostCohostRequests();
+}
+async function handleStudentXHostCohostChange(change){
+  const row=change&&change.new;if(!row||!sxHostSession||String(row.session_id)!==String(sxHostSession.id))return;
+  if(row.status==='pending'){
+    const p=await supabaseClient.from('profiles').select('id,full_name,username').eq('id',row.cohost_id).maybeSingle();
+    const next={...row,display_name:(p.data&&(p.data.full_name||p.data.username))||'StudentX User'};
+    if(!sxHostCohostRequests.some(x=>x.id===row.id))sxHostCohostRequests.push(next);
+    renderStudentXHostCohostRequests();
+  }else{
+    sxHostCohostRequests=sxHostCohostRequests.filter(x=>x.id!==row.id);
+    renderStudentXHostCohostRequests();
+    if(row.status==='accepted')await startStudentXHostCohost(row);
+    if(['rejected','ended','cancelled'].includes(row.status))closeStudentXHostCohost(false);
+  }
+}
+async function respondStudentXCohost(requestId,accepted){
+  if(!sxHostSession||!currentUser)return;
+  if(accepted&&sxHostCohostPeer){alert('Only one co-host can join at a time.');return;}
+  const row=sxHostCohostRequests.find(x=>x.id===requestId);
+  if(!row)return;
+  const upd=await supabaseClient.from('live_cohosts').update({status:accepted?'accepted':'rejected',responded_at:new Date().toISOString()}).eq('id',requestId).eq('host_id',currentUser.id).eq('status','pending').select().maybeSingle();
+  if(upd.error||!upd.data){console.error('Co-host response:',upd.error);alert('Could not update this request. Check database policies.');return;}
+  sxHostCohostRequests=sxHostCohostRequests.filter(x=>x.id!==requestId);renderStudentXHostCohostRequests();
+  if(accepted)await startStudentXHostCohost(upd.data);
+}
+async function startStudentXHostCohost(row){
+  if(!sxHostSession||sxHostCohostPeer||!row)return;
+  sxHostCohostId=row.cohost_id;sxHostCohostRowId=row.id;sxHostCohostPendingIce=[];
+  const peer=new RTCPeerConnection(sxRtcConfig);sxHostCohostPeer=peer;
+  sxHostStream.getTracks().forEach(track=>peer.addTrack(track,sxHostStream));
+  peer.ontrack=e=>{
+    const stream=e.streams&&e.streams[0];if(!stream)return;
+    const v=document.getElementById('sxHostCohostVideo');v.srcObject=stream;v.style.display='block';v.play().catch(()=>{});
+    attachStudentXCohostAudio(stream);
+    const status=document.getElementById('sxHostStatus');if(status)status.textContent='Co-host connected.';
+  };
+  peer.onicecandidate=e=>{if(e.candidate)sendStudentXCohostHostSignal(row.cohost_id,'cohost-candidate',e.candidate.toJSON());};
+  peer.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(peer.connectionState)){const st=document.getElementById('sxHostStatus');if(st)st.textContent='Co-host connection interrupted.';}};
+  const offer=await peer.createOffer();await peer.setLocalDescription(offer);
+  await sendStudentXCohostHostSignal(row.cohost_id,'cohost-offer',{type:offer.type,sdp:offer.sdp});
+}
+async function sendStudentXCohostHostSignal(receiver,type,payload){
+  if(!sxHostSession)return;
+  const r=await supabaseClient.from('live_signals').insert({room_id:sxHostSession.room_id,session_id:sxHostSession.id,sender_id:currentUser.id,receiver_id:receiver,signal_type:type,payload});
+  if(r.error)console.error('Co-host host signal:',r.error);
+}
+async function handleStudentXCohostHostSignal(sig){
+  if(!sxHostCohostPeer||!sig||String(sig.sender_id)!==String(sxHostCohostId))return;
+  if(sig.signal_type==='cohost-answer'&&sig.payload){
+    await sxHostCohostPeer.setRemoteDescription({type:sig.payload.type,sdp:sig.payload.sdp});
+    for(const c of sxHostCohostPendingIce){try{await sxHostCohostPeer.addIceCandidate(c);}catch(e){}}
+    sxHostCohostPendingIce=[];
+  }else if(sig.signal_type==='cohost-candidate'&&sig.payload){
+    const c=new RTCIceCandidate(sig.payload);
+    if(!sxHostCohostPeer.remoteDescription)sxHostCohostPendingIce.push(c);else await sxHostCohostPeer.addIceCandidate(c);
+  }else if(sig.signal_type==='cohost-hangup')closeStudentXHostCohost(false);
+}
+function closeStudentXHostCohost(updateRow=true){
+  if(sxHostCohostPeer){try{sxHostCohostPeer.close();}catch(e){}sxHostCohostPeer=null;}
+  sxHostCohostPendingIce=[];sxHostCohostId=null;
+  const v=document.getElementById('sxHostCohostVideo');if(v){v.srcObject=null;v.style.display='none';}
+  if(sxCohostAudioSource){try{sxCohostAudioSource.disconnect();}catch(e){}sxCohostAudioSource=null;}
+  if(updateRow&&sxHostCohostRowId&&currentUser){
+    supabaseClient.from('live_cohosts').update({status:'ended',responded_at:new Date().toISOString()}).eq('id',sxHostCohostRowId).eq('host_id',currentUser.id).then(({error})=>{if(error)console.warn(error);});
+  }
+  sxHostCohostRowId=null;
+}
+function createStudentXHostBroadcastStream(){
+  if(sxHostBroadcastStream)return sxHostBroadcastStream;
+  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+  const ctx=canvas.getContext('2d');sxHostBroadcastCanvas=canvas;sxHostBroadcastContext=ctx;
+  const hostVideo=document.getElementById('sxHostVideo');
+  const coVideo=document.getElementById('sxHostCohostVideo');
+  const draw=()=>{
+    if(!sxHostSession)return;
+    ctx.fillStyle='#000';ctx.fillRect(0,0,1280,720);
+    try{if(hostVideo.readyState>=2)ctx.drawImage(hostVideo,0,0,1280,720);}catch(e){}
+    try{if(coVideo.srcObject&&coVideo.readyState>=2){const w=290,h=390;ctx.drawImage(coVideo,1280-w-28,28,w,h);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(1280-w-28,28,w,h);}}catch(e){}
+    sxHostBroadcastFrame=requestAnimationFrame(draw);
+  };
+  draw();
+  const videoStream=canvas.captureStream(24);
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){
+    sxHostBroadcastAudioContext=new AC();
+    sxHostBroadcastAudioDestination=sxHostBroadcastAudioContext.createMediaStreamDestination();
+    const hostAudio=sxHostStream&&sxHostStream.getAudioTracks()[0];
+    if(hostAudio){sxHostAudioSource=sxHostBroadcastAudioContext.createMediaStreamSource(new MediaStream([hostAudio]));sxHostAudioSource.connect(sxHostBroadcastAudioDestination);}
+    if(sxHostBroadcastAudioContext.state==='suspended')sxHostBroadcastAudioContext.resume().catch(()=>{});
+    sxHostBroadcastStream=new MediaStream([...videoStream.getVideoTracks(),...sxHostBroadcastAudioDestination.stream.getAudioTracks()]);
+  }else sxHostBroadcastStream=videoStream;
+  return sxHostBroadcastStream;
+}
+function attachStudentXCohostAudio(stream){
+  if(!sxHostBroadcastAudioContext||!sxHostBroadcastAudioDestination||sxCohostAudioSource)return;
+  const tracks=stream.getAudioTracks();if(!tracks.length)return;
+  sxCohostAudioSource=sxHostBroadcastAudioContext.createMediaStreamSource(new MediaStream(tracks));
+  sxCohostAudioSource.connect(sxHostBroadcastAudioDestination);
+}
+async function requestStudentXCohost(){
+  const s=sxWatchSession;if(!s||!currentUser)return;
+  if(String(s.user_id)===String(currentUser.id)){alert('You are hosting this live.');return;}
+  const btn=document.getElementById('sxWatchCohostRequest');
+  btn.disabled=true;btn.innerHTML='<i class="fas fa-clock"></i><span>Sending...</span>';
+  const existing=await supabaseClient.from('live_cohosts').select('id,status').eq('session_id',s.id).eq('cohost_id',currentUser.id).in('status',['pending','accepted']).maybeSingle();
+  if(existing.data){
+    sxGuestCohostSession={...s,request_id:existing.data.id};
+    btn.innerHTML='<i class="fas fa-clock"></i><span>'+ (existing.data.status==='accepted'?'Connected':'Pending')+'</span>';
+    btn.disabled=false;
+    if(existing.data.status==='accepted')await setupStudentXCohostGuest(existing.data.id,s);
+    return;
+  }
+  const ins=await supabaseClient.from('live_cohosts').insert({session_id:s.id,host_id:s.user_id,cohost_id:currentUser.id,status:'pending'}).select().single();
+  if(ins.error){console.error('Co-host request:',ins.error);btn.disabled=false;btn.innerHTML='<i class="fas fa-user-plus"></i><span>Co-host</span>';alert(ins.error.message||'Could not send co-host request.');return;}
+  sxGuestCohostSession={...s,request_id:ins.data.id};
+  btn.innerHTML='<i class="fas fa-clock"></i><span>Pending</span>';btn.disabled=false;
+  subscribeStudentXCohostGuest(s);
+}
+function subscribeStudentXCohostGuest(session){
+  if(sxGuestCohostChannel)supabaseClient.removeChannel(sxGuestCohostChannel);
+  if(sxGuestCohostSignalChannel)supabaseClient.removeChannel(sxGuestCohostSignalChannel);
+  sxGuestCohostChannel=supabaseClient.channel('sx-cohost-row-'+session.id+'-'+currentUser.id)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'live_cohosts',filter:'cohost_id=eq.'+currentUser.id},async p=>{
+      if(!sxGuestCohostSession||String(p.new.id)!==String(sxGuestCohostSession.request_id))return;
+      if(p.new.status==='accepted')await setupStudentXCohostGuest(p.new.id,session);
+      else if(p.new.status==='rejected'){const b=document.getElementById('sxWatchCohostRequest');b.disabled=false;b.innerHTML='<i class="fas fa-user-plus"></i><span>Declined</span>';alert('The host declined your co-host request.');}
+    }).subscribe();
+  sxGuestCohostSignalChannel=supabaseClient.channel('sx-cohost-signals-'+session.id+'-'+currentUser.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'live_signals',filter:'receiver_id=eq.'+currentUser.id},async p=>{
+      const sig=p.new;if(!sxGuestCohostSession||String(sig.room_id)!==String(session.room_id)||!sig.signal_type.startsWith('cohost-'))return;
+      try{await handleStudentXCohostGuestSignal(sig);}catch(e){console.error('Co-host guest signaling:',e);}
+    }).subscribe();
+}
+async function setupStudentXCohostGuest(requestId,session){
+  if(sxGuestCohostPeer)return;
+  try{
+    sxGuestCohostSession={...session,request_id:requestId};
+    sxGuestCohostStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:true});
+    const preview=document.getElementById('sxGuestCohostPreview');preview.srcObject=sxGuestCohostStream;preview.style.display='block';preview.play().catch(()=>{});
+    const peer=new RTCPeerConnection(sxRtcConfig);sxGuestCohostPeer=peer;sxGuestCohostPendingIce=[];
+    sxGuestCohostStream.getTracks().forEach(t=>peer.addTrack(t,sxGuestCohostStream));
+    peer.ontrack=e=>{const v=document.getElementById('sxWatchLiveVideo');if(e.streams&&e.streams[0]){const hostStream=e.streams[0];if(!v.srcObject)v.srcObject=hostStream;}};
+    peer.onicecandidate=e=>{if(e.candidate)sendStudentXCohostGuestSignal('cohost-candidate',e.candidate.toJSON());};
+    const b=document.getElementById('sxWatchCohostRequest');b.innerHTML='<i class="fas fa-video"></i><span>Co-hosting</span>';b.disabled=true;
+  }catch(e){console.error('Co-host camera:',e);alert('Allow camera and microphone access to join as co-host.');}
+}
+async function handleStudentXCohostGuestSignal(sig){
+  if(!sxGuestCohostPeer)return;
+  if(sig.signal_type==='cohost-offer'&&sig.payload){
+    await sxGuestCohostPeer.setRemoteDescription({type:sig.payload.type,sdp:sig.payload.sdp});
+    for(const c of sxGuestCohostPendingIce){try{await sxGuestCohostPeer.addIceCandidate(c);}catch(e){}}
+    sxGuestCohostPendingIce=[];
+    const answer=await sxGuestCohostPeer.createAnswer();await sxGuestCohostPeer.setLocalDescription(answer);
+    await sendStudentXCohostGuestSignal('cohost-answer',{type:answer.type,sdp:answer.sdp});
+  }else if(sig.signal_type==='cohost-candidate'&&sig.payload){
+    const c=new RTCIceCandidate(sig.payload);
+    if(!sxGuestCohostPeer.remoteDescription)sxGuestCohostPendingIce.push(c);else await sxGuestCohostPeer.addIceCandidate(c);
+  }else if(sig.signal_type==='cohost-hangup')closeStudentXCohostGuest();
+}
+async function sendStudentXCohostGuestSignal(type,payload){
+  if(!sxGuestCohostSession)return;
+  const r=await supabaseClient.from('live_signals').insert({room_id:sxGuestCohostSession.room_id,session_id:sxGuestCohostSession.id,sender_id:currentUser.id,receiver_id:sxGuestCohostSession.user_id,signal_type:type,payload});
+  if(r.error)console.error('Co-host guest signal:',r.error);
+}
+function closeStudentXCohostGuest(){
+  if(sxGuestCohostPeer){try{sxGuestCohostPeer.close();}catch(e){}sxGuestCohostPeer=null;}
+  if(sxGuestCohostStream){sxGuestCohostStream.getTracks().forEach(t=>t.stop());sxGuestCohostStream=null;}
+  const preview=document.getElementById('sxGuestCohostPreview');if(preview){preview.srcObject=null;preview.style.display='none';}
+  sxGuestCohostPendingIce=[];
+}
+
 async function createStudentXHostOffer(viewerId){
   if(!sxHostStream||sxHostPeers[viewerId])return;
   const peer=new RTCPeerConnection(sxRtcConfig);sxHostPeers[viewerId]=peer;sxHostPendingIce[viewerId]=[];
-  sxHostStream.getTracks().forEach(t=>peer.addTrack(t,sxHostStream));
+  const broadcast=createStudentXHostBroadcastStream();
+  broadcast.getTracks().forEach(t=>peer.addTrack(t,broadcast));
   peer.onicecandidate=e=>{if(e.candidate)sendStudentXHostSignal(viewerId,'candidate',e.candidate.toJSON());};
   peer.onconnectionstatechange=()=>{if(['failed','closed','disconnected'].includes(peer.connectionState))removeStudentXHostPeer(viewerId);};
   const offer=await peer.createOffer();await peer.setLocalDescription(offer);
@@ -642,12 +873,19 @@ async function endStudentXHosting(){
   const session=sxHostSession;sxHostSession=null;
   const upd=await supabaseClient.from('live_sessions').update({status:'ended',ended_at:new Date().toISOString(),viewer_count:0}).eq('id',session.id).eq('user_id',currentUser.id);
   if(upd.error)console.error('End live update:',upd.error);
+  if(sxHostCohostId)await sendStudentXCohostHostSignal(sxHostCohostId,'cohost-hangup',null);
+  closeStudentXHostCohost(false);
+  if(sxHostCohostChannel){await supabaseClient.removeChannel(sxHostCohostChannel);sxHostCohostChannel=null;}
+  if(sxHostBroadcastFrame)cancelAnimationFrame(sxHostBroadcastFrame);
+  if(sxHostBroadcastStream){sxHostBroadcastStream.getTracks().forEach(t=>t.stop());sxHostBroadcastStream=null;}
+  if(sxHostBroadcastAudioContext){await sxHostBroadcastAudioContext.close().catch(()=>{});sxHostBroadcastAudioContext=null;sxHostBroadcastAudioDestination=null;}
   for(const id of Object.keys(sxHostPeers))removeStudentXHostPeer(id);
   if(sxHostSignalChannel){await supabaseClient.removeChannel(sxHostSignalChannel);sxHostSignalChannel=null;}
   if(sxHostChatChannel){await supabaseClient.removeChannel(sxHostChatChannel);sxHostChatChannel=null;}
   if(sxHostTimer){clearInterval(sxHostTimer);sxHostTimer=null;}
   if(sxHostCountTimer){clearInterval(sxHostCountTimer);sxHostCountTimer=null;}
   if(sxHostStream){sxHostStream.getTracks().forEach(t=>t.stop());sxHostStream=null;}
+  sxHostCohostRequests=[];renderStudentXHostCohostRequests();
   document.getElementById('sxHostVideo').srcObject=null;document.getElementById('sxHostRoom').classList.remove('active');
   if(document.getElementById('liveTab').classList.contains('active'))await loadLiveFeed();
 }
