@@ -115,6 +115,10 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
 .sx-host-live-info b{color:#ff6079}
 .sx-host-chat{position:absolute;left:12px;right:80px;bottom:105px;max-height:27%;overflow:auto;display:flex;flex-direction:column;gap:6px;z-index:3}
 .sx-host-chat div{background:#0009;border-radius:14px;padding:7px 10px;font-size:12px;overflow-wrap:anywhere}
+.sx-host-chat{bottom:132px;max-height:24%}
+.sx-host-chat-compose{position:absolute;left:12px;right:12px;bottom:70px;display:flex;gap:8px;z-index:5}
+.sx-host-chat-compose input{flex:1;min-width:0;border:1px solid #ffffff55;border-radius:24px;background:#141414dd;padding:11px 15px;color:#fff;font-size:13px;outline:none}
+.sx-host-chat-compose button{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:#dc2743;color:#fff}
 .sx-host-controls{position:absolute;left:12px;right:12px;bottom:20px;display:flex;justify-content:center;gap:12px;z-index:4}
 .sx-host-controls button{border:0;border-radius:22px;padding:12px 15px;background:#222;color:#fff;font-weight:600}
 .sx-host-controls .sx-host-end{background:#dc2743}
@@ -191,7 +195,11 @@ html, body { width: 100%; height: 100%; background: var(--sx-bg); color: #fff; o
   <video id="sxHostCohostVideo" autoplay playsinline></video>
 
   <div id="sxHostStatus" class="sx-host-status">You are live. Waiting for viewers...</div>
-  <div id="sxHostChat" class="sx-host-chat"></div>
+  <div id="sxHostChat" class="sx-host-chat" aria-live="polite"></div>
+  <form class="sx-host-chat-compose" onsubmit="sendStudentXHostChat(event)">
+    <input id="sxHostChatInput" maxlength="500" placeholder="Write a comment..." autocomplete="off" aria-label="Write a live comment">
+    <button type="submit" aria-label="Send comment"><i class="fas fa-paper-plane"></i></button>
+  </form>
   <div class="sx-host-controls">
     <button id="sxHostMic" onclick="toggleStudentXHostMic()"><i class="fas fa-microphone"></i> Mic</button>
     <button onclick="switchStudentXHostCamera()"><i class="fas fa-camera-rotate"></i> Flip</button>
@@ -865,6 +873,22 @@ function appendStudentXHostChat(message,profile){
   const row=document.createElement('div');const name=(profile&&(profile.full_name||profile.username))||'StudentX User';
   const strong=document.createElement('b');strong.textContent=name+' ';const span=document.createElement('span');span.textContent=message.content||'';
   row.append(strong,span);box.appendChild(row);box.scrollTop=box.scrollHeight;
+}
+async function sendStudentXHostChat(e){
+  e.preventDefault();
+  if(!sxHostSession||!currentUser)return;
+  const input=document.getElementById('sxHostChatInput');
+  const content=input.value.trim();
+  if(!content)return;
+  input.value='';
+  const result=await supabaseClient.from('live_chat_messages').insert({
+    room_id:sxHostSession.room_id,user_id:currentUser.id,content,message_type:'text'
+  });
+  if(result.error){
+    console.error('Host live comment:',result.error);
+    input.value=content;
+    alert('Comment could not be sent. Please try again.');
+  }
 }
 async function updateStudentXHostViewerCount(){
   if(!sxHostSession)return;
