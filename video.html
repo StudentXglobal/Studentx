@@ -562,13 +562,14 @@ async function toggleStudentXGiftPanel(){
   if(!panel.classList.contains('show'))return;
   const grid=document.getElementById('sxWatchGiftGrid');
   grid.innerHTML='<span style="grid-column:1/-1;color:#bbb;font-size:12px">Loading gifts…</span>';
-  const [catalog,wallet]=await Promise.all([
+  const [catalog,profile]=await Promise.all([
     supabaseClient.from('live_gift_catalog').select('id,name,icon,price').eq('is_active',true).order('sort_order'),
-    supabaseClient.from('live_wallets').select('coins').eq('user_id',currentUser.id).maybeSingle()
+    supabaseClient.from('profiles').select('coin_balance').eq('id',currentUser.id).maybeSingle()
   ]);
   if(catalog.error){console.error('Gift catalogue:',catalog.error);grid.innerHTML='<span style="grid-column:1/-1;color:#ff9aaa;font-size:12px">Could not load gifts.</span>';return;}
+  if(profile.error){console.error('Gift coin balance:',profile.error);grid.innerHTML='<span style="grid-column:1/-1;color:#ff9aaa;font-size:12px">Could not load your coin balance.</span>';return;}
   sxWatchGiftCatalog=catalog.data||[];
-  sxWatchGiftBalance=Number(wallet.data?.coins||0);
+  sxWatchGiftBalance=Number(profile.data?.coin_balance||0);
   document.getElementById('sxWatchGiftBalance').textContent='Coins: '+sxWatchGiftBalance.toLocaleString();
   grid.innerHTML='';
   sxWatchGiftCatalog.forEach(gift=>{
@@ -595,7 +596,9 @@ async function sendStudentXLiveGift(gift,button){
     message_type:'gift',gift_name:gift.name,gift_coins:Number(gift.price)
   });
   if(note.error)console.warn('Gift chat notification:',note.error);
-  sxWatchGiftBalance-=Number(gift.price);
+  const balance=await supabaseClient.from('profiles').select('coin_balance').eq('id',currentUser.id).maybeSingle();
+  if(balance.error){console.error('Refresh live gift balance:',balance.error);alert('Gift sent, but balance refresh failed. Reopen the gift panel to refresh.');}
+  else sxWatchGiftBalance=Number(balance.data?.coin_balance||0);
   document.getElementById('sxWatchGiftBalance').textContent='Coins: '+sxWatchGiftBalance.toLocaleString();
   document.querySelectorAll('.sx-gift-choice').forEach(el=>{
     const price=Number((el.querySelector('small')?.textContent||'').replace(/[^0-9]/g,''));
