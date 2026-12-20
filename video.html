@@ -943,7 +943,7 @@ function appendStudentXHostChat(message,profile){
   const strong=document.createElement('b');strong.textContent=name+' ';const span=document.createElement('span');span.textContent=message.content||'';
   row.append(strong,span);box.appendChild(row);box.scrollTop=box.scrollHeight;
 }
-async function sendStudentXHostChat(e){
+async async function sendStudentXHostChat(e){
   e.preventDefault();
   if(!sxHostSession||!currentUser)return;
   const input=document.getElementById('sxHostChatInput');
