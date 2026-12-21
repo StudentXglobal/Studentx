@@ -558,8 +558,8 @@ async function showSuggestions(){
     var peopleRes = await peopleReq;
 
     var people = (peopleRes.data || [])
-        .filter(function(u){ return !followingIds.has(u.id) && !blockedIds.has(u.id); })
-        .slice(0, 10);
+        .filter(function(u){ return !blockedIds.has(u.id); })
+        .slice(0, 100);
 
     var groupsRes = await supabaseClient.from("groups").select("*").eq("privacy", "public").order("created_at", { ascending:false }).limit(6);
     var groups = groupsRes.data || [];
