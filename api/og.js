@@ -12,7 +12,7 @@
 
 import { ImageResponse } from "@vercel/og";
 import { BRAND, resolveContent, COVER_FALLBACKS } from "./og-config.js";
-import { buildCard } from "./og-card.js";
+import { buildCard, buildLogoCard } from "./og-card.js";
 
 const CACHE = "public, max-age=3600, s-maxage=600, stale-while-revalidate=86400";
 
@@ -21,24 +21,11 @@ export default async function handler(req, res) {
   const type = (url.searchParams.get("type") || "").toLowerCase();
   const id = url.searchParams.get("id") || "";
 
-  // No type/id → render the default branded card (used by static pages
-  // like index.html that just need a generic StudentX preview image).
+  // No type/id → render the big branded logo card (shown when a plain
+  // StudentX link is shared on WhatsApp / X / Facebook). Big gradient
+  // "X" mark on deep navy — premium link-preview style.
   if (!type || !id) {
-    const typeMeta = {
-      label: BRAND.tagline,
-      accent: [BRAND.gradA, BRAND.gradB],
-      icon: "✦",
-    };
-    const data = {
-      title: "StudentX — The Global Student Network",
-      description: "Where students connect and grow.",
-      author: BRAND.name,
-      extra: BRAND.domain,
-      image: null,
-    };
-    const cover = pickFallback("default", "home");
-    const card = buildCard({ data, typeMeta, isError: false, cover });
-    return sendImage(res, card);
+    return sendImage(res, buildLogoCard());
   }
 
   const resolved = await resolveContent(type, id);
