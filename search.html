@@ -553,7 +553,7 @@ async function showSuggestions(){
 
     var sponsored = await loadSponsored(3);
 
-    var peopleReq = supabaseClient.from("profiles").select("id,full_name,username,avatar_url,university,verified").limit(60);
+    var peopleReq = supabaseClient.from("profiles").select("id,full_name,username,avatar_url,university,verified").limit(200);
     if (currentUser) peopleReq = peopleReq.neq("id", currentUser.id);
     var peopleRes = await peopleReq;
 
