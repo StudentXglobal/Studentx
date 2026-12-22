@@ -1,0 +1,16 @@
+{
+  "appId": "com.tsirma.studentx",
+  "appName": "StudentX",
+  "webDir": "www",
+  "server": {
+    "url": "https://studentx.com.ng",
+    "cleartext": false,
+    "allowNavigation": [
+      "studentx.com.ng",
+      "www.studentx.com.ng"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
