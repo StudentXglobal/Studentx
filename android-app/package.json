@@ -1,0 +1,17 @@
+{
+  "name": "studentx-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StudentX Android application wrapper",
+  "scripts": {
+    "android": "cap sync android",
+    "build": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
