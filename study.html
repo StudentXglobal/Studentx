@@ -476,8 +476,9 @@ function showStudyCourse(courseId) {
     ${S.isStudyHubAdmin?`<h3 style="margin:18px 0 8px">Admin · Add a lesson</h3>
     <form id="studyLessonForm"><label class="meta">Lesson title</label><input name="title" required maxlength="140" placeholder="Lesson title">
     <label class="meta">Description</label><textarea name="description" rows="2" maxlength="1000" placeholder="What will students learn?"></textarea>
-    <label class="meta">Video URL (HTTPS)</label><input name="video_url" type="url" required placeholder="https://...">
-    <label class="meta">Provider</label><select name="video_provider"><option value="youtube">YouTube</option><option value="vimeo">Vimeo</option><option value="facebook">Facebook</option><option value="external">Direct MP4</option><option value="supabase">Supabase Storage</option></select>
+    <label class="meta">Video source</label><select name="video_source" id="studyVideoSource"><option value="youtube">YouTube link</option><option value="upload">Upload from phone</option></select>
+    <div id="studyYoutubeField"><label class="meta">YouTube URL</label><input name="video_url" type="url" placeholder="https://www.youtube.com/watch?v=..."></div>
+    <div id="studyUploadField" hidden><label class="meta">Choose video from phone</label><input name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"><p class="note">MP4, WebM or MOV · maximum 200 MB.</p></div>
     <label class="meta">Duration (minutes)</label><input name="duration" type="number" min="0" value="0">
     <label><input name="published" type="checkbox" checked> Publish immediately</label>
     <button class="btn primary" type="submit">Save lesson</button></form>`:''}
@@ -668,35 +669,23 @@ async function openStudyLesson(lessonId) {
 
   const provider = String(lesson.video_provider || "external").toLowerCase();
   const video = String(lesson.video_url || "").trim();
-  const isFacebook = provider === "facebook" || /(?:facebook\.com|fb\.watch)\//i.test(video);
-  // Facebook URLs must use the Facebook embed player even if an older lesson was saved as "external".
-  const isDirect = (provider === "external" || provider === "supabase") && !isFacebook;
+  const isDirect = provider === "external" || provider === "supabase";
   const isYouTube = provider === "youtube";
-  const isVimeo = provider === "vimeo";
   const durationReady = Number(lesson.duration_seconds) > 0;
-  const canTrack = durationReady && (isDirect || isFacebook || isYouTube || isVimeo);
-  let youtubeId = "";
-  let vimeoId = "";
-  if (isYouTube) {
-    const match = video.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/i);
-    youtubeId = match?.[1] || "";
-  } else if (isVimeo) {
-    const match = video.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
-    vimeoId = match?.[1] || "";
-  }
-  const providerValid = isDirect || (isFacebook && /(?:facebook\.com|fb\.watch)\//i.test(video)) || (isYouTube && !!youtubeId) || (isVimeo && !!vimeoId);
+  const canTrack = durationReady && (isDirect || isYouTube);
+  const match = isYouTube ? video.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([\w-]{6,})/i) : null;
+  const youtubeId = match?.[1] || "";
+  const providerValid = (isDirect && /^https:\/\//i.test(video)) || (isYouTube && !!youtubeId);
   const statusText = !durationReady
     ? "This lesson needs its duration set by the instructor before it can count toward a certificate."
     : !providerValid
-      ? "This video link is invalid or the selected video provider does not match the link."
+      ? "This video link is invalid. Ask the instructor to update it."
       : "Play the video. Watch time is recorded while playback is active; 90% is required.";
 
   $("#modalRoot").innerHTML = '<div class="overlay" data-act="close-modal"><div class="modal mwrap" role="dialog" aria-modal="true"><button class="iconbtn mclose" data-act="close-modal">×</button><div class="mbody"><h2>' + esc(lesson.title) + '</h2><p class="meta">' + esc(lesson.description || "") + '</p>' +
-    (isDirect ? '<video id="studyLessonVideo" controls playsinline style="width:100%;max-height:55vh;background:#000" src="' + esc(video) + '"></video>' :
-      isFacebook ? '<div id="studyFacebookPlayer" class="fb-video" data-href="' + esc(video) + '" data-width="640" data-allowfullscreen="true" data-show-text="false"></div>' :
+    (isDirect ? '<video id="studyLessonVideo" controls playsinline preload="metadata" style="width:100%;max-height:55vh;background:#000" src="' + esc(video) + '"></video>' :
       isYouTube && youtubeId ? '<div id="studyLessonFrame" style="width:100%;aspect-ratio:16/9;background:#000"></div>' :
-      isVimeo && vimeoId ? '<iframe id="studyLessonFrame" title="Video lesson" src="https://player.vimeo.com/video/' + encodeURIComponent(vimeoId) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>' :
-      '<iframe title="Video lesson" src="' + esc(video) + '" style="width:100%;aspect-ratio:16/9;border:0" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>') +
+      '<p class="note">This lesson has no supported video source. Please contact the instructor.</p>') +
     '<p class="note" id="lessonWatchStatus">' + statusText + '</p></div></div></div>';
 
   const status = $("#lessonWatchStatus");
@@ -721,87 +710,39 @@ async function openStudyLesson(lessonId) {
     media.addEventListener("play", () => startTracking(media));
     media.addEventListener("pause", () => { if (!media.ended) pauseTracking(); });
     media.addEventListener("ended", finishTracking);
+    media.addEventListener("error", () => { if (status) status.textContent = "This uploaded video could not be played. Try an MP4 video encoded with H.264."; });
     return;
   }
 
   try {
-    if (isFacebook) {
-      const FB = await loadStudyFacebookSdk();
-      const playerElement = $("#studyFacebookPlayer");
-      if (!playerElement) return;
-      let playerInstance = null;
-      let paused = true;
-      let ended = false;
-      const media = makeStudyIframeMedia(
-        () => playerInstance.getCurrentPosition(),
-        seconds => { playerInstance.seek(seconds); return Promise.resolve(); },
-        () => paused,
-        () => ended
-      );
-      const readyHandler = msg => {
-        // Facebook's XFBML ready event does not consistently include the DOM id.
-        // This modal contains only one Facebook player, so accept its video instance.
-        if (msg.type !== "video" || !msg.instance) return;
-        playerInstance = msg.instance;
-        playerInstance.subscribe("startedPlaying", () => { paused = false; ended = false; startTracking(media); });
-        playerInstance.subscribe("paused", () => { paused = true; pauseTracking(); });
-        playerInstance.subscribe("finishedPlaying", () => { paused = true; ended = true; finishTracking(); });
-        playerInstance.subscribe("error", () => { if (status) status.textContent = "Facebook could not play this video. Make sure the Facebook video is public and embeddable."; });
-        if (status) status.textContent = "Facebook player ready. Play the video to record lesson progress.";
-      };
-      FB.Event.subscribe("xfbml.ready", readyHandler);
-      FB.XFBML.parse(playerElement.parentElement);
-      window.setTimeout(() => {
-        if (!playerInstance && status) status.textContent = "Facebook player did not become ready. Check that the video is public and its URL can be embedded.";
-      }, 12000);
-    } else if (isYouTube) {
-      const YT = await loadStudyYouTubeApi();
-      if (!$("#studyLessonFrame")) return;
-      let player;
-      let media;
-      player = new YT.Player("studyLessonFrame", {
-        videoId: youtubeId,
-        playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 },
-        events: {
-          onReady: () => {
-            media = makeStudyIframeMedia(
-              () => Promise.resolve(player.getCurrentTime()),
-              seconds => { player.seekTo(seconds, true); return Promise.resolve(); },
-              () => player.getPlayerState() !== YT.PlayerState.PLAYING,
-              () => player.getPlayerState() === YT.PlayerState.ENDED
-            );
-            if (status) status.textContent = "YouTube player ready. Play to record your lesson progress.";
-          },
-          onStateChange: event => {
-            if (!media) return;
-            if (event.data === YT.PlayerState.PLAYING) startTracking(media);
-            else if (event.data === YT.PlayerState.PAUSED) pauseTracking();
-            else if (event.data === YT.PlayerState.ENDED) finishTracking();
-          },
-          onError: () => { if (status) status.textContent = "YouTube could not play this video. Check the video privacy and embed settings."; }
-        }
-      });
-    } else if (isVimeo) {
-      const Vimeo = await loadStudyVimeoApi();
-      const iframe = $("#studyLessonFrame");
-      if (!iframe) return;
-      const player = new Vimeo.Player(iframe);
-      let paused = true;
-      let ended = false;
-      const media = makeStudyIframeMedia(
-        () => player.getCurrentTime(),
-        seconds => player.setCurrentTime(seconds),
-        () => paused,
-        () => ended
-      );
-      player.on("play", () => { paused = false; ended = false; startTracking(media); });
-      player.on("pause", () => { paused = true; pauseTracking(); });
-      player.on("ended", () => { paused = true; ended = true; finishTracking(); });
-      await player.ready();
-      if (status) status.textContent = "Vimeo player ready. Play to record your lesson progress.";
-    }
+    const YT = await loadStudyYouTubeApi();
+    if (!$("#studyLessonFrame")) return;
+    let player;
+    let media;
+    player = new YT.Player("studyLessonFrame", {
+      videoId: youtubeId,
+      playerVars: { playsinline: 1, rel: 0, enablejsapi: 1 },
+      events: {
+        onReady: () => {
+          media = makeStudyIframeMedia(
+            () => Promise.resolve(player.getCurrentTime()),
+            seconds => { player.seekTo(seconds, true); return Promise.resolve(); },
+            () => player.getPlayerState() !== YT.PlayerState.PLAYING,
+            () => player.getPlayerState() === YT.PlayerState.ENDED
+          );
+          if (status) status.textContent = "YouTube player ready. Play to record your lesson progress.";
+        },
+        onStateChange: event => {
+          if (!media) return;
+          if (event.data === YT.PlayerState.PLAYING) startTracking(media);
+          else if (event.data === YT.PlayerState.PAUSED) pauseTracking();
+          else if (event.data === YT.PlayerState.ENDED) finishTracking();
+        },
+        onError: () => { if (status) status.textContent = "YouTube could not play this video. Check that embedding is allowed."; }
+      }
+    });
   } catch (error) {
-    console.error("StudyHub embedded player:", error);
+    console.error("StudyHub video player:", error);
     if (status) status.textContent = "Could not initialise this video player. Please reload the lesson.";
   }
 }
@@ -1900,6 +1841,16 @@ document.addEventListener("click", e => {
 });
 function viewLibraryKeep() { document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.lib.type)); }
 document.addEventListener("change", e => {
+  if(e.target.id==="studyVideoSource"){
+    const upload=e.target.value==="upload";
+    $("#studyYoutubeField").hidden=upload;
+    $("#studyUploadField").hidden=!upload;
+    const urlInput=document.querySelector('#studyLessonForm [name="video_url"]');
+    const fileInput=document.querySelector('#studyLessonForm [name="video_file"]');
+    if(urlInput)urlInput.required=!upload;
+    if(fileInput)fileInput.required=upload;
+    return;
+  }
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   S.lib[f] = e.target.value; fetchLib();
 });
@@ -1908,16 +1859,51 @@ document.addEventListener("submit", async e => {
   if(e.target.id==="studyLessonForm"){
     e.preventDefault();
     if(!S.isStudyHubAdmin||!S.activeCourseId)return;
-    const fd=new FormData(e.target), title=String(fd.get("title")||"").trim(), url=String(fd.get("video_url")||"").trim();
-    if(!title||!url.startsWith("https://")){toast("Enter a lesson title and valid HTTPS video URL.");return;}
-    const provider=String(fd.get("video_provider")||"youtube");
-    if(provider==="youtube"&&!/(youtu\.be\/|youtube\.com\/)/i.test(url)){toast("Enter a valid YouTube URL.");return;}
-    if(provider==="vimeo"&&!/vimeo\.com\//i.test(url)){toast("Enter a valid Vimeo URL.");return;}
-    if(provider==="facebook"&&!/(facebook\.com|fb\.watch)\//i.test(url)){toast("Enter a valid Facebook video URL.");return;}
-    const ins=await sb.from("studyhub_lessons").insert({course_id:S.activeCourseId,title,description:String(fd.get("description")||"").trim()||null,video_url:url,video_provider:provider,lesson_order:S.lessonData.filter(l=>l.course_id===S.activeCourseId).length+1,duration_seconds:Math.max(0,Number(fd.get("duration")||0))*60,is_published:fd.get("published")==="on",created_by:user().id}).select().single();
-    if(ins.error){toast(errMsg(ins.error));return;}
-    toast("Lesson saved.");
-    await loadStudyCourses();showStudyCourse(S.activeCourseId);
+    const form=e.target, fd=new FormData(form), title=String(fd.get("title")||"").trim();
+    const source=String(fd.get("video_source")||"youtube");
+    const file=form.querySelector('input[name="video_file"]').files[0];
+    let url=String(fd.get("video_url")||"").trim(), provider="youtube", durationSeconds=Math.max(0,Number(fd.get("duration")||0))*60;
+    if(!title){toast("Enter a lesson title.");return;}
+    if(source==="youtube"){
+      if(!/^https:\/\//i.test(url)||!/(youtu\.be\/|youtube(?:-nocookie)?\.com\/)/i.test(url)){toast("Enter a valid YouTube URL.");return;}
+      if(!durationSeconds){toast("Enter the video duration in minutes so watch progress can be tracked.");return;}
+    }else{
+      if(!file){toast("Choose a video from your phone.");return;}
+      const allowed=["video/mp4","video/webm","video/quicktime"];
+      if(!allowed.includes(file.type)){toast("Choose an MP4, WebM or MOV video.");return;}
+      if(!file.size||file.size>200*1024*1024){toast("Video must be greater than 0 bytes and no larger than 200 MB.");return;}
+      provider="supabase";
+      if(!durationSeconds){
+        try{
+          const tempUrl=URL.createObjectURL(file), probe=document.createElement("video");
+          durationSeconds=await new Promise((resolve,reject)=>{
+            probe.preload="metadata";probe.onloadedmetadata=()=>resolve(Math.ceil(probe.duration));probe.onerror=()=>reject(new Error("Could not read video duration."));
+            probe.src=tempUrl;
+          });
+          URL.revokeObjectURL(tempUrl);
+        }catch(_){toast("Enter the video duration in minutes.");return;}
+      }
+    }
+    const btn=form.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent=source==="upload"?"Uploading video...":"Saving lesson...";
+    let uploadedPath=null;
+    try{
+      if(source==="upload"){
+        const uid=user().id, ext=(file.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"");
+        const slug=(title.normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48)||"lesson");
+        uploadedPath=uid+"/studyhub/"+Date.now()+"-"+slug+"."+ext;
+        const up=await sb.storage.from("videos").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+        if(up.error)throw up.error;
+        url=sb.storage.from("videos").getPublicUrl(uploadedPath).data.publicUrl;
+      }
+      const ins=await sb.from("studyhub_lessons").insert({course_id:S.activeCourseId,title,description:String(fd.get("description")||"").trim()||null,video_url:url,video_provider:provider,lesson_order:S.lessonData.filter(l=>l.course_id===S.activeCourseId).length+1,duration_seconds:durationSeconds,is_published:fd.get("published")==="on",created_by:user().id}).select().single();
+      if(ins.error)throw ins.error;
+      uploadedPath=null;
+      toast("Lesson saved successfully.");
+      await loadStudyCourses();showStudyCourse(S.activeCourseId);
+    }catch(err){
+      if(uploadedPath){const rm=await sb.storage.from("videos").remove([uploadedPath]);if(rm.error)console.warn("Video upload cleanup:",rm.error);}
+      toast(errMsg(err));
+    }finally{btn.disabled=false;btn.textContent="Save lesson";}
   }
   if (e.target.id === "homeSearch") { e.preventDefault(); S.lib.q = new FormData(e.target).get("q").trim(); S.lib.status = "idle"; go("library"); }
   if (e.target.id === "libSearch") { e.preventDefault(); S.lib.q = $("#libQ").value.trim(); fetchLib(); }
