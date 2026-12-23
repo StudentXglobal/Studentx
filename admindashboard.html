@@ -1383,23 +1383,42 @@ function reloadSection(){ if (current) { refreshBadges(); openSection(current); 
 async function adminLogout(){ try { await sb.auth.signOut(); } catch (e) {} sessionStorage.removeItem("sx_admin_ok"); location.href = "login.html"; }
 
 function gate(html){ $("gate").hidden = false; $("gate").innerHTML = '<div class="gbox">' + html + '</div>'; }
+window.studentxAdminCaptchaToken = "";
+function onStudentXAdminCaptchaSuccess(token){ window.studentxAdminCaptchaToken = token || ""; }
+function onStudentXAdminCaptchaExpired(){ window.studentxAdminCaptchaToken = ""; }
 function needsReverify(){
   var prov = (me.app_metadata && me.app_metadata.provider) || "";
-  if (prov !== "email") return false;
-  return Date.now() - (+sessionStorage.getItem("sx_admin_ok") || 0) > 30 * 60 * 1000;
+  return prov === "email";
 }
 function reverify(){
   return new Promise(function(resolve){
-    gate('<div class="gi"><i class="fas fa-lock"></i></div><h2>Confirm it\'s you</h2><p>Enter the password for <b>' + esc(adminEmail) + '</b> to open the admin console.</p><input id="gPass" type="password" placeholder="Account password"><button class="btn main" style="width:100%;justify-content:center" id="gGo">Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
+    gate('<div class="gi"><i class="fas fa-shield-halved"></i></div><h2>Admin security check</h2><p>Complete Cloudflare Bot Protection and confirm your password to access the Admin Dashboard.</p><input id="gPass" type="password" placeholder="Account password"><div class="captcha-wrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXAdminCaptchaSuccess" data-expired-callback="onStudentXAdminCaptchaExpired" data-error-callback="onStudentXAdminCaptchaExpired"></div></div><button class="btn main" style="width:100%;justify-content:center" id="gGo">Verify & Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
     function go(){
-      var pw = $("gPass").value; if (!pw) return;
+      var pw = $("gPass").value;
+      if (!pw) { $("gErr").textContent = "Enter your account password."; return; }
+      var captchaToken = window.studentxAdminCaptchaToken || "";
+      if (!captchaToken) { $("gErr").textContent = "Please complete Cloudflare Bot Protection."; return; }
       $("gGo").disabled = true;
-      sb.auth.signInWithPassword({ email: adminEmail, password: pw }).then(function(r){
-        if (r.error) { $("gErr").textContent = "Incorrect password."; $("gGo").disabled = false; return; }
-        sessionStorage.setItem("sx_admin_ok", String(Date.now())); resolve();
+      sb.auth.signInWithPassword({ email: adminEmail, password: pw, options: { captchaToken: captchaToken } }).then(function(r){
+        if (r.error) {
+          $("gErr").textContent = r.error.message || "Verification failed. Try again.";
+          $("gGo").disabled = false;
+          window.studentxAdminCaptchaToken = "";
+          if (window.turnstile) window.turnstile.reset();
+          return;
+        }
+        sessionStorage.setItem("sx_admin_ok", String(Date.now()));
+        resolve();
+      }).catch(function(e){
+        $("gErr").textContent = e.message || "Verification failed. Try again.";
+        $("gGo").disabled = false;
+        window.studentxAdminCaptchaToken = "";
+        if (window.turnstile) window.turnstile.reset();
       });
     }
-    $("gGo").onclick = go; $("gPass").addEventListener("keydown", function(e){ if (e.key === "Enter") go(); }); $("gPass").focus();
+    $("gGo").onclick = go;
+    $("gPass").addEventListener("keydown", function(e){ if (e.key === "Enter") go(); });
+    $("gPass").focus();
   });
 }
 async function boot(){
@@ -1429,5 +1448,6 @@ async function boot(){
 }
 boot();
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
