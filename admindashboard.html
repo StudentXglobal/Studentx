@@ -1385,29 +1385,16 @@ async function adminLogout(){ try { await sb.auth.signOut(); } catch (e) {} sess
 function gate(html){
   $("gate").hidden = false;
   $("gate").innerHTML = '<div class="gbox">' + html + '</div>';
-  renderStudentXAdminTurnstile();
+  if (!window.studentXTurnstileScriptLoaded) {
+    window.studentXTurnstileScriptLoaded = true;
+    var tsScript = document.createElement("script");
+    tsScript.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    tsScript.async = true;
+    tsScript.defer = true;
+    document.head.appendChild(tsScript);
+  }
 }
 window.studentxAdminCaptchaToken = "";
-window.studentXAdminTurnstileWidget = null;
-window.studentXTurnstileReady = false;
-function renderStudentXAdminTurnstile(){
-  var target = document.getElementById("adminTurnstile");
-  if (!target || !window.studentXTurnstileReady || !window.turnstile) return;
-  if (window.studentXAdminTurnstileWidget !== null) {
-    try { window.turnstile.remove(window.studentXAdminTurnstileWidget); } catch(e) {}
-    window.studentXAdminTurnstileWidget = null;
-  }
-  window.studentXAdminTurnstileWidget = window.turnstile.render(target, {
-    sitekey: "0x4AAAAAAGyo7iS54gnj26g",
-    callback: onStudentXAdminCaptchaSuccess,
-    "expired-callback": onStudentXAdminCaptchaExpired,
-    "error-callback": onStudentXAdminCaptchaExpired
-  });
-}
-function onStudentXTurnstileReady(){
-  window.studentXTurnstileReady = true;
-  renderStudentXAdminTurnstile();
-}
 function onStudentXAdminCaptchaSuccess(token){ window.studentxAdminCaptchaToken = token || ""; }
 function onStudentXAdminCaptchaExpired(){ window.studentxAdminCaptchaToken = ""; }
 function needsReverify(){
@@ -1416,7 +1403,7 @@ function needsReverify(){
 }
 function reverify(){
   return new Promise(function(resolve){
-    gate('<div class="gi"><i class="fas fa-shield-halved"></i></div><h2>Admin security check</h2><p>Complete Cloudflare Bot Protection and confirm your password to access the Admin Dashboard.</p><input id="gPass" type="password" placeholder="Account password"><div class="captcha-wrap" style="display:flex;justify-content:center;min-height:65px;margin:8px 0 14px"><div id="adminTurnstile"></div></div><button class="btn main" style="width:100%;justify-content:center" id="gGo">Verify & Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
+    gate('<div class="gi"><i class="fas fa-shield-halved"></i></div><h2>Admin security check</h2><p>Complete Cloudflare Bot Protection and confirm your password to access the Admin Dashboard.</p><input id="gPass" type="password" placeholder="Account password"><div class="captcha-wrap" style="display:flex;justify-content:center;min-height:65px;margin:8px 0 14px"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXAdminCaptchaSuccess" data-expired-callback="onStudentXAdminCaptchaExpired" data-error-callback="onStudentXAdminCaptchaExpired"></div></div><button class="btn main" style="width:100%;justify-content:center" id="gGo">Verify & Unlock</button><p id="gErr" style="color:#f87171;margin:12px 0 0"></p>');
     function go(){
       var pw = $("gPass").value;
       if (!pw) { $("gErr").textContent = "Enter your account password."; return; }
@@ -1472,6 +1459,6 @@ async function boot(){
 }
 boot();
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onStudentXTurnstileReady" async defer></script>
+
 </body>
 </html>
