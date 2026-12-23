@@ -623,18 +623,24 @@ function makeStudyIframeMedia(getTime, setTime, isPaused, isEnded) {
   };
 }
 function loadStudyFacebookSdk() {
-  if (window.FB?.Event && window.FB?.XFBML) return Promise.resolve(window.FB);
+  const initialise = () => {
+    if (!window.FB?.Event || !window.FB?.XFBML) return false;
+    if (!window.studyFacebookSdkInitialised) {
+      window.FB.init({ xfbml: false, version: "v22.0" });
+      window.studyFacebookSdkInitialised = true;
+    }
+    return true;
+  };
+  // The SDK may already have been loaded by another page component. Initialise it
+  // before returning; otherwise XFBML.ready may never fire for this lesson.
+  if (initialise()) return Promise.resolve(window.FB);
   if (window.studyFacebookSdkPromise) return window.studyFacebookSdkPromise;
   window.studyFacebookSdkPromise = new Promise((resolve, reject) => {
     const prior = window.fbAsyncInit;
     window.fbAsyncInit = () => {
       try { if (typeof prior === "function") prior(); } catch (_) {}
       try {
-        if (window.FB && !window.studyFacebookSdkInitialised) {
-          window.FB.init({ xfbml: true, version: "v22.0" });
-          window.studyFacebookSdkInitialised = true;
-        }
-        if (window.FB?.Event && window.FB?.XFBML) resolve(window.FB);
+        if (initialise()) resolve(window.FB);
         else reject(new Error("Facebook SDK did not initialise."));
       } catch (e) { reject(e); }
     };
@@ -733,7 +739,9 @@ async function openStudyLesson(lessonId) {
         () => ended
       );
       const readyHandler = msg => {
-        if (msg.type !== "video" || (msg.id && msg.id !== "studyFacebookPlayer")) return;
+        // Facebook's XFBML ready event does not consistently include the DOM id.
+        // This modal contains only one Facebook player, so accept its video instance.
+        if (msg.type !== "video" || !msg.instance) return;
         playerInstance = msg.instance;
         playerInstance.subscribe("startedPlaying", () => { paused = false; ended = false; startTracking(media); });
         playerInstance.subscribe("paused", () => { paused = true; pauseTracking(); });
