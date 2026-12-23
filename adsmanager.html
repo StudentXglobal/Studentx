@@ -42,8 +42,12 @@ small{color:#999}.danger{background:#b3263e}
   <div class="auth-card">
     <h2>Admin Authentication</h2>
     <p>Enter the admin password to access Ads Manager.</p>
-    <input type="password" id="adminPasswordInput" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter')verifyAdminPassword()">
-    <button onclick="verifyAdminPassword()">Unlock Ads Manager</button>
+    <input type="password" id="adminPasswordInput" placeholder="Enter your account password" onkeydown="if(event.key==='Enter')verifyAdminPassword()">
+    <div style="display:flex;justify-content:center;min-height:65px;margin:8px 0 14px">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onAdsManagerCaptchaSuccess" data-expired-callback="onAdsManagerCaptchaExpired" data-error-callback="onAdsManagerCaptchaExpired"></div>
+    </div>
+    <button id="adsUnlockBtn" onclick="verifyAdminPassword()">Verify &amp; Unlock Ads Manager</button>
+    <p id="authError" style="color:#f87171;font-size:12px;margin-top:10px"></p>
   </div>
 </div>
 
@@ -81,8 +85,11 @@ small{color:#999}.danger{background:#b3263e}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script>
-const ADMIN_PASSWORD = "adminpassword123";
 let user = null;
+window.studentxAdsCaptchaToken = "";
+function onAdsManagerCaptchaSuccess(token){ window.studentxAdsCaptchaToken = token || ""; }
+function onAdsManagerCaptchaExpired(){ window.studentxAdsCaptchaToken = ""; }
+function resetAdsCaptcha(){ window.studentxAdsCaptchaToken = ""; if(window.turnstile) window.turnstile.reset(); }
 let busyAdId = null;
 const msg = x => document.getElementById("msg").textContent = x;
 
@@ -109,23 +116,41 @@ async function init(){
   }
 
   document.getElementById("authModal").classList.add("show");
+  if (!window.studentXAdsTurnstileScriptLoaded) {
+    window.studentXAdsTurnstileScriptLoaded = true;
+    const ts = document.createElement("script");
+    ts.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    ts.async = true; ts.defer = true;
+    document.head.appendChild(ts);
+  }
   document.getElementById("adminPasswordInput").focus();
 }
 
-function verifyAdminPassword(){
+async function verifyAdminPassword(){
   const pwd = document.getElementById("adminPasswordInput").value;
-
-  if (pwd === ADMIN_PASSWORD){
+  const token = window.studentxAdsCaptchaToken || "";
+  const errorEl = document.getElementById("authError");
+  const btn = document.getElementById("adsUnlockBtn");
+  if (!pwd) { errorEl.textContent = "Enter your account password."; return; }
+  if (!token) { errorEl.textContent = "Please complete Cloudflare Bot Protection."; return; }
+  btn.disabled = true;
+  errorEl.textContent = "Verifying security...";
+  try {
+    const result = await supabaseClient.auth.signInWithPassword({
+      email: user.email, password: pwd, options: { captchaToken: token }
+    });
+    if (result.error) throw result.error;
     document.getElementById("authModal").classList.remove("show");
     document.getElementById("mainWrap").style.display = "block";
     loadAds();
-  } else {
-    alert("Incorrect Admin Password!");
+  } catch (err) {
+    errorEl.textContent = err.message || "Verification failed. Please try again.";
+    resetAdsCaptcha();
+    btn.disabled = false;
     document.getElementById("adminPasswordInput").value = "";
     document.getElementById("adminPasswordInput").focus();
   }
 }
-
 /* =========================================================
    CREATE AD
 ========================================================= */
