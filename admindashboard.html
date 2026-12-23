@@ -1382,8 +1382,32 @@ function route(){ var k = (location.hash || "#dashboard").slice(1); openSection(
 function reloadSection(){ if (current) { refreshBadges(); openSection(current); } }
 async function adminLogout(){ try { await sb.auth.signOut(); } catch (e) {} sessionStorage.removeItem("sx_admin_ok"); location.href = "login.html"; }
 
-function gate(html){ $("gate").hidden = false; $("gate").innerHTML = '<div class="gbox">' + html + '</div>'; }
+function gate(html){
+  $("gate").hidden = false;
+  $("gate").innerHTML = '<div class="gbox">' + html + '</div>';
+  renderStudentXAdminTurnstile();
+}
 window.studentxAdminCaptchaToken = "";
+window.studentXAdminTurnstileWidget = null;
+window.studentXTurnstileReady = false;
+function renderStudentXAdminTurnstile(){
+  var target = document.getElementById("adminTurnstile");
+  if (!target || !window.studentXTurnstileReady || !window.turnstile) return;
+  if (window.studentXAdminTurnstileWidget !== null) {
+    try { window.turnstile.remove(window.studentXAdminTurnstileWidget); } catch(e) {}
+    window.studentXAdminTurnstileWidget = null;
+  }
+  window.studentXAdminTurnstileWidget = window.turnstile.render(target, {
+    sitekey: "0x4AAAAAAGyo7iS54gnj26g",
+    callback: onStudentXAdminCaptchaSuccess,
+    "expired-callback": onStudentXAdminCaptchaExpired,
+    "error-callback": onStudentXAdminCaptchaExpired
+  });
+}
+function onStudentXTurnstileReady(){
+  window.studentXTurnstileReady = true;
+  renderStudentXAdminTurnstile();
+}
 function onStudentXAdminCaptchaSuccess(token){ window.studentxAdminCaptchaToken = token || ""; }
 function onStudentXAdminCaptchaExpired(){ window.studentxAdminCaptchaToken = ""; }
 function needsReverify(){
@@ -1404,7 +1428,7 @@ function reverify(){
           $("gErr").textContent = r.error.message || "Verification failed. Try again.";
           $("gGo").disabled = false;
           window.studentxAdminCaptchaToken = "";
-          if (window.turnstile) window.turnstile.reset();
+          if (window.turnstile && window.studentXAdminTurnstileWidget !== null) window.turnstile.reset(window.studentXAdminTurnstileWidget);
           return;
         }
         sessionStorage.setItem("sx_admin_ok", String(Date.now()));
@@ -1448,6 +1472,6 @@ async function boot(){
 }
 boot();
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onStudentXTurnstileReady" async defer></script>
 </body>
 </html>
