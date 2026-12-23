@@ -662,8 +662,9 @@ async function openStudyLesson(lessonId) {
 
   const provider = String(lesson.video_provider || "external").toLowerCase();
   const video = String(lesson.video_url || "").trim();
-  const isDirect = provider === "external" || provider === "supabase";
   const isFacebook = provider === "facebook" || /(?:facebook\.com|fb\.watch)\//i.test(video);
+  // Facebook URLs must use the Facebook embed player even if an older lesson was saved as "external".
+  const isDirect = (provider === "external" || provider === "supabase") && !isFacebook;
   const isYouTube = provider === "youtube";
   const isVimeo = provider === "vimeo";
   const durationReady = Number(lesson.duration_seconds) > 0;
