@@ -4,7 +4,12 @@
 ========================================================= */
 (function(){
   "use strict";
-  var sb = window.supabaseClient;
+  // supabase.js exposes the shared client as STUDENTX_SUPABASE.
+  // Keep the legacy alias as a fallback for older pages.
+  var sb = window.STUDENTX_SUPABASE || window.supabaseClient;
+  if (!sb) {
+    console.error("StudentX GameRoom: Supabase client is not initialized. Check supabase.js load order.");
+  }
   var GR = window.GameRoom = { me: null, profile: null, current: null, _seen: 0, _chan: null, _poll: null, _cb: null, _chain: Promise.resolve() };
 
   var AV = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#2a2a38"/><circle cx="50" cy="38" r="20" fill="#888"/><path d="M18 90c4-22 18-32 32-32s28 10 32 32" fill="#888"/></svg>');
