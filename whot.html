@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Whot - StudentX</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--bg:#0a0a0f;--card:rgba(255,255,255,.05);--border:rgba(255,255,255,.1);--accent:#dc2743;--grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Poppins,sans-serif}
+html,body{height:100%;background:radial-gradient(circle at 50% 0%,#1d1530 0%,#0a0a0f 60%);color:#fff;overflow:hidden}
+body{max-width:520px;margin:0 auto;position:relative}
+button{font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;padding:34px 14px 8px}
+.iconbtn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.ttl{font-size:18px;font-weight:800;flex:1}.ttl small{font-size:11px;font-weight:600;color:rgba(255,255,255,.5);margin-left:6px}
+.screen{padding:10px 18px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px}
+.panel h3{font-size:14px;margin-bottom:12px}
+.chips{display:flex;gap:8px;margin-bottom:14px}.chip{flex:1;padding:12px;border-radius:12px;border:1px solid var(--border);text-align:center;font-weight:700;font-size:13px;cursor:pointer;background:rgba(255,255,255,.04)}
+.chip.on{background:var(--grad);border-color:transparent}
+.btn{width:100%;padding:14px;border:0;border-radius:13px;background:var(--grad);font-weight:700;font-size:14px;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.1)}
+.rules{font-size:11.5px;line-height:1.7;color:rgba(255,255,255,.65)}.rules b{color:#fff}
+
+/* game */
+#game{height:calc(100% - 80px);display:flex;flex-direction:column;padding:0 10px 10px}
+.opps{display:flex;justify-content:center;gap:10px;padding:6px 0 4px;flex-wrap:wrap}
+.opp{min-width:92px;text-align:center;padding:8px 10px;border-radius:14px;background:var(--card);border:2px solid transparent}
+.opp.turn{border-color:#fbbf24;box-shadow:0 0 14px rgba(251,191,36,.35)}
+.opp .av{width:38px;height:38px;border-radius:50%;margin:0 auto 4px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-weight:800;overflow:hidden}
+.opp .av img{width:100%;height:100%;object-fit:cover}
+.opp b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px}
+.opp small{font-size:10.5px;color:rgba(255,255,255,.6)}
+.backs{display:flex;justify-content:center;margin-top:4px;height:22px}
+.backs i{width:15px;height:22px;border-radius:3px;background:linear-gradient(135deg,#7c1230,#dc2743);border:1px solid #fff3;margin-left:-8px}.backs i:first-child{margin-left:0}
+
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
+.piles{display:flex;align-items:center;gap:26px}
+.pilewrap{text-align:center;font-size:10px;color:rgba(255,255,255,.55)}
+.banner{min-height:26px;text-align:center;font-size:12.5px;font-weight:700;color:#fbbf24;padding:0 10px}
+.msg{min-height:34px;text-align:center;font-size:12px;color:rgba(255,255,255,.75);padding:0 14px;line-height:1.5}
+.shapechip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.12);margin-top:5px}
+
+.card{width:62px;height:92px;border-radius:9px;background:#fff;color:#111;position:relative;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,.45);user-select:none}
+.card .n{position:absolute;top:4px;left:6px;font-size:13px;font-weight:800;line-height:1}
+.card .n2{position:absolute;bottom:4px;right:6px;font-size:13px;font-weight:800;line-height:1;transform:rotate(180deg)}
+.card .s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+.card.back{background:linear-gradient(135deg,#7c1230,#dc2743 55%,#f09433);border:3px solid #fff}
+.card.back::after{content:"WHOT";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;letter-spacing:1px}
+.card.whot{background:linear-gradient(135deg,#111827,#3b0764)}
+.card.whot .s{font-size:15px;font-weight:800;color:#fff;letter-spacing:1px;flex-direction:column;gap:2px}
+.card.whot .n,.card.whot .n2{color:#fbbf24}
+.c-circle{color:#dc2743}.c-triangle{color:#16a34a}.c-cross{color:#7c3aed}.c-square{color:#2563eb}.c-star{color:#d97706}
+.card.big{width:74px;height:108px}.card.big .s{font-size:36px}
+#market{cursor:pointer}
+#market.can{outline:3px solid #fbbf24;box-shadow:0 0 16px rgba(251,191,36,.6)}
+.handwrap{padding:6px 0 0;border-top:1px solid var(--border)}
+.handlbl{font-size:11px;color:rgba(255,255,255,.55);padding:6px 6px 2px;display:flex;justify-content:space-between}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:14px 6px 6px;min-height:118px;scrollbar-width:none}
+.hand::-webkit-scrollbar{display:none}
+.hand .card{cursor:pointer;transition:transform .15s}
+.hand .card.ok{transform:translateY(-10px);outline:2px solid #fbbf24}
+.hand .card.no{opacity:.5}
+
+.ov{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:100%;max-width:340px;background:#17172b;border:1px solid var(--border);border-radius:20px;padding:22px;text-align:center}
+.modal h3{font-size:17px;margin-bottom:6px}.modal p{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:14px;line-height:1.5}
+.shapes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:6px}
+.shapes button{aspect-ratio:1;border-radius:12px;border:1px solid var(--border);background:#fff;font-size:24px;cursor:pointer}
+.skipbtn{margin:0 auto;display:block;padding:8px 16px;border-radius:14px;border:1px solid #fbbf24;background:none;color:#fbbf24;font-size:11px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="iconbtn" onclick="goBack()"><i class="fas fa-arrow-left"></i></div>
+  <div class="ttl">Whot <small id="modeLbl"></small></div>
+</div>
+
+<!-- mode chooser (when opened without ?mode=) -->
+<div id="chooser" class="screen" hidden>
+  <div class="panel"><h3>How do you want to play?</h3>
+    <button class="btn" style="margin-bottom:10px" onclick="location.search='?mode=ai'"><i class="fas fa-robot"></i> Play vs Computer</button>
+    <button class="btn ghost" onclick="location.search='?mode=online'"><i class="fas fa-users"></i> Play with Friends (Online)</button></div>
+</div>
+
+<!-- vs computer set-up -->
+<div id="aiSetup" class="screen" hidden>
+  <div class="panel"><h3>Computer opponents</h3>
+    <div class="chips" id="oppChips"><div class="chip on" data-n="1">1</div><div class="chip" data-n="2">2</div><div class="chip" data-n="3">3</div></div>
+    <button class="btn" id="aiStart">Start game</button></div>
+  <div class="panel rules"><h3>How Whot works</h3>
+    Play a card with the <b>same shape or number</b> as the top card. No card? Tap the market to pick one.<br>
+    <b>1</b> Hold On – play again · <b>2</b> Pick Two · <b>5</b> Pick Three · <b>8</b> Suspension – next player skips · <b>14</b> General Market – everyone else picks one · <b>20 Whot</b> – play anytime and call a shape.<br>
+    Beat a Pick Two with another 2, or a Pick Three with another 5, to pass it on (it stacks!). First to finish all cards wins. If the <b>market runs out</b>, cards are counted and the player with the <b>fewest cards</b> wins.</div>
+</div>
+
+<div id="lobby"></div>
+
+<div id="game" hidden>
+  <div class="opps" id="opps"></div>
+  <div class="center">
+    <div class="piles">
+      <div class="pilewrap"><div class="card back" id="market" onclick="onMarket()"></div><div id="marketN">Market</div></div>
+      <div class="pilewrap"><div id="discard"></div><div id="shapeLbl"></div></div>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="msg" id="msg"></div>
+    <button class="skipbtn" id="skipBtn" hidden onclick="skipIdle()">Skip idle player</button>
+  </div>
+  <div class="handwrap"><div class="handlbl"><span id="handName">Your cards</span><span id="handCount"></span></div><div class="hand" id="hand"></div></div>
+</div>
+
+<div class="ov" id="shapeModal" hidden><div class="modal"><h3>Whot! Call a shape</h3><p>The next player must play this shape (or another Whot).</p>
+  <div class="shapes" id="shapeBtns"></div></div></div>
+<div class="ov" id="endModal" hidden><div class="modal"><h3 id="endTitle"></h3><p id="endText"></p>
+  <button class="btn" id="againBtn" style="margin-bottom:10px">Play again</button><button class="btn ghost" onclick="goBack()">Back to games</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="game-room.js"></script>
+<script>
+/* ============================ ENGINE START ============================ */
+var SHAPES = ["circle","triangle","cross","square","star"];
+var NUMS = {
+  circle:[1,2,3,4,5,7,8,10,11,12,13,14], triangle:[1,2,3,4,5,7,8,10,11,12,13,14],
+  cross:[1,2,3,5,7,10,11,13,14], square:[1,2,3,5,7,10,11,13,14], star:[1,2,3,4,5,7,8]
+};
+var SPECIAL = { 1:1, 2:1, 5:1, 8:1, 14:1, 20:1 };
+
+function cardOf(cs){ var p = cs.split(":"); return { s: p[0], n: +p[1] }; }
+function makeDeck(){
+  var d = [];
+  SHAPES.forEach(function(s){ NUMS[s].forEach(function(n){ d.push(s + ":" + n); }); });
+  for (var i = 0; i < 5; i++) d.push("whot:20");
+  return d;
+}
+function shuffle(a){ for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function nextSeat(st, seat){ return (seat + 1) % st.n; }
+
+function newGame(n){
+  var deck = shuffle(makeDeck()), hands = [], i;
+  for (i = 0; i < n; i++) hands.push([]);
+  for (var r = 0; r < 6; r++) for (i = 0; i < n; i++) hands[i].push(deck.pop());
+  var first, guard = 0;
+  while (true) {                                   // the opening card must be a plain number card
+    first = deck.pop();
+    if (!SPECIAL[cardOf(first).n] || ++guard > 300) break;
+    deck.unshift(first);
+  }
+  return { n: n, hands: hands, market: deck, pile: [first], turn: 0, shape: cardOf(first).s, pending: 0, pendNum: 0, winner: null, last: null, lastAt: Date.now() };
+}
+/* Traditional rule: when the market is finished the game stops, cards are counted
+   ("check up") and the player with the FEWEST cards wins (ties: lowest card points). */
+function cardPoints(cs){ return cardOf(cs).n; }
+function finishByCount(st){
+  var best = -1, bc = 1e9, bp = 1e9;
+  for (var i = 0; i < st.n; i++) {
+    var c = st.hands[i].length, p = st.hands[i].reduce(function(a, x){ return a + cardPoints(x); }, 0);
+    if (c < bc || (c === bc && p < bp)) { best = i; bc = c; bp = p; }
+  }
+  st.winner = best; st.endReason = "market"; st.counts = st.hands.map(function(h){ return h.length; });
+  st.last = { seat: best, act: "count" };
+}
+function giveCards(st, seat, k){
+  var got = 0;
+  for (var i = 0; i < k; i++) { if (!st.market.length) { st.empty = true; break; } st.hands[seat].push(st.market.pop()); got++; }
+  return got;
+}
+function canPlay(st, cs){
+  var c = cardOf(cs);
+  if (st.pending > 0) return c.s !== "whot" && c.n === st.pendNum;          // only a counter is allowed
+  var top = cardOf(st.pile[st.pile.length - 1]);
+  if (c.s === "whot") return true;
+  if (c.s === st.shape) return true;
+  return top.s !== "whot" && c.n === top.n;
+}
+function playCard(st, seat, cs, call){
+  if (st.winner != null || st.turn !== seat) return { ok: false, msg: "Not your turn" };
+  var h = st.hands[seat], i = h.indexOf(cs);
+  if (i < 0) return { ok: false, msg: "You do not have that card" };
+  if (!canPlay(st, cs)) return { ok: false, msg: "You can't play that card now" };
+  var c = cardOf(cs);
+  if (c.s === "whot" && SHAPES.indexOf(call) < 0) return { ok: false, msg: "Choose a shape" };
+
+  h.splice(i, 1); st.pile.push(cs);
+  st.shape = c.s === "whot" ? call : c.s;
+  var info = { seat: seat, act: "play", card: cs, call: c.s === "whot" ? call : null, eff: null };
+  var again = false, skip = false;
+
+  if (h.length === 0) { st.winner = seat; st.last = info; st.lastAt = Date.now(); return { ok: true, won: true }; }
+
+  switch (c.n) {
+    case 1:  again = true; info.eff = "hold"; break;
+    case 2:  st.pending += 2; st.pendNum = 2; info.eff = "pick2"; break;
+    case 5:  st.pending += 3; st.pendNum = 5; info.eff = "pick3"; break;
+    case 8:  skip = true; info.eff = "skip"; break;
+    case 14: for (var k = 0; k < st.n; k++) if (k !== seat) giveCards(st, k, 1); again = true; info.eff = "market"; break;
+    case 20: info.eff = "whot"; break;
+  }
+  st.turn = again ? seat : (skip ? nextSeat(st, nextSeat(st, seat)) : nextSeat(st, seat));
+  st.last = info; st.lastAt = Date.now();
+  if (st.empty) { finishByCount(st); return { ok: true, won: true, counted: true }; }
+  return { ok: true };
+}
+function drawTurn(st, seat){
+  if (st.winner != null || st.turn !== seat) return { ok: false };
+  var k = st.pending > 0 ? st.pending : 1;
+  var got = giveCards(st, seat, k);
+  st.pending = 0; st.pendNum = 0;
+  st.last = { seat: seat, act: "draw", count: got };
+  st.lastAt = Date.now();
+  st.turn = nextSeat(st, seat);
+  if (st.empty || !st.market.length) { st.empty = true; finishByCount(st); return { ok: true, count: got, counted: true }; }
+  return { ok: true, count: got };
+}
+function aiChoose(st, seat){
+  var hand = st.hands[seat], playable = [];
+  hand.forEach(function(c){ if (playable.indexOf(c) < 0 && canPlay(st, c)) playable.push(c); });
+  if (!playable.length) return { act: "draw" };
+
+  var oppMin = 999;
+  for (var k = 0; k < st.n; k++) if (k !== seat) oppMin = Math.min(oppMin, st.hands[k].length);
+  var pool = playable.filter(function(c){ return cardOf(c).s !== "whot"; });
+  if (!pool.length) pool = playable;
+
+  var count = {};
+  hand.forEach(function(c){ var s = cardOf(c).s; if (s !== "whot") count[s] = (count[s] || 0) + 1; });
+
+  var best = null, bs = -1e9;
+  pool.forEach(function(c){
+    var cc = cardOf(c), sc = Math.random();
+    if (cc.s === "whot") sc -= 1;
+    else {
+      sc += (count[cc.s] || 0) * 0.25;
+      if (cc.n === 2 || cc.n === 5) sc += oppMin <= 2 ? 3 : 1.2;
+      if (cc.n === 14) sc += 1.4;
+      if (cc.n === 8) sc += oppMin <= 2 ? 2 : 0.8;
+      if (cc.n === 1) sc += 0.9;
+    }
+    if (sc > bs) { bs = sc; best = c; }
+  });
+
+  var call = null;
+  if (cardOf(best).s === "whot") {
+    var cnt = {}, bestShape = SHAPES[Math.floor(Math.random() * 5)], bc = -1;
+    hand.forEach(function(c){ if (c !== best) { var s = cardOf(c).s; if (s !== "whot") cnt[s] = (cnt[s] || 0) + 1; } });
+    SHAPES.forEach(function(s){ if ((cnt[s] || 0) > bc) { bc = cnt[s] || 0; bestShape = s; } });
+    call = bestShape;
+  }
+  return { act: "play", card: best, call: call };
+}
+function applyAi(st, seat){
+  var m = aiChoose(st, seat);
+  return m.act === "draw" ? drawTurn(st, seat) : playCard(st, seat, m.card, m.call);
+}
+/* ============================= ENGINE END ============================= */
+
+/* ============================== UI ============================== */
+var SYM = { circle: "●", triangle: "▲", cross: "✚", square: "■", star: "★" };
+var SHAPE_NAME = { circle: "Circle", triangle: "Triangle", cross: "Cross", square: "Square", star: "Star" };
+var BOT_NAMES = ["Chidi", "Amina", "Tunde"];
+var params = new URLSearchParams(location.search);
+var mode = params.get("mode");
+var S = null, mySeat = 0, names = [], avatars = [], botCount = 1, room = null, busy = false, pendingWhot = null, ended = false;
+function $(id){ return document.getElementById(id); }
+function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function goBack(){ location.href = "play-games.html"; }
+
+function cardHTML(cs, cls){
+  var c = cardOf(cs);
+  if (c.s === "whot") return '<div class="card whot ' + (cls || "") + '" data-c="' + cs + '"><span class="n">20</span><span class="s"><span>WHOT</span></span><span class="n2">20</span></div>';
+  return '<div class="card c-' + c.s + ' ' + (cls || "") + '" data-c="' + cs + '"><span class="n">' + c.n + '</span><span class="s">' + SYM[c.s] + '</span><span class="n2">' + c.n + '</span></div>';
+}
+
+function describe(){
+  var L = S.last; if (!L) return "Game started. Match the shape or number!";
+  if (S.endReason === "market") return "The market is finished! Cards counted: " + S.counts.map(function(c, i){ return (i === mySeat ? "You" : names[i]) + " " + c; }).join(" · ") + ".";
+  var who = L.seat === mySeat ? "You" : names[L.seat];
+  if (L.act === "draw") return who + " picked " + L.count + " card" + (L.count === 1 ? "" : "s") + ".";
+  var c = cardOf(L.card), label = c.s === "whot" ? "WHOT" : SYM[c.s] + " " + c.n;
+  var t = who + " played " + label + ".";
+  if (L.eff === "hold") t += " Hold On, " + (L.seat === mySeat ? "play again!" : names[L.seat] + " plays again.");
+  if (L.eff === "pick2") t += " Next player picks two.";
+  if (L.eff === "pick3") t += " Next player picks three.";
+  if (L.eff === "skip") t += " Next player is suspended.";
+  if (L.eff === "market") t += " General Market, everyone else picks one.";
+  if (L.eff === "whot") t += " Shape called: " + SHAPE_NAME[L.call] + ".";
+  return t;
+}
+
+function render(){
+  if (!S) return;
+  /* opponents */
+  var h = "";
+  for (var i = 0; i < S.n; i++) {
+    if (i === mySeat) continue;
+    var cnt = S.hands[i].length, backs = "";
+    for (var b = 0; b < Math.min(cnt, 7); b++) backs += "<i></i>";
+    var av = avatars[i] ? '<img src="' + esc(avatars[i]) + '" onerror="this.remove()">' : esc((names[i] || "?").charAt(0).toUpperCase());
+    h += '<div class="opp ' + (S.turn === i && S.winner == null ? "turn" : "") + '"><div class="av">' + av + '</div><b>' + esc(names[i]) + '</b><small>' + cnt + ' card' + (cnt === 1 ? "" : "s") + (cnt === 1 ? " · LAST CARD!" : "") + '</small><div class="backs">' + backs + '</div></div>';
+  }
+  $("opps").innerHTML = h;
+
+  /* centre */
+  $("discard").innerHTML = cardHTML(S.pile[S.pile.length - 1], "big");
+  var top = cardOf(S.pile[S.pile.length - 1]);
+  $("shapeLbl").innerHTML = top.s === "whot" ? '<span class="shapechip">' + SYM[S.shape] + " " + SHAPE_NAME[S.shape] + "</span>" : "Discard";
+  $("marketN").textContent = "Market · " + S.market.length;
+  var myTurn = S.turn === mySeat && S.winner == null;
+  $("market").classList.toggle("can", myTurn);
+
+  var banner = "";
+  if (S.winner != null) banner = (S.winner === mySeat ? "You" : names[S.winner]) + (S.winner === mySeat ? " won! 🎉" : " won the game");
+  else if (myTurn && S.pending > 0) banner = "Pick " + S.pending + " cards — or counter with a " + S.pendNum + "!";
+  else if (myTurn) banner = "Your turn";
+  else banner = names[S.turn] + "'s turn…";
+  $("banner").textContent = banner;
+  $("msg").textContent = describe();
+
+  /* my hand */
+  var hand = S.hands[mySeat].slice().sort(function(a, b){
+    var ca = cardOf(a), cb = cardOf(b);
+    return ca.s === cb.s ? ca.n - cb.n : (ca.s < cb.s ? -1 : 1);
+  });
+  $("hand").innerHTML = hand.map(function(cs){ return cardHTML(cs, myTurn ? (canPlay(S, cs) ? "ok" : "no") : "no"); }).join("");
+  $("handCount").textContent = hand.length + " card" + (hand.length === 1 ? "" : "s");
+  $("hand").querySelectorAll(".card").forEach(function(el){ el.onclick = function(){ onCard(el.getAttribute("data-c")); }; });
+
+  /* idle-player skip (online only) */
+  $("skipBtn").hidden = !(mode === "online" && S.winner == null && S.turn !== mySeat && Date.now() - S.lastAt > 45000);
+
+  if (S.winner != null) showEnd();
+}
+
+function commit(){
+  render();
+  if (mode === "online") {
+    var opts = S.winner != null ? { status: "finished", winner: room.players[S.winner].id } : {};
+    GameRoom.push(S, opts).catch(function(e){ console.warn("push:", e.message); });
+  } else if (mode === "ai") botLoop();
+}
+function onCard(cs){
+  if (busy || !S || S.winner != null || S.turn !== mySeat) return;
+  if (!canPlay(S, cs)) { GameRoom.toast(S.pending > 0 ? "Counter with a " + S.pendNum + " or pick the cards" : "Match the shape or number"); return; }
+  if (cardOf(cs).s === "whot") { pendingWhot = cs; $("shapeModal").hidden = false; return; }
+  var r = playCard(S, mySeat, cs); if (r.ok) commit(); else GameRoom.toast(r.msg);
+}
+function onMarket(){
+  if (busy || !S || S.winner != null || S.turn !== mySeat) return;
+  var r = drawTurn(S, mySeat); if (r.ok) commit();
+}
+function skipIdle(){
+  if (!S || S.winner != null || S.turn === mySeat) return;
+  drawTurn(S, S.turn); S.last.idle = true; commit();
+}
+
+$("shapeBtns").innerHTML = SHAPES.map(function(s){ return '<button class="c-' + s + '" data-s="' + s + '">' + SYM[s] + '</button>'; }).join("");
+$("shapeBtns").onclick = function(e){
+  var b = e.target.closest("button"); if (!b || !pendingWhot) return;
+  var cs = pendingWhot; pendingWhot = null; $("shapeModal").hidden = true;
+  var r = playCard(S, mySeat, cs, b.getAttribute("data-s")); if (r.ok) commit(); else GameRoom.toast(r.msg);
+};
+
+function botLoop(){
+  if (mode !== "ai" || !S || S.winner != null || S.turn === mySeat) return;
+  busy = true;
+  setTimeout(function(){
+    if (!S || S.winner != null) { busy = false; return; }
+    applyAi(S, S.turn);
+    render();
+    busy = false;
+    botLoop();
+  }, 1000);
+}
+
+function showEnd(){
+  if (ended) return; ended = true;
+  var won = S.winner === mySeat;
+  if (won) GameRoom.recordWin("whot");
+  $("endTitle").textContent = won ? "You won! 🎉" : names[S.winner] + " won";
+  var counted = S.endReason === "market";
+  $("endText").textContent = (counted ? "The market ran out, so cards were counted. " : "") + (won ? "Well played! Your win has been saved." : "Better luck next time.");
+  $("againBtn").onclick = function(){ if (mode === "ai") startAi(); else goBack(); };
+  $("againBtn").textContent = mode === "ai" ? "Play again" : "Back to lobby";
+  setTimeout(function(){ $("endModal").hidden = false; }, 700);
+}
+
+/* ---------- start: vs computer ---------- */
+function startAi(){
+  ended = false; $("endModal").hidden = true;
+  S = newGame(botCount + 1); mySeat = 0;
+  names = ["You"]; avatars = [GameRoom.profile && GameRoom.profile.avatar_url];
+  for (var i = 0; i < botCount; i++) { names.push(BOT_NAMES[i]); avatars.push(null); }
+  $("aiSetup").hidden = true; $("game").hidden = false;
+  render();
+}
+
+/* ---------- start: online ---------- */
+function applyRoom(r){
+  room = r; S = r.state; if (!S) return;
+  mySeat = GameRoom.myIndex(r);
+  names = r.players.map(function(p){ return p.id === GameRoom.me.id ? "You" : p.name; });
+  avatars = r.players.map(function(p){ return p.avatar; });
+  $("lobby").innerHTML = ""; $("game").hidden = false;
+  render();
+}
+
+async function boot(){
+  var me = await GameRoom.init(); if (!me) return;
+  if (mode === "ai") {
+    $("modeLbl").textContent = "vs Computer"; $("aiSetup").hidden = false;
+    $("oppChips").onclick = function(e){ var c = e.target.closest(".chip"); if (!c) return; botCount = +c.getAttribute("data-n"); document.querySelectorAll("#oppChips .chip").forEach(function(x){ x.classList.toggle("on", x === c); }); };
+    $("aiStart").onclick = startAi;
+  } else if (mode === "online") {
+    $("modeLbl").textContent = "Online";
+    GameRoom.lobby($("lobby"), {
+      game: "whot", title: "Whot", min: 2, max: [2, 3, 4], autoCode: params.get("room"),
+      makeState: function(r){ return newGame(r.players.length); },
+      onStart: applyRoom, onRoom: applyRoom, onBack: goBack
+    });
+  } else {
+    $("chooser").hidden = false;
+  }
+  setInterval(function(){ if (S && mode === "online" && S.winner == null) $("skipBtn").hidden = !(S.turn !== mySeat && Date.now() - S.lastAt > 45000); }, 5000);
+}
+boot();
+</script>
+</body>
+</html>
