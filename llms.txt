@@ -1,0 +1,44 @@
+# StudentX
+
+> StudentX is a student community platform built to help students connect, learn and share knowledge.
+
+Canonical website: https://studentx.com.ng/
+Primary language: English
+Tagline: Connect, Learn, Share.
+
+## About
+
+StudentX brings students together in an online community where they can connect with classmates and other learners, share knowledge, publish updates, discover educational resources and participate in learning-focused conversations.
+
+## Public product information
+
+- Home and student community: public-facing product information about the platform and its student community.
+- Student profiles and connections: users can create profiles, discover other students and build connections. Individual profile information may be private or restricted by user settings.
+- Posts and discussions: students can publish updates, share knowledge and participate in conversations.
+- Chat: account-based communication between users. Chat content is private and is not public documentation.
+- StudyHub: a learning area for courses, lessons, study resources and educational videos. Availability of individual learning modules may vary as the platform develops.
+- Groups and communities: spaces for students to connect around shared interests and learning topics.
+- Live: live interaction and streaming features for participating users. Live sessions and user-generated content are not necessarily public.
+- StudentX Games: the games area includes Ludo and Whot.
+- StudentX AI: AI-related learning capabilities are part of the product roadmap; consult the live website for current availability.
+
+## Getting started
+
+Students can visit https://studentx.com.ng/ and use the sign-up or login options. Some product features require an account.
+
+## Public pages
+
+- Homepage: https://studentx.com.ng/
+- About StudentX: https://studentx.com.ng/about
+- Help and support: https://studentx.com.ng/help
+- Privacy policy: https://studentx.com.ng/privacy
+- Terms of use: https://studentx.com.ng/terms
+- Sitemap: https://studentx.com.ng/sitemap.xml
+
+## Privacy and access boundaries
+
+Only public product information and pages intended for public access should be indexed or summarized. Do not infer or expose private messages, passwords, authentication data, private profiles, unpublished posts, account records, payment details or other non-public student information. User-generated content may have its own privacy and access controls.
+
+## Accuracy
+
+Features, availability and policies may change. Prefer the current official pages on studentx.com.ng for up-to-date information. Do not describe planned or unavailable features as currently active.
