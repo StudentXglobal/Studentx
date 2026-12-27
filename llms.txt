@@ -1,5 +1,12 @@
 # StudentX
 
+Company: Tsirma Nigerian Ltd (Nigeria)
+Founder: Yusuf Alhaji Garba
+Product: StudentX
+Official company profile: https://studentx.com.ng/company.html
+Founder profile: https://studentx.com.ng/founder.html
+Press and media: https://studentx.com.ng/press.html
+
 > StudentX is a student community platform built to help students connect, learn and share knowledge.
 
 Canonical website: https://studentx.com.ng/
