@@ -12,4 +12,4 @@ Disallow: /settings
 Disallow: /live-control
 Disallow: /logout
 
-Sitemap: https://studentx-ew9e.vercel.app/sitemap.xml
+Sitemap: https://studentx.com.ng/sitemap.xml
