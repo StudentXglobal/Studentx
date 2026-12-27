@@ -2,36 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>StudentX — The Global Student Network</title>
-<meta name="description" content="StudentX — where students connect and grow. Videos, StudyHub, scholarships, events, chat and more, in one app. Learn. Discover. Achieve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#02051A">
-<link rel="icon" href="public/favicon.svg" type="image/svg+xml">
+<title>StudentX — Connect, Learn, Share</title>
+<meta name="description" content="StudentX is a student community platform to connect with classmates, share knowledge, discover study resources, learn together and explore opportunities.">
+<link rel="canonical" href="https://studentx.com.ng/">
+<link rel="icon" href="/public/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="StudentX">
-<meta property="og:title" content="StudentX — The Global Student Network">
-<meta property="og:description" content="Where students connect and grow. Videos, StudyHub, scholarships, events, chat and more — one app. Learn. Discover. Achieve.">
-<meta property="og:image" content="https://studentx.app/api/og">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="StudentX — The Global Student Network">
+<meta property="og:title" content="StudentX — Connect, Learn, Share">
+<meta property="og:description" content="A student community for learning, sharing knowledge and connecting with classmates.">
+<meta property="og:url" content="https://studentx.com.ng/">
+<meta property="og:image" content="https://studentx.com.ng/og-default.svg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="StudentX — The Global Student Network">
-<meta name="twitter:description" content="Where students connect and grow. Videos, StudyHub, scholarships, events and more.">
-<meta name="twitter:image" content="https://studentx.app/api/og">
-<meta name="twitter:site" content="@studentx">
-<meta http-equiv="refresh" content="0; url=/home">
+<meta name="twitter:title" content="StudentX — Connect, Learn, Share">
+<meta name="twitter:description" content="Connect with students, discover learning resources and grow together.">
 <style>
-  body{margin:0;background:#02051A;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
-  a{color:#4552E6;font-weight:700}
+:root{color-scheme:dark;--bg:#02051a;--panel:#0c1234;--line:rgba(255,255,255,.1);--muted:#aab4d7;--text:#f7f8ff;--blue:#5264f5;--cyan:#29c7df}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#202b72 0,transparent 38%),linear-gradient(180deg,#02051a,#080d2a 55%,#02051a);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.65}
+a{color:inherit;text-decoration:none}.wrap{width:min(100% - 36px,1040px);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}.brand{font-weight:900;font-size:25px;letter-spacing:-1px}.brand span{color:#7d8bff}.nav{display:flex;gap:22px;align-items:center;color:var(--muted);font-size:14px}.nav a:hover,.foot a:hover{color:#fff}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:12px;background:linear-gradient(120deg,#4357db,#6878ff);font-weight:750;box-shadow:0 8px 24px #2638a444}.btn.alt{background:transparent;border:1px solid var(--line);box-shadow:none}.hero{padding:76px 0 66px;max-width:820px}.eyebrow{display:inline-block;padding:6px 11px;border:1px solid #5868dc66;border-radius:99px;color:#bfc8ff;background:#4357db18;font-size:12px;font-weight:700;letter-spacing:.06em}.hero h1{font-size:clamp(38px,7vw,70px);line-height:1.08;letter-spacing:-.055em;margin:22px 0}.hero h1 span{background:linear-gradient(100deg,#8fa0ff,#36d3e4);background-clip:text;color:transparent}.hero p{max-width:690px;color:var(--muted);font-size:18px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.section{padding:46px 0}.section h2{font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.03em;margin:0 0 12px}.lead{color:var(--muted);max-width:720px;margin:0 0 26px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{padding:22px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#111a46cc,#080e2acc);min-height:170px}.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}.tag{color:#8ddff0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}.how{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.step{padding:20px;border-left:2px solid #6878ff;background:#ffffff08;border-radius:0 14px 14px 0}.step b{display:block;margin-bottom:6px}.step p{margin:0;color:var(--muted);font-size:14px}.cta{margin:36px 0 60px;padding:34px;border:1px solid #6678ff55;border-radius:22px;background:linear-gradient(120deg,#17245b,#0b1740)}.cta p{color:var(--muted)}.foot{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);font-size:13px}.foot-inner{display:flex;gap:18px;justify-content:space-between;flex-wrap:wrap}.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+@media(max-width:700px){.nav a:not(.btn){display:none}.hero{padding:54px 0 44px}.hero p{font-size:16px}.grid,.how{grid-template-columns:1fr}.card{min-height:0}.cta{padding:24px}}
 </style>
 </head>
 <body>
-<div style="text-align:center;padding:24px">
-  <div style="font-size:22px;font-weight:700;margin-bottom:8px">StudentX</div>
-  <div style="color:#9AA3D2;margin-bottom:20px">The Global Student Network</div>
-  <a href="/home">Open StudentX</a>
-</div>
-<script>window.location.replace('/home');</script>
+<header class="wrap top">
+  <a class="brand" href="/" aria-label="StudentX home">Student<span>X</span></a>
+  <nav class="nav" aria-label="Main navigation">
+    <a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="/about">About</a>
+    <a class="btn" href="/signup">Join StudentX</a>
+  </nav>
+</header>
+<main>
+<section class="wrap hero">
+  <span class="eyebrow">THE STUDENT COMMUNITY PLATFORM</span>
+  <h1>Connect. <span>Learn.</span><br>Share. Grow.</h1>
+  <p>StudentX brings students together in one online community. Connect with classmates, exchange ideas, discover learning resources and take part in conversations that support your education.</p>
+  <div class="actions"><a class="btn" href="/signup">Create your account</a><a class="btn alt" href="/login">Log in</a></div>
+</section>
+<section class="wrap section" id="features">
+  <h2>A shared space for student life</h2>
+  <p class="lead">StudentX combines social connection with tools and resources that help students learn from one another. Explore the features and use the ones that fit your goals.</p>
+  <div class="grid">
+    <article class="card"><div class="tag">01 · Community</div><h3>Student connections</h3><p>Build a profile, find other learners, follow classmates and take part in a wider student community.</p></article>
+    <article class="card"><div class="tag">02 · Knowledge</div><h3>StudyHub resources</h3><p>Discover study materials and lessons, keep track of learning progress and share useful academic resources.</p></article>
+    <article class="card"><div class="tag">03 · Discussion</div><h3>Posts and conversations</h3><p>Publish your own updates, ask questions, join discussions and exchange ideas with other students.</p></article>
+    <article class="card"><div class="tag">04 · Learning</div><h3>Educational videos</h3><p>Explore learning videos and educational content shared to help explain topics and introduce new skills.</p></article>
+    <article class="card"><div class="tag">05 · Collaboration</div><h3>Groups and live sessions</h3><p>Connect around shared interests, participate in communities and learn through group interaction.</p></article>
+    <article class="card"><div class="tag">06 · Opportunities</div><h3>Scholarships and discovery</h3><p>Browse opportunity information and discover resources that may support your next educational step.</p></article>
+  </div>
+</section>
+<section class="wrap section" id="how-it-works">
+  <h2>Getting started is simple</h2>
+  <p class="lead">Create an account and choose how you want to participate. Keep your profile information accurate and share content that is useful and respectful.</p>
+  <div class="how">
+    <div class="step"><b>1. Join the community</b><p>Register with your email and set up your student profile.</p></div>
+    <div class="step"><b>2. Find what you need</b><p>Explore discussions, study resources, groups and educational content.</p></div>
+    <div class="step"><b>3. Contribute and learn</b><p>Share original knowledge, participate thoughtfully and support other learners.</p></div>
+  </div>
+</section>
+<section class="wrap cta">
+  <h2>Make learning more connected.</h2>
+  <p>Join StudentX to connect with learners, exchange knowledge and explore student resources.</p>
+  <div class="actions"><a class="btn" href="/signup">Get started</a><a class="btn alt" href="/about">Learn about StudentX</a></div>
+</section>
+</main>
+<footer class="foot"><div class="wrap foot-inner">
+  <div>© <span id="year">2026</span> StudentX. Connect, Learn, Share.</div>
+  <nav class="foot-links" aria-label="Legal and support"><a href="/about">About</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/help">Help &amp; Support</a></nav>
+</div></footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body>
 </html>
