@@ -1,5 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2E38A3"/><stop offset="100%" stop-color="#4552E6"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <text x="32" y="44" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">X</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff168b"/><stop offset=".52" stop-color="#d72bea"/><stop offset="1" stop-color="#7547ff"/></linearGradient>
+ <linearGradient id="mid" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e52be4"/><stop offset=".55" stop-color="#7b49ff"/><stop offset="1" stop-color="#00bdf7"/></linearGradient>
+ <linearGradient id="bottom" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bd39ff"/><stop offset=".55" stop-color="#416dff"/><stop offset="1" stop-color="#00c8ed"/></linearGradient>
+ <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e51b9b"/><stop offset="1" stop-color="#7c29dc"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="#081735"/>
+<path d="M154 54 354 54 444 112 383 193 204 193 125 256 58 211 58 147Z" fill="url(#top)"/>
+<path d="M58 147 125 256 204 193 154 54Z" fill="url(#side)" opacity=".96"/>
+<path d="M125 256 204 193 383 193 444 258 383 320 204 320 125 256Z" fill="url(#mid)"/>
+<path d="M383 193 444 258 444 365 383 320Z" fill="#087fe9"/>
+<path d="M204 320 383 320 444 365 354 458 154 458 58 392 58 301 125 256Z" fill="url(#bottom)"/>
+<path d="M58 301 125 256 204 320 154 458 58 392Z" fill="#9b39f1" opacity=".9"/>
 </svg>
