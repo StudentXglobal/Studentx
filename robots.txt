@@ -12,4 +12,62 @@ Disallow: /settings
 Disallow: /live-control
 Disallow: /logout
 
+# OpenAI: allow public pages to appear in ChatGPT Search and be crawled for model improvement.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /adsmanager
+Disallow: /chat
+Disallow: /login
+Disallow: /signup
+Disallow: /home
+Disallow: /profile
+Disallow: /notification
+Disallow: /settings
+Disallow: /live-control
+Disallow: /logout
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /adsmanager
+Disallow: /chat
+Disallow: /login
+Disallow: /signup
+Disallow: /home
+Disallow: /profile
+Disallow: /notification
+Disallow: /settings
+Disallow: /live-control
+Disallow: /logout
+
+# Google Search and Gemini discovery; private/account routes remain excluded.
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /adsmanager
+Disallow: /chat
+Disallow: /login
+Disallow: /signup
+Disallow: /home
+Disallow: /profile
+Disallow: /notification
+Disallow: /settings
+Disallow: /live-control
+Disallow: /logout
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /adsmanager
+Disallow: /chat
+Disallow: /login
+Disallow: /signup
+Disallow: /home
+Disallow: /profile
+Disallow: /notification
+Disallow: /settings
+Disallow: /live-control
+Disallow: /logout
+
 Sitemap: https://studentx.com.ng/sitemap.xml
