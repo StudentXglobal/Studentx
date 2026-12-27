@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /adsmanager
+Disallow: /chat
+Disallow: /login
+Disallow: /signup
+Disallow: /home
+Disallow: /profile
+Disallow: /notification
+Disallow: /settings
+Disallow: /live-control
+Disallow: /logout
+
+Sitemap: https://studentx.com.ng/sitemap.xml
