@@ -22,7 +22,7 @@
   ],
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/public/favicon.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -35,7 +35,7 @@
       "url": "/home.html",
       "icons": [
         {
-          "src": "/favicon.svg",
+          "src": "/public/favicon.svg?v=2",
           "sizes": "any",
           "type": "image/svg+xml"
         }
