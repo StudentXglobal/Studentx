@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Snooker - StudentX</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--card:rgba(255,255,255,.05);--border:rgba(255,255,255,.1);--grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Poppins,sans-serif}
+html,body{height:100%;background:radial-gradient(circle at 50% 0%,#1d1530 0%,#0a0a0f 60%);color:#fff;overflow:hidden}
+body{max-width:520px;margin:0 auto;position:relative}
+button{font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;padding:30px 14px 6px}
+.iconbtn{width:36px;height:36px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.ttl{font-size:17px;font-weight:800;flex:1}.ttl small{font-size:11px;font-weight:600;color:rgba(255,255,255,.5);margin-left:6px}
+.screen{padding:10px 18px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px}
+.panel h3{font-size:14px;margin-bottom:12px}
+.chips{display:flex;gap:8px;margin-bottom:14px}.chip{flex:1;padding:12px;border-radius:12px;border:1px solid var(--border);text-align:center;font-weight:700;font-size:13px;cursor:pointer;background:rgba(255,255,255,.04)}
+.chip.on{background:var(--grad);border-color:transparent}
+.btn{width:100%;padding:14px;border:0;border-radius:13px;background:var(--grad);font-weight:700;font-size:14px;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.1)}
+.rules{font-size:11.5px;line-height:1.7;color:rgba(255,255,255,.65)}.rules b{color:#fff}
+
+#game{padding:0 8px}
+.score{display:flex;gap:8px;margin-bottom:5px}
+.pl{flex:1;display:flex;align-items:center;justify-content:space-between;padding:6px 12px;border-radius:12px;background:var(--card);border:2px solid transparent}
+.pl.turn{border-color:#fbbf24;box-shadow:0 0 12px rgba(251,191,36,.35)}
+.pl b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}.pl span{font-size:22px;font-weight:800}
+.status{text-align:center;font-size:11.5px;min-height:30px;line-height:1.35;color:rgba(255,255,255,.8);margin-bottom:3px}
+.status b{color:#fbbf24}
+#wrap{display:flex;justify-content:center}
+canvas{touch-action:none;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.ctrls{display:flex;align-items:center;gap:8px;margin-top:6px}
+.fine{width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:14px}
+.pw{flex:1;display:flex;flex-direction:column;gap:1px;font-size:10px;color:rgba(255,255,255,.55)}
+.pw input{width:100%;accent-color:#dc2743}
+#shoot{padding:11px 18px;border:0;border-radius:22px;background:var(--grad);font-weight:800;font-size:13px;cursor:pointer}
+#shoot:disabled{opacity:.4}
+.sm{margin:4px auto 0;display:block;font-size:10.5px;color:rgba(255,255,255,.5);background:none;border:0;cursor:pointer;text-decoration:underline}
+.ov{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:100%;max-width:340px;background:#17172b;border:1px solid var(--border);border-radius:20px;padding:22px;text-align:center}
+.modal h3{font-size:17px;margin-bottom:6px}.modal p{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:14px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="iconbtn" onclick="goBack()"><i class="fas fa-arrow-left"></i></div>
+  <div class="ttl">Snooker <small id="modeLbl"></small></div>
+</div>
+
+<div id="chooser" class="screen" hidden>
+  <div class="panel"><h3>How do you want to play?</h3>
+    <button class="btn" style="margin-bottom:10px" onclick="location.search='?mode=ai'"><i class="fas fa-robot"></i> Play vs Computer</button>
+    <button class="btn ghost" onclick="location.search='?mode=online'"><i class="fas fa-users"></i> Play a Friend (Online)</button></div>
+</div>
+
+<div id="aiSetup" class="screen" hidden>
+  <div class="panel"><h3>Computer skill</h3>
+    <div class="chips" id="lvlChips"><div class="chip" data-l="easy">Easy</div><div class="chip on" data-l="medium">Medium</div><div class="chip" data-l="hard">Hard</div></div>
+    <button class="btn" id="aiStart">Start game</button></div>
+  <div class="panel rules"><h3>How Snooker works</h3>
+    Pot a <b>red</b> (1 point), then a <b>colour</b> (2–7 points, it goes back on the table), and keep alternating. When all 15 reds are gone, pot the colours in order: <b>yellow, green, brown, blue, pink, black</b>.<br>
+    <b>Aim</b> by touching the table, set the <b>power</b>, then press <b>Shoot</b>.<br>
+    <b>Fouls</b> (hit the wrong ball first, pot the white, miss everything) give your opponent at least <b>4 points</b>. After the white is potted the opponent places it anywhere in the <b>D</b>.<br>
+    Highest score when the table is cleared wins.</div>
+</div>
+
+<div id="lobby"></div>
+
+<div id="game" hidden>
+  <div class="score"><div class="pl" id="p0"><b id="n0"></b><span id="s0">0</span></div><div class="pl" id="p1"><b id="n1"></b><span id="s1">0</span></div></div>
+  <div class="status" id="status"></div>
+  <div id="wrap"><canvas id="cv"></canvas></div>
+  <div class="ctrls">
+    <button class="fine" onclick="nudge(-1)"><i class="fas fa-rotate-left"></i></button>
+    <div class="pw"><span>Power <b id="pwv">50</b>%</span><input type="range" id="power" min="5" max="100" value="50"></div>
+    <button class="fine" onclick="nudge(1)"><i class="fas fa-rotate-right"></i></button>
+    <button id="shoot" onclick="onShoot()">SHOOT</button>
+  </div>
+  <button class="sm" id="concede" onclick="concede()">Concede game</button>
+  <button class="sm" id="skipBtn" hidden onclick="skipIdle()" style="color:#fbbf24">Skip idle player</button>
+</div>
+
+<div class="ov" id="endModal" hidden><div class="modal"><h3 id="endTitle"></h3><p id="endText"></p>
+  <button class="btn" id="againBtn" style="margin-bottom:10px">Play again</button><button class="btn ghost" onclick="goBack()">Back to games</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="game-room.js"></script>
+<script>
+/* ============================ ENGINE START ============================ */
+var W = 500, H = 1000, R = 12;                       // table size (portrait) and ball radius
+var POCKETS = [[0,0],[W,0],[0,H],[W,H],[0,H/2],[W,H/2]];
+var PR = [36,36,36,36,32,32];                        // capture radius of each pocket
+var BAULK = 793, D_R = 82, DECEL = 0.17, E_WALL = 0.76, E_BALL = 0.95;
+var SPOTS = { 2:[332,BAULK], 3:[168,BAULK], 4:[250,BAULK], 5:[250,500], 6:[250,250], 7:[250,91] };
+var COLOR_NAME = { 2:"yellow", 3:"green", 4:"brown", 5:"blue", 6:"pink", 7:"black" };
+
+function isRed(id){ return id >= 1 && id <= 15; }
+function isColour(id){ return id >= 16; }
+function valueOf(id){ return id === 0 ? 0 : id <= 15 ? 1 : id - 14; }
+function idOfColour(v){ return v + 14; }
+
+function newBalls(){
+  var b = [];
+  b[0] = { id: 0, x: 250, y: 840, vx: 0, vy: 0, on: true };
+  var id = 1, apexY = 250 - 2 * R - 0.6, rowH = R * Math.sqrt(3) + 0.3;
+  for (var r = 0; r < 5; r++) for (var j = 0; j <= r; j++) b[id] = { id: id++, x: 250 + (j - r / 2) * (2 * R + 0.5), y: apexY - r * rowH, vx: 0, vy: 0, on: true };
+  for (var v = 2; v <= 7; v++) b[idOfColour(v)] = { id: idOfColour(v), x: SPOTS[v][0], y: SPOTS[v][1], vx: 0, vy: 0, on: true };
+  return b;
+}
+function newGame(){
+  return { balls: packBalls(newBalls()), turn: 0, scores: [0, 0], expect: "red", inHand: false, shot: null, seq: 0, winner: null, msg: "Break off! Hit a red.", lastAt: Date.now(), shots: 0 };
+}
+function packBalls(balls){ return balls.map(function(b){ return b.on ? [Math.round(b.x * 100) / 100, Math.round(b.y * 100) / 100] : null; }); }
+function unpackBalls(arr){ return arr.map(function(p, id){ return p ? { id: id, x: p[0], y: p[1], vx: 0, vy: 0, on: true } : { id: id, x: 0, y: 0, vx: 0, vy: 0, on: false }; }); }
+
+function isMoving(balls){ for (var i = 0; i < balls.length; i++) if (balls[i].on && (balls[i].vx || balls[i].vy)) return true; return false; }
+
+function nearPocket(x, y, extra){
+  for (var i = 0; i < 6; i++) { var dx = x - POCKETS[i][0], dy = y - POCKETS[i][1]; if (dx * dx + dy * dy < (PR[i] + extra) * (PR[i] + extra)) return true; }
+  return false;
+}
+function sub(balls, ctx, dt){
+  var i, j, b;
+  for (i = 0; i < balls.length; i++) {
+    b = balls[i]; if (!b.on) continue;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    for (var p = 0; p < 6; p++) {                                    // pockets
+      var dx = b.x - POCKETS[p][0], dy = b.y - POCKETS[p][1];
+      if (dx * dx + dy * dy <= PR[p] * PR[p]) { b.on = false; b.vx = b.vy = 0; ctx.potted.push(b.id); break; }
+    }
+    if (!b.on) continue;
+    if (!nearPocket(b.x, b.y, 12)) {                                  // cushions (open at the pocket mouths)
+      if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx) * E_WALL; } else if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx) * E_WALL; }
+      if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy) * E_WALL; } else if (b.y > H - R) { b.y = H - R; b.vy = -Math.abs(b.vy) * E_WALL; }
+    }
+  }
+  for (i = 0; i < balls.length; i++) {
+    var a = balls[i]; if (!a.on) continue;
+    for (j = i + 1; j < balls.length; j++) {
+      b = balls[j]; if (!b.on) continue;
+      var ddx = b.x - a.x, ddy = b.y - a.y, d2 = ddx * ddx + ddy * ddy;
+      if (d2 >= 4 * R * R || d2 === 0) continue;
+      var d = Math.sqrt(d2), nx = ddx / d, ny = ddy / d, ov = 2 * R - d;
+      a.x -= nx * ov / 2; a.y -= ny * ov / 2; b.x += nx * ov / 2; b.y += ny * ov / 2;
+      var rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv < 0) {
+        var imp = -(1 + E_BALL) * rv / 2;
+        a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+        if (ctx.firstHit == null && (a.id === 0 || b.id === 0)) ctx.firstHit = a.id === 0 ? b.id : a.id;
+      }
+    }
+  }
+}
+function tick(balls, ctx){
+  var maxv = 0, i;
+  for (i = 0; i < balls.length; i++) if (balls[i].on) { var v = Math.sqrt(balls[i].vx * balls[i].vx + balls[i].vy * balls[i].vy); if (v > maxv) maxv = v; }
+  var n = Math.max(1, Math.ceil(maxv / 5)), dt = 1 / n;
+  for (i = 0; i < n; i++) sub(balls, ctx, dt);
+  for (i = 0; i < balls.length; i++) {
+    var b = balls[i]; if (!b.on) continue;
+    var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (!sp) continue;
+    var nv = sp - DECEL;
+    if (nv < 0.05) { b.vx = b.vy = 0; } else { var k = nv / sp * 0.9995; b.vx *= k; b.vy *= k; }
+  }
+}
+function hit(balls, ang, power){
+  var v = 6 + power * 32;
+  balls[0].vx = Math.cos(ang) * v; balls[0].vy = Math.sin(ang) * v;
+}
+function runShot(balls, ang, power, maxTicks){
+  var ctx = { firstHit: null, potted: [] }, n = 0;
+  hit(balls, ang, power);
+  while (isMoving(balls) && n++ < (maxTicks || 3000)) tick(balls, ctx);
+  balls.forEach(function(b){ b.vx = b.vy = 0; });
+  return ctx;
+}
+
+function free(balls, x, y, ignoreId){
+  for (var i = 0; i < balls.length; i++) { var b = balls[i]; if (!b.on || b.id === ignoreId) continue; if ((b.x - x) * (b.x - x) + (b.y - y) * (b.y - y) < 4 * R * R + 1) return false; }
+  return true;
+}
+function respot(balls, id){
+  var v = valueOf(id), order = [v];
+  for (var k = 7; k >= 2; k--) if (k !== v) order.push(k);
+  for (var i = 0; i < order.length; i++) { var s = SPOTS[order[i]]; if (free(balls, s[0], s[1], id)) { balls[id].x = s[0]; balls[id].y = s[1]; balls[id].on = true; return; } }
+  var s2 = SPOTS[v], y = s2[1];                       // every spot taken: slide up the table
+  while (!free(balls, s2[0], y, id) && y > R + 2) y -= 2;
+  balls[id].x = s2[0]; balls[id].y = y; balls[id].on = true;
+}
+function redsOn(balls){ var c = 0; for (var i = 1; i <= 15; i++) if (balls[i].on) c++; return c; }
+function coloursOn(balls){ var c = 0; for (var i = 16; i <= 21; i++) if (balls[i].on) c++; return c; }
+
+/* Work out what a finished shot means. Mutates balls (re-spots) and returns the new rules state. */
+function resolveShot(balls, st, ctx){
+  var me = st.turn, opp = 1 - me, expect = st.expect, first = ctx.firstHit;
+  var cuePot = ctx.potted.indexOf(0) >= 0;
+  var others = ctx.potted.filter(function(id){ return id !== 0; });
+  var reds = others.filter(isRed), cols = others.filter(isColour);
+  var foul = false, reason = "", fv = 4;
+  function bad(r, v){ foul = true; if (!reason) reason = r; if (v > fv) fv = v; }
+  var onName = expect === "red" ? "a red" : expect === "colour" ? "a colour" : "the " + COLOR_NAME[expect];
+
+  if (cuePot) bad("the white was potted", 4);
+  if (first == null) bad("no ball was hit", 4);
+  else if (expect === "red") { if (!isRed(first)) bad("hit " + (isColour(first) ? COLOR_NAME[valueOf(first)] : "the wrong ball") + " first, needed a red", valueOf(first)); }
+  else if (expect === "colour") { if (!isColour(first)) bad("hit a red first, needed a colour", 4); }
+  else if (!isColour(first) || valueOf(first) !== expect) bad("hit the wrong ball first, needed the " + COLOR_NAME[expect], Math.max(valueOf(first), expect));
+
+  if (expect === "red") { if (cols.length) bad("potted a colour when a red was on", valueOf(cols[0])); }
+  else if (expect === "colour") {
+    if (reds.length) bad("potted a red when a colour was on", 4);
+    if (cols.length > 1) bad("potted two colours", Math.max.apply(null, cols.map(valueOf)));
+    else if (cols.length === 1 && first != null && cols[0] !== first) bad("potted a different colour from the one hit", Math.max(valueOf(cols[0]), valueOf(first)));
+  } else {
+    if (reds.length) bad("potted a red", 4);
+    cols.forEach(function(id){ if (valueOf(id) !== expect) bad("potted the wrong colour", valueOf(id)); });
+  }
+
+  var scores = st.scores.slice(), msg = "", next = {};
+  var potSum = 0; reds.forEach(function(){ potSum += 1; }); cols.forEach(function(id){ potSum += valueOf(id); });
+
+  /* put colours back on the table */
+  var seqLegal = !foul && typeof expect === "number";
+  cols.forEach(function(id){ if (!seqLegal) respot(balls, id); });
+
+  if (cuePot) { balls[0].on = true; balls[0].x = 250; balls[0].y = 840; balls[0].vx = balls[0].vy = 0; }
+
+  var redsLeft = redsOn(balls);
+  if (foul) {
+    scores[opp] += fv;
+    next.turn = opp; next.inHand = cuePot;
+    next.expect = redsLeft > 0 ? "red" : (expect === "colour" ? 2 : (typeof expect === "number" ? expect : 2));
+    msg = "FOUL: " + reason + ". " + fv + " points to the opponent.";
+  } else if (others.length === 0) {
+    next.turn = opp; next.inHand = false;
+    next.expect = redsLeft > 0 ? "red" : (expect === "colour" ? 2 : expect);
+    msg = "No pot.";
+  } else {
+    scores[me] += potSum; next.turn = me; next.inHand = false;
+    if (expect === "red") { next.expect = "colour"; msg = "Red potted! +" + potSum + ". Now a colour."; if (redsLeft === 0) msg += " (last red)"; }
+    else if (expect === "colour") { next.expect = redsLeft > 0 ? "red" : 2; msg = COLOR_NAME[valueOf(cols[0])] + " potted! +" + potSum + "."; }
+    else { next.expect = expect < 7 ? expect + 1 : "done"; msg = COLOR_NAME[expect] + " potted! +" + potSum + "."; }
+  }
+
+  next.scores = scores; next.msg = msg;
+  var finished = coloursOn(balls) === 0 || next.expect === "done" || (redsLeft === 0 && typeof expect === "number" && !foul && expect === 7 && cols.length);
+  if (redsLeft === 0 && !foul && typeof expect === "number" && expect === 7 && cols.length) finished = true;
+  if (finished) {
+    next.winner = scores[0] > scores[1] ? 0 : scores[1] > scores[0] ? 1 : "draw";
+    next.msg += " Frame over.";
+  }
+  next.foul = foul;
+  return next;
+}
+
+/* ---------------- computer player ---------------- */
+var LEVEL = { easy: { noise: 0.045, miss: 0.30 }, medium: { noise: 0.017, miss: 0.12 }, hard: { noise: 0.005, miss: 0.0 } };
+
+function targetIds(balls, expect){
+  var t = [], i;
+  if (expect === "red") { for (i = 1; i <= 15; i++) if (balls[i].on) t.push(i); }
+  else if (expect === "colour") { for (i = 16; i <= 21; i++) if (balls[i].on) t.push(i); }
+  else if (balls[idOfColour(expect)] && balls[idOfColour(expect)].on) t.push(idOfColour(expect));
+  return t;
+}
+function segDist(px, py, ax, ay, bx, by){
+  var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  var qx = ax + t * dx, qy = ay + t * dy; return Math.sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
+}
+function clearPath(balls, ax, ay, bx, by, skipA, skipB){
+  for (var i = 0; i < balls.length; i++) { var b = balls[i]; if (!b.on || b.id === skipA || b.id === skipB) continue; if (segDist(b.x, b.y, ax, ay, bx, by) < 2 * R - 0.5) return false; }
+  return true;
+}
+function bestShot(balls, expect, cx, cy){
+  var targets = targetIds(balls, expect), best = null;
+  targets.forEach(function(tid){
+    var t = balls[tid];
+    for (var p = 0; p < 6; p++) {
+      var px = POCKETS[p][0], py = POCKETS[p][1];
+      if (p < 4) { px += px === 0 ? 8 : -8; py += py === 0 ? 8 : -8; }               // aim a little inside the corner jaws
+      var ux = px - t.x, uy = py - t.y, d2 = Math.sqrt(ux * ux + uy * uy); ux /= d2; uy /= d2;
+      var gx = t.x - ux * 2 * R, gy = t.y - uy * 2 * R;
+      if (gx < R || gx > W - R || gy < R || gy > H - R) continue;
+      var vx = gx - cx, vy = gy - cy, d1 = Math.sqrt(vx * vx + vy * vy); if (d1 < 1) continue;
+      var cosPhi = (vx / d1) * ux + (vy / d1) * uy; if (cosPhi < 0.32) continue;
+      if (!clearPath(balls, cx, cy, gx, gy, 0, tid)) continue;
+      if (!clearPath(balls, t.x, t.y, px, py, tid, tid)) continue;
+      var score = cosPhi * 100 - d1 * 0.04 - d2 * 0.07 + (typeof expect === "number" || expect === "colour" ? valueOf(tid) * 4 : 0) - (p >= 4 ? 6 : 0);
+      if (!best || score > best.score) {
+        var v0sq = 2 * DECEL * (d1 + d2 / (cosPhi * cosPhi)) * 1.25;
+        best = { score: score, ang: Math.atan2(vy, vx), v0: Math.sqrt(v0sq), tid: tid };
+      }
+    }
+  });
+  return best;
+}
+function aiShot(balls, st, level){
+  var L = LEVEL[level] || LEVEL.medium, cue = balls[0];
+  var shot = bestShot(balls, st.expect, cue.x, cue.y);
+  var ang, v0;
+  if (shot && Math.random() >= L.miss) { ang = shot.ang; v0 = shot.v0; }
+  else {                                                      // safety: just touch the nearest legal ball softly
+    var t = targetIds(balls, st.expect).map(function(id){ return balls[id]; });
+    if (!t.length) t = balls.filter(function(b){ return b.on && b.id > 0; });
+    t.sort(function(a, b){ return Math.hypot(a.x - cue.x, a.y - cue.y) - Math.hypot(b.x - cue.x, b.y - cue.y); });
+    var tg = t[0]; ang = Math.atan2(tg.y - cue.y, tg.x - cue.x); v0 = 11 + Math.random() * 4;
+    if (shot) { ang = shot.ang; v0 = shot.v0; ang += (Math.random() - 0.5) * 0.12; }
+  }
+  ang += (Math.random() + Math.random() - 1) * L.noise;
+  v0 = Math.max(7, Math.min(38, v0 * (1 + (Math.random() - 0.5) * 0.14)));
+  return { ang: ang, power: Math.max(0.03, Math.min(1, (v0 - 6) / 32)) };
+}
+function aiPlaceCue(balls, st){
+  var best = null;
+  for (var k = 0; k < 14; k++) {
+    var a = Math.PI / 2 + (k / 13 - 0.5) * Math.PI * 0.9, r = k % 2 ? D_R * 0.55 : D_R * 0.9;
+    var x = 250 + Math.cos(a) * r * 1.0 * (k % 3 === 0 ? 1 : -1) * 0 + Math.cos(a - Math.PI / 2) * r, y = BAULK + Math.abs(Math.sin(a - Math.PI / 2)) * r * 0.9 + 4;
+    if (y < BAULK || y > BAULK + D_R || Math.hypot(x - 250, y - BAULK) > D_R || !free(balls, x, y, 0)) continue;
+    var s = bestShot(balls, st.expect, x, y), sc = s ? s.score : -999;
+    if (!best || sc > best.sc) best = { x: x, y: y, sc: sc };
+  }
+  return best || { x: 250, y: BAULK + 40 };
+}
+/* ============================= ENGINE END ============================= */
+
+/* ============================== UI ============================== */
+var COLORS = { 0: "#f5f5f5", red: "#d32f2f", 2: "#fdd835", 3: "#2e7d32", 4: "#795548", 5: "#1565c0", 6: "#f48fb1", 7: "#212121" };
+var PAD = 30;
+var params = new URLSearchParams(location.search), mode = params.get("mode");
+var S = null, balls = null, mySeat = 0, names = ["You", "Computer"], level = "medium", room = null, ended = false;
+var aim = -Math.PI / 2, animating = false, placing = false, SC = 1, cv, g, replayRoomSeq = 0, prevState = null, thinking = false;
+function $(id){ return document.getElementById(id); }
+function goBack(){ location.href = "play-games.html"; }
+function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function sizeCanvas(){
+  cv = $("cv"); g = cv.getContext("2d");
+  var availW = Math.min(window.innerWidth - 16, 480), availH = window.innerHeight - 250;
+  SC = Math.max(0.25, Math.min(availW / (W + 2 * PAD), availH / (H + 2 * PAD)));
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = (W + 2 * PAD) * SC + "px"; cv.style.height = (H + 2 * PAD) * SC + "px";
+  cv.width = Math.round((W + 2 * PAD) * SC * dpr); cv.height = Math.round((H + 2 * PAD) * SC * dpr);
+  g.setTransform(SC * dpr, 0, 0, SC * dpr, 0, 0);
+}
+function ballColor(id){ return id === 0 ? COLORS[0] : isRed(id) ? COLORS.red : COLORS[valueOf(id)]; }
+
+function raycast(cx, cy, ang){
+  var dx = Math.cos(ang), dy = Math.sin(ang), tmin = 1e9, hitBall = null, i;
+  for (i = 1; i < balls.length; i++) {
+    var b = balls[i]; if (!b.on) continue;
+    var px = b.x - cx, py = b.y - cy, proj = px * dx + py * dy; if (proj <= 0) continue;
+    var perp2 = px * px + py * py - proj * proj; if (perp2 > 4 * R * R) continue;
+    var t = proj - Math.sqrt(4 * R * R - perp2); if (t < tmin) { tmin = t; hitBall = b; }
+  }
+  var tw = 1e9;
+  if (dx > 0) tw = Math.min(tw, (W - R - cx) / dx); else if (dx < 0) tw = Math.min(tw, (R - cx) / dx);
+  if (dy > 0) tw = Math.min(tw, (H - R - cy) / dy); else if (dy < 0) tw = Math.min(tw, (R - cy) / dy);
+  if (hitBall && tmin < tw) return { t: tmin, ball: hitBall };
+  return { t: tw, ball: null };
+}
+
+function drawTable(){
+  var w = W + 2 * PAD, h = H + 2 * PAD, i;
+  g.clearRect(0, 0, w, h);
+  var wood = g.createLinearGradient(0, 0, w, 0); wood.addColorStop(0, "#5a3417"); wood.addColorStop(.5, "#7a4a22"); wood.addColorStop(1, "#5a3417");
+  g.fillStyle = wood; roundRect(0, 0, w, h, 26); g.fill();
+  g.save(); g.translate(PAD, PAD);
+  g.fillStyle = "#17803d"; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5;               // baulk line + D
+  g.beginPath(); g.moveTo(0, BAULK); g.lineTo(W, BAULK); g.stroke();
+  g.beginPath(); g.arc(250, BAULK, D_R, 0, Math.PI); g.stroke();
+  for (var v = 2; v <= 7; v++) { g.fillStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.arc(SPOTS[v][0], SPOTS[v][1], 2.5, 0, 7); g.fill(); }
+  for (i = 0; i < 6; i++) { g.fillStyle = "#050505"; g.beginPath(); g.arc(POCKETS[i][0] + (i < 4 || i === 4 ? (POCKETS[i][0] ? -2 : 2) : -2), POCKETS[i][1] + (i < 4 ? (POCKETS[i][1] ? -2 : 2) : 0), PR[i] * 0.92, 0, 7); g.fill(); }
+  g.restore();
+}
+function roundRect(x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function drawBalls(){
+  g.save(); g.translate(PAD, PAD);
+  balls.forEach(function(b){
+    if (!b.on) return;
+    var grd = g.createRadialGradient(b.x - R * .35, b.y - R * .4, R * .1, b.x, b.y, R);
+    grd.addColorStop(0, "#fff"); grd.addColorStop(.25, ballColor(b.id)); grd.addColorStop(1, "#000");
+    g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.arc(b.x + 2, b.y + 3, R, 0, 7); g.fill();
+    g.fillStyle = grd; g.beginPath(); g.arc(b.x, b.y, R, 0, 7); g.fill();
+  });
+  g.restore();
+}
+function drawAim(){
+  if (!canAim()) return;
+  var c = balls[0]; g.save(); g.translate(PAD, PAD);
+  var r = raycast(c.x, c.y, aim), ex = c.x + Math.cos(aim) * r.t, ey = c.y + Math.sin(aim) * r.t;
+  g.setLineDash([8, 7]); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(c.x, c.y); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(ex, ey, R, 0, 7); g.stroke();
+  if (r.ball) {
+    var nx = r.ball.x - ex, ny = r.ball.y - ey, l = Math.sqrt(nx * nx + ny * ny) || 1;
+    g.strokeStyle = "rgba(251,191,36,.9)"; g.lineWidth = 2; g.beginPath(); g.moveTo(r.ball.x, r.ball.y); g.lineTo(r.ball.x + nx / l * 70, r.ball.y + ny / l * 70); g.stroke();
+  }
+  var pw = +$("power").value / 100;                                    // cue stick, pulled back by the power
+  g.strokeStyle = "#e8c07a"; g.lineWidth = 5; g.lineCap = "round";
+  g.beginPath(); g.moveTo(c.x - Math.cos(aim) * (R + 8 + pw * 40), c.y - Math.sin(aim) * (R + 8 + pw * 40)); g.lineTo(c.x - Math.cos(aim) * (R + 8 + pw * 40 + 150), c.y - Math.sin(aim) * (R + 8 + pw * 40 + 150)); g.stroke();
+  g.restore();
+}
+function drawPlacing(){
+  if (!placing) return;
+  g.save(); g.translate(PAD, PAD);
+  g.strokeStyle = "rgba(251,191,36,.95)"; g.lineWidth = 2; g.setLineDash([6, 5]);
+  g.beginPath(); g.arc(250, BAULK, D_R, 0, Math.PI); g.closePath(); g.stroke(); g.restore();
+}
+function draw(){ if (!balls) return; drawTable(); drawBalls(); drawAim(); drawPlacing(); }
+
+function canAim(){ return S && S.winner == null && !animating && !placing && S.turn === mySeat && !thinking; }
+function expectText(){
+  var e = S.expect;
+  return e === "red" ? "<b>RED</b>" : e === "colour" ? "any <b>COLOUR</b>" : e === "done" ? "" : "<b>" + COLOR_NAME[e].toUpperCase() + "</b>";
+}
+function updateHUD(){
+  $("n0").textContent = names[0]; $("n1").textContent = names[1];
+  $("s0").textContent = S.scores[0]; $("s1").textContent = S.scores[1];
+  $("p0").classList.toggle("turn", S.turn === 0 && S.winner == null); $("p1").classList.toggle("turn", S.turn === 1 && S.winner == null);
+  var line;
+  if (S.winner != null) line = esc(S.msg);
+  else if (placing) line = "Drag the white ball inside the <b>D</b>, then press <b>OK</b>.";
+  else if (S.turn === mySeat) line = esc(S.msg) + "<br>Your shot — ball on: " + expectText();
+  else line = esc(S.msg) + "<br>" + esc(names[S.turn]) + " is playing — ball on: " + expectText();
+  $("status").innerHTML = line;
+  $("shoot").textContent = placing ? "OK" : "SHOOT";
+  $("shoot").disabled = !(placing || canAim());
+  $("concede").hidden = S.winner != null;
+  $("skipBtn").hidden = !(mode === "online" && S.winner == null && S.turn !== mySeat && Date.now() - S.lastAt > 60000);
+}
+$("power").oninput = function(){ $("pwv").textContent = this.value; draw(); };
+function nudge(d){ if (!canAim()) return; aim += d * 0.004; draw(); }
+
+/* aiming + placing by touch */
+function toTable(e){
+  var r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
+  return [(p.clientX - r.left) / r.width * (W + 2 * PAD) - PAD, (p.clientY - r.top) / r.height * (H + 2 * PAD) - PAD];
+}
+var dragging = false;
+function onPointer(e){
+  if (!S || animating) return;
+  var p = toTable(e);
+  if (placing) {
+    var x = Math.max(R, Math.min(W - R, p[0])), y = Math.max(BAULK + 1, p[1]);
+    var dx = x - 250, dy = y - BAULK, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > D_R) { x = 250 + dx / d * D_R; y = BAULK + dy / d * D_R; }
+    if (y > H - R) y = H - R;
+    if (free(balls, x, y, 0)) { balls[0].x = x; balls[0].y = y; draw(); }
+    return;
+  }
+  if (!canAim()) return;
+  aim = Math.atan2(p[1] - balls[0].y, p[0] - balls[0].x); draw();
+}
+function bindPointer(){
+  cv.addEventListener("pointerdown", function(e){ dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} onPointer(e); });
+  cv.addEventListener("pointermove", function(e){ if (dragging) onPointer(e); });
+  cv.addEventListener("pointerup", function(){ dragging = false; });
+}
+
+/* ---------- running a shot ---------- */
+function animateShot(ang, power, done){
+  animating = true; var ctx = { firstHit: null, potted: [] }, n = 0;
+  hit(balls, ang, power); updateHUD();
+  (function frame(){
+    for (var k = 0; k < 2; k++) if (isMoving(balls)) tick(balls, ctx);
+    draw();
+    if (isMoving(balls) && ++n < 2500) { requestAnimationFrame(frame); return; }
+    balls.forEach(function(b){ b.vx = b.vy = 0; });
+    animating = false; done(ctx);
+  })();
+}
+function applyResult(next){
+  Object.keys(next).forEach(function(k){ S[k] = next[k]; });
+  S.balls = packBalls(balls); S.seq = (S.seq || 0) + 1; S.shots = (S.shots || 0) + 1; S.lastAt = Date.now();
+}
+function afterShot(){
+  placing = S.inHand && S.turn === mySeat && S.winner == null;
+  if (placing) { balls[0].x = 250; balls[0].y = 840; }
+  updateHUD(); draw();
+  if (S.winner != null) showEnd();
+  else if (mode === "ai") aiTurn();
+}
+function takeShot(ang, power){
+  var before = packBalls(balls), who = S.turn;
+  animateShot(ang, power, function(ctx){
+    var next = resolveShot(balls, S, ctx);
+    S.shot = { ang: Math.round(ang * 10000) / 10000, pow: Math.round(power * 1000) / 1000, from: before, seq: (S.seq || 0) + 1, by: who };
+    applyResult(next);
+    if (mode === "online") GameRoom.push(S, S.winner != null ? { status: "finished", winner: room.players[S.winner === "draw" ? 0 : S.winner].id } : {}).catch(function(e){ console.warn("push:", e.message); });
+    afterShot();
+  });
+}
+function onShoot(){
+  if (!S) return;
+  if (placing) {
+    if (!free(balls, balls[0].x, balls[0].y, 0)) return GameRoom.toast("Move the white ball to a free spot");
+    placing = false; S.inHand = false; updateHUD(); draw(); return;
+  }
+  if (!canAim()) return;
+  takeShot(aim, +$("power").value / 100);
+}
+function skipIdle(){
+  if (!S || S.winner != null || S.turn === mySeat) return;
+  S.turn = 1 - S.turn; S.msg = names[1 - S.turn] + " took too long. Turn passed."; S.expect = redsOn(balls) > 0 ? "red" : S.expect;
+  S.seq++; S.lastAt = Date.now(); S.balls = packBalls(balls);
+  GameRoom.push(S, {}).catch(function(){}); updateHUD(); draw();
+}
+function concede(){
+  if (!S || S.winner != null) return;
+  if (!confirm("Concede this game?")) return;
+  S.winner = 1 - mySeat; S.msg = names[mySeat] + " conceded."; S.seq++; S.balls = packBalls(balls);
+  if (mode === "online") GameRoom.push(S, { status: "finished", winner: room.players[S.winner].id }).catch(function(){});
+  updateHUD(); showEnd();
+}
+
+/* ---------- computer turn ---------- */
+function aiTurn(){
+  if (mode !== "ai" || S.winner != null || S.turn === mySeat) return;
+  thinking = true; updateHUD();
+  setTimeout(function(){
+    if (S.inHand) { var p = aiPlaceCue(balls, S); balls[0].x = p.x; balls[0].y = p.y; S.inHand = false; draw(); }
+    var shot = aiShot(balls, S, level);
+    aim = shot.ang; draw();
+    setTimeout(function(){ thinking = false; takeShot(shot.ang, shot.power); }, 650);
+  }, 700);
+}
+
+/* ---------- finish ---------- */
+function showEnd(){
+  if (ended) return; ended = true;
+  var draw2 = S.winner === "draw", won = S.winner === mySeat;
+  if (won) GameRoom.recordWin("snooker");
+  $("endTitle").textContent = draw2 ? "Frame drawn" : won ? "You won! 🎉" : names[S.winner] + " won";
+  $("endText").textContent = names[0] + " " + S.scores[0] + " – " + S.scores[1] + " " + names[1] + (won ? ". Your win has been saved." : "");
+  $("againBtn").onclick = function(){ if (mode === "ai") startAi(); else goBack(); };
+  $("againBtn").textContent = mode === "ai" ? "Play again" : "Back to lobby";
+  setTimeout(function(){ $("endModal").hidden = false; }, 600);
+}
+
+/* ---------- start: vs computer ---------- */
+function startAi(){
+  ended = false; thinking = false; animating = false; $("endModal").hidden = true;
+  S = newGame(); balls = unpackBalls(S.balls); mySeat = 0; names = ["You", "Computer"]; aim = -Math.PI / 2; placing = false;
+  $("aiSetup").hidden = true; $("game").hidden = false; sizeCanvas(); if (!cv._bound) { bindPointer(); cv._bound = true; }
+  updateHUD(); draw();
+}
+/* ---------- start / sync: online ---------- */
+function applyRoom(r){
+  var first = !S;
+  room = r; var ns = r.state; if (!ns) return;
+  mySeat = GameRoom.myIndex(r);
+  names = r.players.map(function(p){ return p.id === GameRoom.me.id ? "You" : p.name; });
+  $("lobby").innerHTML = ""; $("game").hidden = false;
+  if (first || !cv._bound) { sizeCanvas(); bindPointer(); cv._bound = true; }
+
+  var replay = !first && ns.shot && ns.shot.by !== mySeat && ns.seq > (S.seq || 0) && !animating;
+  if (replay) {
+    S = ns; balls = unpackBalls(ns.shot.from);                      // start from the board before the shot...
+    var final = ns.balls, ang = ns.shot.ang, pow = ns.shot.pow;
+    animateShot(ang, pow, function(){                               // ...replay it, then snap to the true result
+      balls = unpackBalls(final); placing = S.inHand && S.turn === mySeat && S.winner == null;
+      if (placing) { balls[0].x = 250; balls[0].y = 840; }
+      updateHUD(); draw(); if (S.winner != null) showEnd();
+    });
+    return;
+  }
+  S = ns; balls = unpackBalls(ns.balls);
+  placing = S.inHand && S.turn === mySeat && S.winner == null;
+  if (placing) { balls[0].x = 250; balls[0].y = 840; }
+  updateHUD(); draw(); if (S.winner != null) showEnd();
+}
+
+async function boot(){
+  var me = await GameRoom.init(); if (!me) return;
+  if (mode === "ai") {
+    $("modeLbl").textContent = "vs Computer"; $("aiSetup").hidden = false;
+    $("lvlChips").onclick = function(e){ var c = e.target.closest(".chip"); if (!c) return; level = c.getAttribute("data-l"); document.querySelectorAll("#lvlChips .chip").forEach(function(x){ x.classList.toggle("on", x === c); }); };
+    $("aiStart").onclick = startAi;
+  } else if (mode === "online") {
+    $("modeLbl").textContent = "Online";
+    GameRoom.lobby($("lobby"), { game: "snooker", title: "Snooker", min: 2, max: [2], autoCode: params.get("room"),
+      makeState: function(){ return newGame(); }, onStart: applyRoom, onRoom: applyRoom, onBack: goBack });
+  } else $("chooser").hidden = false;
+  window.addEventListener("resize", function(){ if (S) { sizeCanvas(); draw(); } });
+  setInterval(function(){ if (S && mode === "online") updateHUD(); }, 5000);
+}
+boot();
+</script>
+</body>
+</html>
