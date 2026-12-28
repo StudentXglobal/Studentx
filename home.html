@@ -103,6 +103,11 @@ a{color:inherit;text-decoration:none}
 .pop i{animation:pop .3s ease}
 @keyframes pop{50%{transform:scale(1.35)}}
 
+/* ADSTERRA NATIVE BANNER */
+.adsterra-wrap{margin:0 14px 12px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;min-height:90px}
+.adsterra-label{font-size:10px;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.adsterra-wrap #container-fd40952f83c9aa2f3889356c0cf9f326{width:100%;min-height:60px;overflow:hidden}
+
 /* ADS / VIDEO / EVENT / SCHOLARSHIP / JOB CARDS */
 .home-ad-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
 .home-ad-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--card-2)}
@@ -507,7 +512,7 @@ async function loadFeed(reset){
   var feed = $("feed");
   if (reset) {
     feedOffset = 0; noMore = false; postCounter = 0; newCount = 0;
-    postsById = {}; adIndex = 0;
+    postsById = {}; adIndex = 0; adsterraRendered = false;
     sessionPosts = []; sessionPostCursor = 0;
     $("newPill").style.display = "none";
     $("moreWrap").innerHTML = "";
@@ -748,10 +753,29 @@ function appendPosts(rows){
     else if (postCounter % 9 === 0) { html += renderScholarshipCard(scholarshipQueue.shift()); }
     else if (postCounter % 11 === 0) { html += renderEventCard(eventQueue.shift()); }
     else if (postCounter % 13 === 0) { html += renderJobCard(jobQueue.shift()); }
+    if (postCounter === 6 && !adsterraRendered) {
+      html += '<section class="adsterra-wrap" aria-label="Advertisement"><div class="adsterra-label">Advertisement</div><div id="container-fd40952f83c9aa2f3889356c0cf9f326"></div></section>';
+      adsterraRendered = true;
+    }
   });
   $("feed").insertAdjacentHTML("beforeend", html);
+  loadAdsterraNativeBanner();
   observeNew();
   observeInlineVideos();
+}
+
+/* Load the approved Adsterra Native Banner once when its feed slot is added. */
+var adsterraRendered = false;
+function loadAdsterraNativeBanner(){
+  var slot = $("container-fd40952f83c9aa2f3889356c0cf9f326");
+  if (!slot || slot.dataset.loaded === "1") return;
+  var script = document.createElement("script");
+  script.async = true;
+  script.setAttribute("fetchpriority", "high");
+  script.setAttribute("data-cfasync", "false");
+  script.src = "https://bicea.org/21/fd40952f83c9aa2f3889356c0cf9f326";
+  slot.dataset.loaded = "1";
+  slot.parentNode.insertBefore(script, slot);
 }
 
 /* Small feeds still get a sampling of every card type at the end */
