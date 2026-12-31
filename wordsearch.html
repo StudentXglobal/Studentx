@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Word Search - StudentX</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--card:rgba(255,255,255,.05);--border:rgba(255,255,255,.1);--grad:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);--n:10;--cell:32px}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Poppins,sans-serif}
+html,body{height:100%;background:radial-gradient(circle at 50% 0%,#1d1530 0%,#0a0a0f 60%);color:#fff;overflow-x:hidden}
+body{max-width:520px;margin:0 auto;position:relative;overflow-y:auto}
+button{font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;padding:34px 14px 8px}
+.iconbtn{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px}
+.ttl{font-size:18px;font-weight:800;flex:1}
+.screen{padding:10px 16px 30px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px}
+.panel h3{font-size:13px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:9px 14px;border-radius:20px;border:1px solid var(--border);font-weight:600;font-size:12px;cursor:pointer;background:rgba(255,255,255,.04)}
+.chip.on{background:var(--grad);border-color:transparent}
+.btn{width:100%;padding:14px;border:0;border-radius:13px;background:var(--grad);font-weight:700;font-size:14px;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.1)}.btn:disabled{opacity:.5}
+.lb-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:12px}.lb-row:first-child{border-top:0}
+.lb-row img{width:26px;height:26px;border-radius:50%;object-fit:cover;background:#2a2a38}.lb-row b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb-row span{font-weight:800;color:#fbbf24}.lb-rank{width:16px;text-align:center;color:rgba(255,255,255,.5);font-weight:700}
+
+.stats{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.stat{flex:1;text-align:center;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--border)}
+.stat b{display:block;font-size:17px;font-weight:800}.stat small{font-size:10px;color:rgba(255,255,255,.55)}
+#gridwrap{display:flex;justify-content:center;margin-bottom:12px}
+#grid{display:grid;grid-template-columns:repeat(var(--n),var(--cell));grid-template-rows:repeat(var(--n),var(--cell));gap:2px;padding:6px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--border);touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(255,255,255,.07);font-weight:700;font-size:calc(var(--cell)*.5);color:#fff;transition:background .12s}
+.cell.sel{background:#fbbf24;color:#111}
+.cell.hint{animation:pulse .6s ease infinite alternate}
+@keyframes pulse{from{background:rgba(255,255,255,.07)}to{background:#22c55e}}
+.f0{background:#ef4444!important}.f1{background:#3b82f6!important}.f2{background:#22c55e!important;color:#111}.f3{background:#a855f7!important}.f4{background:#f59e0b!important;color:#111}.f5{background:#06b6d4!important;color:#111}.f6{background:#ec4899!important}.f7{background:#84cc16!important;color:#111}.f8{background:#f97316!important}.f9{background:#14b8a6!important;color:#111}
+#words{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:12px}
+.w{padding:6px 12px;border-radius:16px;background:var(--card);border:1px solid var(--border);font-size:12px;font-weight:700;letter-spacing:.5px}
+.w.done{text-decoration:line-through;opacity:.45}
+.actions{display:flex;gap:10px}.actions .btn{padding:12px;font-size:13px}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{width:100%;max-width:340px;background:#17172b;border:1px solid var(--border);border-radius:20px;padding:22px;text-align:center}
+.modal h3{font-size:18px;margin-bottom:6px}.modal p{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:14px;line-height:1.5}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;background:#1f1f2b;padding:10px 18px;border-radius:12px;font-size:12px;font-weight:600;border-left:3px solid #dc2743}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="iconbtn" onclick="goBack()"><i class="fas fa-arrow-left"></i></div>
+  <div class="ttl">Word Search</div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="panel"><h3>Choose a theme</h3><div class="chips" id="catChips"></div></div>
+  <div class="panel"><h3>Choose a level</h3>
+    <div class="chips" id="lvlChips">
+      <div class="chip" data-l="easy">Easy · 8×8</div><div class="chip on" data-l="medium">Medium · 10×10</div><div class="chip" data-l="hard">Hard · 12×12</div>
+    </div>
+    <div style="font-size:11px;color:rgba(255,255,255,.55);margin-top:10px;line-height:1.5" id="lvlHelp"></div></div>
+  <button class="btn" id="startBtn" style="margin-bottom:14px">Start puzzle</button>
+  <div class="panel"><h3>🏆 Top players</h3><div id="board"><div style="font-size:12px;color:rgba(255,255,255,.5)">Loading…</div></div></div>
+</div>
+
+<div id="game" class="screen" hidden>
+  <div class="stats">
+    <div class="stat"><b id="time">0:00</b><small>Time</small></div>
+    <div class="stat"><b id="count">0/0</b><small>Found</small></div>
+    <div class="stat"><b id="hints">3</b><small>Hints left</small></div>
+  </div>
+  <div id="gridwrap"><div id="grid"></div></div>
+  <div id="words"></div>
+  <div class="actions"><button class="btn ghost" onclick="useHint()"><i class="fas fa-lightbulb"></i> Hint</button><button class="btn ghost" onclick="newPuzzle()"><i class="fas fa-rotate"></i> New puzzle</button></div>
+</div>
+
+<div class="ov" id="endModal" hidden><div class="modal"><h3>Puzzle complete! 🎉</h3><p id="endText"></p>
+  <button class="btn" style="margin-bottom:10px" onclick="newPuzzle()">Play again</button><button class="btn ghost" onclick="toMenu()">Change theme / level</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script>
+/* ============================ ENGINE START ============================ */
+var THEMES = {
+  School:   ["STUDENT","LECTURE","LIBRARY","EXAM","NOTES","CAMPUS","DEGREE","COURSE","PROJECT","THESIS","SCHOLAR","TUTORIAL","ASSIGNMENT","SEMINAR","HOSTEL","TEXTBOOK","GRADUATE","FACULTY","PROFESSOR","LABORATORY","TIMETABLE","DEPARTMENT","SYLLABUS","REVISION"],
+  Nigeria:  ["LAGOS","ABUJA","KANO","IBADAN","ENUGU","JOLLOF","SUYA","AKARA","EGUSI","PLATEAU","NIGER","BENUE","OGUN","ZARIA","KADUNA","ONITSHA","OSUN","NAIRA","AGBADA","ANKARA","FUFU","AMALA","SOKOTO","CALABAR","MAIDUGURI","ILORIN","OWERRI","ABEOKUTA"],
+  Science:  ["ATOM","CELL","ENERGY","GRAVITY","PLANET","FORCE","MOLECULE","GENE","OXYGEN","NEUTRON","PROTON","ELECTRON","GALAXY","FOSSIL","VOLCANO","MAGNET","LASER","ENZYME","BACTERIA","CHEMISTRY","PHYSICS","BIOLOGY","ECLIPSE","ORBIT"],
+  Animals:  ["ZEBRA","LION","ELEPHANT","GIRAFFE","MONKEY","CHEETAH","HIPPO","PARROT","EAGLE","CROCODILE","TORTOISE","LEOPARD","BUFFALO","ANTELOPE","GORILLA","DOLPHIN","OSTRICH","FLAMINGO","HYENA","RHINO","VULTURE","PYTHON"],
+  Tech:     ["PYTHON","CODE","DATABASE","NETWORK","BROWSER","SERVER","PIXEL","ROUTER","CLOUD","SOFTWARE","KEYBOARD","WEBSITE","ALGORITHM","FIREWALL","MOBILE","SENSOR","COMPILER","PROGRAM","INTERNET","SECURITY","BANDWIDTH","FRONTEND"],
+  Sports:   ["FOOTBALL","TENNIS","GOAL","REFEREE","STADIUM","SPRINT","MARATHON","BASKETBALL","GOALKEEPER","STRIKER","DEFENDER","CRICKET","RUGBY","ATHLETE","TROPHY","RELAY","DISCUS","JAVELIN","HURDLES","PENALTY","CAPTAIN","TOURNAMENT"],
+  Food:     ["RICE","BEANS","YAM","PLANTAIN","MOIMOI","PEPPER","TOMATO","ONION","CASSAVA","GARRI","OKRA","SOUP","STEW","MANGO","BANANA","PAWPAW","GROUNDNUT","PINEAPPLE","COCONUT","CARROT","CUCUMBER","SPINACH","PEANUT"]
+};
+var LEVELS = {
+  easy:   { size: 8,  count: 6,  dirs: [[0,1],[1,0]],                                                       help: "6 words · across and down" },
+  medium: { size: 10, count: 8,  dirs: [[0,1],[1,0],[1,1],[-1,1]],                                           help: "8 words · across, down and diagonals" },
+  hard:   { size: 12, count: 10, dirs: [[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]],             help: "10 words · every direction, including backwards" }
+};
+function pickWords(theme, level){
+  var L = LEVELS[level];
+  var pool = THEMES[theme].filter(function(w){ return w.length <= L.size; });
+  for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  return pool.slice(0, L.count);
+}
+function tryBuild(words, size, dirs){
+  var grid = [], r, c;
+  for (r = 0; r < size; r++) { grid.push([]); for (c = 0; c < size; c++) grid[r].push(""); }
+  var placed = [], order = words.slice().sort(function(a, b){ return b.length - a.length; });
+  for (var wi = 0; wi < order.length; wi++) {
+    var w = order[wi], ok = false;
+    for (var tries = 0; tries < 300 && !ok; tries++) {
+      var d = dirs[Math.floor(Math.random() * dirs.length)], r0 = Math.floor(Math.random() * size), c0 = Math.floor(Math.random() * size);
+      var r1 = r0 + d[0] * (w.length - 1), c1 = c0 + d[1] * (w.length - 1);
+      if (r1 < 0 || r1 >= size || c1 < 0 || c1 >= size) continue;
+      var fits = true;
+      for (var k = 0; k < w.length; k++) { var cell = grid[r0 + d[0] * k][c0 + d[1] * k]; if (cell !== "" && cell !== w.charAt(k)) { fits = false; break; } }
+      if (!fits) continue;
+      for (k = 0; k < w.length; k++) grid[r0 + d[0] * k][c0 + d[1] * k] = w.charAt(k);
+      placed.push({ word: w, r: r0, c: c0, dr: d[0], dc: d[1] });
+      ok = true;
+    }
+    if (!ok) return null;
+  }
+  var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for (r = 0; r < size; r++) for (c = 0; c < size; c++) if (grid[r][c] === "") grid[r][c] = letters.charAt(Math.floor(Math.random() * 26));
+  return { grid: grid, placed: placed };
+}
+function buildPuzzle(theme, level){
+  var L = LEVELS[level];
+  for (var attempt = 0; attempt < 60; attempt++) {
+    var words = pickWords(theme, level), p = tryBuild(words, L.size, L.dirs);
+    if (p) { p.size = L.size; p.words = words; return p; }
+  }
+  throw new Error("could not build a puzzle");
+}
+/* the straight line of cells you get by dragging from (r0,c0) towards (r1,c1), snapped to 8 directions */
+function lineCells(r0, c0, r1, c1, size){
+  var dr = r1 - r0, dc = c1 - c0;
+  if (!dr && !dc) return [[r0, c0]];
+  var ang = Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) * (Math.PI / 4);
+  var sdr = Math.round(Math.sin(ang)), sdc = Math.round(Math.cos(ang));
+  var len = Math.round((dr * sdr + dc * sdc) / (sdr * sdr + sdc * sdc));
+  if (len < 0) len = 0;
+  while (len > 0 && (r0 + sdr * len < 0 || r0 + sdr * len >= size || c0 + sdc * len < 0 || c0 + sdc * len >= size)) len--;
+  var cells = [];
+  for (var k = 0; k <= len; k++) cells.push([r0 + sdr * k, c0 + sdc * k]);
+  return cells;
+}
+function lettersOf(grid, cells){ return cells.map(function(p){ return grid[p[0]][p[1]]; }).join(""); }
+/* ============================= ENGINE END ============================= */
+
+/* ============================== UI ============================== */
+var cat = "School", level = "medium", P = null, found = {}, foundCells = {}, hintsLeft = 3, hintsUsed = 0, startTs = 0, timer = null, done = false;
+var selStart = null, selCells = [], dragging = false, me = null;
+function $(id){ return document.getElementById(id); }
+function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function goBack(){ location.href = "play-games.html"; }
+function toast(m){ var t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2200); }
+
+function drawMenu(){
+  $("catChips").innerHTML = Object.keys(THEMES).map(function(k){ return '<div class="chip ' + (k === cat ? "on" : "") + '" data-c="' + k + '">' + k + '</div>'; }).join("");
+  $("lvlHelp").textContent = LEVELS[level].help;
+}
+$("catChips").onclick = function(e){ var c = e.target.closest(".chip"); if (!c) return; cat = c.getAttribute("data-c"); drawMenu(); };
+$("lvlChips").onclick = function(e){
+  var c = e.target.closest(".chip"); if (!c) return; level = c.getAttribute("data-l");
+  document.querySelectorAll("#lvlChips .chip").forEach(function(x){ x.classList.toggle("on", x === c); }); drawMenu();
+};
+$("startBtn").onclick = function(){ newPuzzle(); };
+
+function cellEl(r, c){ return $("grid").children[r * P.size + c]; }
+function newPuzzle(){
+  $("endModal").hidden = true;
+  P = buildPuzzle(cat, level); found = {}; foundCells = {}; hintsLeft = 3; hintsUsed = 0; done = false; selCells = []; selStart = null;
+  $("menu").hidden = true; $("game").hidden = false;
+
+  var w = Math.min(window.innerWidth - 32, 440), cell = Math.floor((w - 12 - (P.size - 1) * 2) / P.size);
+  document.documentElement.style.setProperty("--n", P.size); document.documentElement.style.setProperty("--cell", cell + "px");
+  var h = "";
+  for (var r = 0; r < P.size; r++) for (var c = 0; c < P.size; c++) h += '<div class="cell" data-r="' + r + '" data-c="' + c + '">' + P.grid[r][c] + '</div>';
+  $("grid").innerHTML = h;
+  $("words").innerHTML = P.words.slice().sort().map(function(x){ return '<div class="w" id="w-' + x + '">' + x + '</div>'; }).join("");
+  $("hints").textContent = hintsLeft; updateCount();
+  startTs = Date.now(); clearInterval(timer); timer = setInterval(tickTime, 500); tickTime();
+}
+function toMenu(){ clearInterval(timer); $("endModal").hidden = true; $("game").hidden = true; $("menu").hidden = false; loadBoard(); }
+function tickTime(){ if (done) return; var s = Math.floor((Date.now() - startTs) / 1000); $("time").textContent = Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+function updateCount(){ $("count").textContent = Object.keys(found).length + "/" + P.words.length; }
+
+function cellAt(x, y){
+  var el = document.elementFromPoint(x, y);
+  if (!el || !el.classList || !el.classList.contains("cell")) return null;
+  return [+el.getAttribute("data-r"), +el.getAttribute("data-c")];
+}
+function clearSel(){ selCells.forEach(function(p){ var el = cellEl(p[0], p[1]); if (el) el.classList.remove("sel"); }); selCells = []; }
+function showSel(cells){ clearSel(); selCells = cells; cells.forEach(function(p){ cellEl(p[0], p[1]).classList.add("sel"); }); }
+
+$("grid").addEventListener("pointerdown", function(e){
+  if (done || !P) return;
+  var p = cellAt(e.clientX, e.clientY); if (!p) return;
+  dragging = true; selStart = p; showSel([p]);
+  try { $("grid").setPointerCapture(e.pointerId); } catch (x) {}
+  e.preventDefault();
+});
+$("grid").addEventListener("pointermove", function(e){
+  if (!dragging) return;
+  var p = cellAt(e.clientX, e.clientY); if (!p) return;
+  showSel(lineCells(selStart[0], selStart[1], p[0], p[1], P.size));
+});
+function endDrag(){
+  if (!dragging) return; dragging = false;
+  var cells = selCells.slice(), s = lettersOf(P.grid, cells), rev = s.split("").reverse().join("");
+  var hit = null;
+  if (cells.length > 1) P.words.forEach(function(w){ if (!found[w] && (w === s || w === rev)) hit = w; });
+  clearSel();
+  if (hit) markFound(hit, cells);
+}
+$("grid").addEventListener("pointerup", endDrag);
+$("grid").addEventListener("pointercancel", endDrag);
+
+function markFound(word, cells){
+  found[word] = true; var cls = "f" + (Object.keys(found).length - 1) % 10;
+  cells.forEach(function(p){ cellEl(p[0], p[1]).classList.add(cls); cellEl(p[0], p[1]).classList.remove("hint"); });
+  $("w-" + word).classList.add("done"); updateCount();
+  if (Object.keys(found).length === P.words.length) finish();
+}
+function useHint(){
+  if (done || !P) return;
+  if (hintsLeft <= 0) return toast("No hints left");
+  var left = P.placed.filter(function(x){ return !found[x.word]; });
+  if (!left.length) return;
+  var w = left[Math.floor(Math.random() * left.length)], el = cellEl(w.r, w.c);
+  el.classList.add("hint"); setTimeout(function(){ el.classList.remove("hint"); }, 2600);
+  hintsLeft--; hintsUsed++; $("hints").textContent = hintsLeft;
+}
+function finish(){
+  done = true; clearInterval(timer);
+  var secs = Math.floor((Date.now() - startTs) / 1000);
+  var base = { easy: 400, medium: 800, hard: 1300 }[level];
+  var score = Math.max(50, base - secs * 2 - hintsUsed * 60);
+  $("endText").innerHTML = "<b>" + cat + " · " + level + "</b><br>Time " + Math.floor(secs / 60) + ":" + ("0" + (secs % 60)).slice(-2) + " · Hints " + hintsUsed + "<br><span style='font-size:22px;font-weight:800;color:#fbbf24'>" + score + " points</span>";
+  setTimeout(function(){ $("endModal").hidden = false; }, 500);
+  if (me) supabaseClient.from("game_scores").insert({ user_id: me.id, game: "wordsearch", score: score }).then(function(r){ if (r.error) console.warn("score:", r.error.message); });
+}
+
+async function loadBoard(){
+  var box = $("board");
+  try {
+    var r = await supabaseClient.from("game_scores").select("user_id,score").eq("game", "wordsearch").order("score", { ascending: false }).limit(60);
+    if (r.error) throw r.error;
+    var best = {}, order = [];
+    (r.data || []).forEach(function(x){ if (!(x.user_id in best)) { best[x.user_id] = x.score; order.push(x.user_id); } });
+    var top = order.slice(0, 10);
+    if (!top.length) { box.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,.5)">No scores yet. Be the first!</div>'; return; }
+    var pr = await supabaseClient.from("profiles").select("id,full_name,username,avatar_url").in("id", top), map = {};
+    (pr.data || []).forEach(function(p){ map[p.id] = p; });
+    box.innerHTML = top.map(function(id, i){
+      var p = map[id] || {};
+      return '<div class="lb-row"><div class="lb-rank">' + (i + 1) + '</div><img src="' + esc(p.avatar_url || "") + '" onerror="this.style.visibility=\'hidden\'"><b>' + esc(p.full_name || p.username || "StudentX User") + '</b><span>' + best[id] + '</span></div>';
+    }).join("");
+  } catch (e) { box.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,.5)">Leaderboard unavailable.</div>'; }
+}
+
+async function boot(){
+  var a = await supabaseClient.auth.getUser(); me = a.data && a.data.user;
+  if (!me) { location.href = "login.html"; return; }
+  drawMenu(); loadBoard();
+}
+boot();
+</script>
+</body>
+</html>
