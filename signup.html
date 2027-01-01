@@ -111,7 +111,7 @@ button,input{font-family:Poppins,sans-serif}
 <div class="fg-input"><i class="fas fa-lock"></i><input type="password" id="confirmPassword" placeholder="Re-enter your password">
 <button type="button" class="pw-toggle" onclick="togglePassword('confirmPassword','pwIcon2')"><i class="far fa-eye" id="pwIcon2"></i></button></div>
 </div>
-<div class="captcha-wrap" id="captchaWrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
+<div class="captcha-wrap" id="captchaWrap"><div id="signupTurnstile"></div></div>
 <button id="signupBtn" class="btn">Create Account</button>
 <div class="foot">Already have an account? <span onclick="window.location.href='login.html'">Log In</span></div>
 <div class="hint">By signing up, you agree to StudentX's community guidelines.</div>
@@ -134,7 +134,7 @@ button,input{font-family:Poppins,sans-serif}
 <input type="text" id="otp5" maxlength="1" oninput="moveToNext(this, 'otp6')">
 <input type="text" id="otp6" maxlength="1">
 </div>
-<div class="captcha-wrap" id="otpCaptchaPlaceholder"></div>
+<div class="captcha-wrap" id="otpCaptchaPlaceholder"><div id="otpTurnstile"></div></div>
 <button id="verifyBtn" class="btn">Verify & Continue</button>
 <div class="foot">Didn't get the code? <span onclick="resendOtp()">Resend Code</span></div>
 <div class="foot" style="margin-top:10px"><span onclick="showSignupForm()"><i class="fas fa-arrow-left"></i> Back to Sign Up</span></div>
@@ -155,9 +155,25 @@ button,input{font-family:Poppins,sans-serif}
 // Global variables for OTP
 let signupEmail = "";
 let signupData = null;
-window.studentxCaptchaToken = "";
-function onStudentXCaptchaSuccess(token){ window.studentxCaptchaToken = token || ""; }
-function onStudentXCaptchaExpired(){ window.studentxCaptchaToken = ""; }
+window.studentxSignupCaptchaToken = "";
+window.studentxOtpCaptchaToken = "";
+window.studentxSignupWidgetId = null;
+window.studentxOtpWidgetId = null;
+function onStudentXTurnstileLoad(){
+  if (!window.turnstile) return;
+  window.studentxSignupWidgetId = window.turnstile.render("#signupTurnstile", {
+    sitekey: "0x4AAAAAAGyo7iS54ygnj26g",
+    callback: token => window.studentxSignupCaptchaToken = token || "",
+    "expired-callback": () => window.studentxSignupCaptchaToken = "",
+    "error-callback": () => window.studentxSignupCaptchaToken = ""
+  });
+  window.studentxOtpWidgetId = window.turnstile.render("#otpTurnstile", {
+    sitekey: "0x4AAAAAAGyo7iS54ygnj26g",
+    callback: token => window.studentxOtpCaptchaToken = token || "",
+    "expired-callback": () => window.studentxOtpCaptchaToken = "",
+    "error-callback": () => window.studentxOtpCaptchaToken = ""
+  });
+}
 
 function showMsg(text){
     const old = document.querySelector(".toast");
@@ -204,7 +220,7 @@ function moveToNext(current, nextId) {
 }
 
 async function resendOtp() {
-  const captchaToken = window.studentxCaptchaToken || "";
+  const captchaToken = window.studentxOtpCaptchaToken || "";
   if (!captchaToken) {
     showMsg("Please complete the security check before resending the code.");
     return;
@@ -220,8 +236,8 @@ async function resendOtp() {
   } catch (e) {
     showMsg(e.message || "Could not resend code.");
   } finally {
-    window.studentxCaptchaToken = "";
-    if (window.turnstile) window.turnstile.reset();
+    window.studentxOtpCaptchaToken = "";
+    if (window.turnstile && window.studentxOtpWidgetId !== null) window.turnstile.reset(window.studentxOtpWidgetId);
   }
 }
 
@@ -308,7 +324,7 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
   if (!email || email.indexOf("@") === -1) { showMsg("Please enter a valid email address."); return; }
   if (!password || password.length < 6) { showMsg("Password must be at least 6 characters."); return; }
   if (password !== confirmPassword) { showMsg("Passwords do not match."); return; }
-  const captchaToken = window.studentxCaptchaToken || "";
+  const captchaToken = window.studentxSignupCaptchaToken || "";
   if (!captchaToken) { showMsg("Please complete the security check."); return; }
 
   const btn = document.getElementById("signupBtn");
@@ -347,13 +363,13 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
     console.error(err);
     showMsg(err.message || "Could not create your account.");
   } finally {
-    window.studentxCaptchaToken = "";
-    if (window.turnstile) window.turnstile.reset();
+    window.studentxSignupCaptchaToken = "";
+    if (window.turnstile && window.studentxSignupWidgetId !== null) window.turnstile.reset(window.studentxSignupWidgetId);
     btn.disabled = false;
     btn.textContent = "Create Account";
   }
 });
 </script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onStudentXTurnstileLoad&render=explicit" async defer></script>
 </body>
 </html>
