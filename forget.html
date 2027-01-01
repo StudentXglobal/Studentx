@@ -66,9 +66,10 @@ button,input{font-family:Poppins,sans-serif}
 @keyframes fi{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 
 /* OTP & New Password Screens CSS */
-.otp-inputs { display: flex; gap: 8px; margin-bottom: 20px; justify-content: center; }
-.otp-inputs input { width: 40px; height: 50px; text-align: center; font-size: 20px; font-weight: 700; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); outline: none; }
-.otp-inputs input:focus { border-color: var(--accent); }
+.otp-inputs { width:100%; margin-bottom:20px; }
+.otp-inputs input { width:100%; height:66px; padding:0 20px; text-align:left; font-size:19px; font-weight:500; letter-spacing:5px; border-radius:12px; border:1px solid var(--border); background:var(--card-2); color:var(--text); outline:none; }
+.otp-inputs input:focus { border-color:var(--accent); }
+.otp-inputs input::placeholder { color:var(--muted); letter-spacing:0; font-weight:400; }
 </style>
 </head>
 <body>
@@ -142,12 +143,7 @@ button,input{font-family:Poppins,sans-serif}
 </div>
 <div class="card">
 <div class="otp-inputs">
-<input type="text" id="otp1" maxlength="1" oninput="moveToNext(this, 'otp2')">
-<input type="text" id="otp2" maxlength="1" oninput="moveToNext(this, 'otp3')">
-<input type="text" id="otp3" maxlength="1" oninput="moveToNext(this, 'otp4')">
-<input type="text" id="otp4" maxlength="1" oninput="moveToNext(this, 'otp5')">
-<input type="text" id="otp5" maxlength="1" oninput="moveToNext(this, 'otp6')">
-<input type="text" id="otp6" maxlength="1">
+<input type="text" id="resetOtpCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="6-digit code" aria-label="6-digit password reset code">
 </div>
 <button class="btn" id="verifyOtpBtn" onclick="verifyResetOtp()">Verify Code</button>
 <div class="foot" style="margin-top: 15px;"><span onclick="showForgotEmailScreen()"><i class="fas fa-arrow-left"></i> Change Email</span></div>
@@ -212,13 +208,14 @@ function showForgotOtpScreen(email) {
   hideAll();
   document.getElementById("resetEmailText").innerText = email;
   document.getElementById("forgotOtpScreen").style.display = "flex";
-  document.getElementById("otp1").focus();
+  document.getElementById("resetOtpCode").value = "";
+  document.getElementById("resetOtpCode").focus();
 }
 function showNewPassScreen() { hideAll(); document.getElementById("newPassScreen").style.display = "flex"; }
 
-function moveToNext(current, nextId) {
-  if (current.value.length === 1) document.getElementById(nextId).focus();
-}
+document.getElementById("resetOtpCode").addEventListener("input", function () {
+  this.value = this.value.replace(/\\D/g, "").slice(0, 6);
+});
 
 // Global var to store email during reset
 let resetEmailValue = "";
@@ -260,9 +257,7 @@ async function sendResetOtp() {
 
 // 2. Verify Password Recovery OTP
 async function verifyResetOtp() {
-  const otp = ['otp1','otp2','otp3','otp4','otp5','otp6']
-    .map(id => document.getElementById(id).value.trim())
-    .join('');
+  const otp = document.getElementById("resetOtpCode").value.trim();
 
   if (!/^\d{6}$/.test(otp)) {
     showMsg("Please enter the full 6-digit code.");
