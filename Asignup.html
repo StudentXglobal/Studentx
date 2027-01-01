@@ -50,17 +50,6 @@ button,input{font-family:Poppins,sans-serif}
 .tab{flex:1;padding:10px;text-align:center;font-size:13px;font-weight:600;border-radius:10px;color:var(--muted);cursor:pointer;transition:all .25s}
 .tab.on{background:var(--grad);color:#fff}
 
-.social{display:flex;gap:10px;margin-bottom:20px}
-.social button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;cursor:pointer}
-.social button:hover{border-color:rgba(220,39,67,.4);color:var(--text)}
-.social button i{font-size:16px}
-.social button .fa-google{color:#ea4335}
-.social button .fa-facebook-f{color:#1877f2}
-.social button .fa-apple{color:var(--text)}
-
-.or{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:var(--muted);font-size:11px}
-.or::before,.or::after{content:'';flex:1;height:1px;background:var(--border)}
-
 .fg{margin-bottom:14px}
 .fg label{display:block;font-size:12px;font-weight:500;color:var(--text-2);margin-bottom:6px}
 .fg-input{position:relative}
@@ -100,13 +89,6 @@ button,input{font-family:Poppins,sans-serif}
 <div class="tab" onclick="window.location.href='login.html'">Log In</div>
 <div class="tab on" id="tabSignup">Sign Up</div>
 </div>
-
-<div class="social">
-<button onclick="googleSignup()"><i class="fab fa-google"></i> Google</button>
-<button onclick="showMsg('Facebook signup coming soon')"><i class="fab fa-facebook-f"></i> Facebook</button>
-<button onclick="showMsg('Apple signup coming soon')"><i class="fab fa-apple"></i> Apple</button>
-</div>
-<div class="or">OR</div>
 
 <div class="fg">
 <label>Full Name</label>
@@ -172,18 +154,7 @@ function togglePassword(inputId, iconId){
   icon.className = isHidden ? "far fa-eye-slash" : "far fa-eye";
 }
 
-async function googleSignup(){
-  try {
-    const { error } = await supabaseClient.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin + "/home.html" }
-    });
-    if (error) showMsg(error.message || "Google sign-up is not available right now");
-  } catch (e) {
-    showMsg("Google sign-up failed. Please try again.");
-  }
-}
-</script>
+async </script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
