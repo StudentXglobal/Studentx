@@ -111,7 +111,7 @@ button,input{font-family:Poppins,sans-serif}
 <div class="fg-input"><i class="fas fa-lock"></i><input type="password" id="confirmPassword" placeholder="Re-enter your password">
 <button type="button" class="pw-toggle" onclick="togglePassword('confirmPassword','pwIcon2')"><i class="far fa-eye" id="pwIcon2"></i></button></div>
 </div>
-<div class="captcha-wrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
+<div class="captcha-wrap" id="captchaWrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
 <button id="signupBtn" class="btn">Create Account</button>
 <div class="foot">Already have an account? <span onclick="window.location.href='login.html'">Log In</span></div>
 <div class="hint">By signing up, you agree to StudentX's community guidelines.</div>
@@ -134,6 +134,7 @@ button,input{font-family:Poppins,sans-serif}
 <input type="text" id="otp5" maxlength="1" oninput="moveToNext(this, 'otp6')">
 <input type="text" id="otp6" maxlength="1">
 </div>
+<div class="captcha-wrap" id="otpCaptchaPlaceholder"></div>
 <button id="verifyBtn" class="btn">Verify & Continue</button>
 <div class="foot">Didn't get the code? <span onclick="resendOtp()">Resend Code</span></div>
 <div class="foot" style="margin-top:10px"><span onclick="showSignupForm()"><i class="fas fa-arrow-left"></i> Back to Sign Up</span></div>
@@ -179,6 +180,9 @@ function togglePassword(inputId, iconId){
 // OTP Navigation
 function showOtpScreen(email) {
   signupEmail = email;
+  const captchaWrap = document.getElementById("captchaWrap");
+  const otpPlaceholder = document.getElementById("otpCaptchaPlaceholder");
+  if (captchaWrap && otpPlaceholder) otpPlaceholder.appendChild(captchaWrap);
   document.getElementById("otpEmailText").innerText = email;
   document.getElementById("signupForm").style.display = "none";
   document.getElementById("otpScreen").style.display = "flex";
@@ -188,6 +192,9 @@ function showOtpScreen(email) {
 function showSignupForm() {
   document.getElementById("otpScreen").style.display = "none";
   document.getElementById("signupForm").style.display = "flex";
+  const captchaWrap = document.getElementById("captchaWrap");
+  const signupBtn = document.getElementById("signupBtn");
+  if (captchaWrap && signupBtn) signupBtn.parentNode.insertBefore(captchaWrap, signupBtn);
 }
 
 function moveToNext(current, nextId) {
@@ -197,12 +204,24 @@ function moveToNext(current, nextId) {
 }
 
 async function resendOtp() {
+  const captchaToken = window.studentxCaptchaToken || "";
+  if (!captchaToken) {
+    showMsg("Please complete the security check before resending the code.");
+    return;
+  }
   try {
-    const { error } = await supabaseClient.auth.resend({ type: 'signup', email: signupEmail });
+    const { error } = await supabaseClient.auth.resend({
+      type: "signup",
+      email: signupEmail,
+      options: { captchaToken }
+    });
     if (error) throw error;
     showMsg("Code resent! Check your email.");
   } catch (e) {
     showMsg(e.message || "Could not resend code.");
+  } finally {
+    window.studentxCaptchaToken = "";
+    if (window.turnstile) window.turnstile.reset();
   }
 }
 
@@ -312,6 +331,10 @@ document.getElementById("signupBtn").addEventListener("click", async () => {
 
     if (authError) throw authError;
     if (!authData.user) throw new Error("Could not create your account.");
+    if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+      showMsg("This email is already registered. Please log in or reset your password.");
+      return;
+    }
 
     // Save data for later profile creation
     signupData = { fullName, username, university, email };
