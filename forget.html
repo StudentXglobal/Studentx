@@ -59,6 +59,7 @@ button,input{font-family:Poppins,sans-serif}
 .btn:hover{transform:scale(1.02)}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.65;transform:none;cursor:not-allowed}
+.captcha-wrap{display:flex;justify-content:center;margin:0 0 16px;min-height:65px}
 .foot{text-align:center;margin-top:18px;font-size:12px;color:var(--muted)}
 .foot span{color:var(--accent);font-weight:700;cursor:pointer}
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;padding:11px 20px;background:#1f1f2b;color:#fff;border-radius:12px;font-size:12px;font-weight:600;font-family:Poppins,sans-serif;box-shadow:0 4px 20px rgba(0,0,0,.35);border-left:3px solid var(--accent);animation:fi .3s ease}
@@ -126,6 +127,7 @@ button,input{font-family:Poppins,sans-serif}
 <input type="email" id="resetEmail" placeholder="you@example.com">
 </div>
 </div>
+<div class="captcha-wrap"><div class="cf-turnstile" data-sitekey="0x4AAAAAAGyo7iS54ygnj26g" data-callback="onStudentXCaptchaSuccess" data-expired-callback="onStudentXCaptchaExpired" data-error-callback="onStudentXCaptchaExpired"></div></div>
 <button class="btn" id="sendOtpBtn" onclick="sendResetOtp()">Send Code</button>
 <div class="foot" style="margin-top: 15px;"><span onclick="showLoginScreen()"><i class="fas fa-arrow-left"></i> Back to Login</span></div>
 </div>
@@ -182,6 +184,10 @@ button,input{font-family:Poppins,sans-serif}
   } catch (e) {}
 })();
 
+window.studentxCaptchaToken = "";
+function onStudentXCaptchaSuccess(token){ window.studentxCaptchaToken = token || ""; }
+function onStudentXCaptchaExpired(){ window.studentxCaptchaToken = ""; }
+
 function goSignup(){ window.location.href = "signup.html"; }
 
 function showMsg(t) {
@@ -225,12 +231,18 @@ async function sendResetOtp() {
     return;
   }
 
+  const captchaToken = window.studentxCaptchaToken || "";
+  if (!captchaToken) {
+    showMsg("Please complete the security check.");
+    return;
+  }
+
   const btn = document.getElementById("sendOtpBtn");
   btn.disabled = true;
   btn.textContent = "Sending...";
 
   try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { captchaToken: captchaToken });
     if (error) throw error;
 
     resetEmailValue = email;
@@ -239,6 +251,8 @@ async function sendResetOtp() {
   } catch (err) {
     showMsg(err.message || "Could not send password reset code.");
   } finally {
+    window.studentxCaptchaToken = "";
+    if (window.turnstile) window.turnstile.reset();
     btn.disabled = false;
     btn.textContent = "Send Code";
   }
@@ -357,5 +371,6 @@ async function loginUser(){
   }
 }
 </script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>
