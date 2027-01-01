@@ -559,7 +559,7 @@ async function showSuggestions(){
 
     var people = (peopleRes.data || [])
         .filter(function(u){ return !blockedIds.has(u.id); })
-        .slice(0, 100);
+        ;
 
     var groupsRes = await supabaseClient.from("groups").select("*").eq("privacy", "public").order("created_at", { ascending:false }).limit(6);
     var groups = groupsRes.data || [];
@@ -592,7 +592,7 @@ async function searchUsers(query){
     var req = supabaseClient.from("profiles")
         .select("id,full_name,username,avatar_url,university,verified")
         .or("full_name.ilike.%" + safe + "%,username.ilike.%" + safe + "%,university.ilike.%" + safe + "%")
-        .limit(30);
+        .limit(200);
     if (currentUser) req = req.neq("id", currentUser.id);
 
     var r = await req;
@@ -687,7 +687,7 @@ async function runSearch(query){
     var peopleReq = supabaseClient.from("profiles")
         .select("id,full_name,username,avatar_url,university,verified")
         .or("full_name.ilike.%" + safe + "%,username.ilike.%" + safe + "%,university.ilike.%" + safe + "%")
-        .limit(15);
+        .limit(200);
     if (currentUser) peopleReq = peopleReq.neq("id", currentUser.id);
 
     var groupReq = supabaseClient.from("groups")
