@@ -127,14 +127,13 @@ button,input{font-family:Poppins,sans-serif}
 </div>
 <div class="card">
 <div class="otp-inputs">
-<input type="text" id="otp1" maxlength="1" oninput="moveToNext(this, 'otp2')">
+<input type="text" id="otp1" maxlength="1" inputmode="numeric" autocomplete="one-time-code" oninput="moveToNext(this, 'otp2')">
 <input type="text" id="otp2" maxlength="1" oninput="moveToNext(this, 'otp3')">
 <input type="text" id="otp3" maxlength="1" oninput="moveToNext(this, 'otp4')">
 <input type="text" id="otp4" maxlength="1" oninput="moveToNext(this, 'otp5')">
 <input type="text" id="otp5" maxlength="1" oninput="moveToNext(this, 'otp6')">
 <input type="text" id="otp6" maxlength="1">
 </div>
-<div class="captcha-wrap" id="otpCaptchaPlaceholder"><div id="otpTurnstile"></div></div>
 <button id="verifyBtn" class="btn">Verify & Continue</button>
 <div class="foot">Didn't get the code? <span onclick="resendOtp()">Resend Code</span></div>
 <div class="foot" style="margin-top:10px"><span onclick="showSignupForm()"><i class="fas fa-arrow-left"></i> Back to Sign Up</span></div>
@@ -156,9 +155,7 @@ button,input{font-family:Poppins,sans-serif}
 let signupEmail = "";
 let signupData = null;
 window.studentxSignupCaptchaToken = "";
-window.studentxOtpCaptchaToken = "";
 window.studentxSignupWidgetId = null;
-window.studentxOtpWidgetId = null;
 function onStudentXTurnstileLoad(){
   if (!window.turnstile) return;
   window.studentxSignupWidgetId = window.turnstile.render("#signupTurnstile", {
@@ -166,12 +163,6 @@ function onStudentXTurnstileLoad(){
     callback: token => window.studentxSignupCaptchaToken = token || "",
     "expired-callback": () => window.studentxSignupCaptchaToken = "",
     "error-callback": () => window.studentxSignupCaptchaToken = ""
-  });
-  window.studentxOtpWidgetId = window.turnstile.render("#otpTurnstile", {
-    sitekey: "0x4AAAAAAGyo7iS54ygnj26g",
-    callback: token => window.studentxOtpCaptchaToken = token || "",
-    "expired-callback": () => window.studentxOtpCaptchaToken = "",
-    "error-callback": () => window.studentxOtpCaptchaToken = ""
   });
 }
 
@@ -196,9 +187,6 @@ function togglePassword(inputId, iconId){
 // OTP Navigation
 function showOtpScreen(email) {
   signupEmail = email;
-  const captchaWrap = document.getElementById("captchaWrap");
-  const otpPlaceholder = document.getElementById("otpCaptchaPlaceholder");
-  if (captchaWrap && otpPlaceholder) otpPlaceholder.appendChild(captchaWrap);
   document.getElementById("otpEmailText").innerText = email;
   document.getElementById("signupForm").style.display = "none";
   document.getElementById("otpScreen").style.display = "flex";
@@ -208,36 +196,33 @@ function showOtpScreen(email) {
 function showSignupForm() {
   document.getElementById("otpScreen").style.display = "none";
   document.getElementById("signupForm").style.display = "flex";
-  const captchaWrap = document.getElementById("captchaWrap");
-  const signupBtn = document.getElementById("signupBtn");
-  if (captchaWrap && signupBtn) signupBtn.parentNode.insertBefore(captchaWrap, signupBtn);
 }
 
 function moveToNext(current, nextId) {
-  if (current.value.length === 1) {
-    document.getElementById(nextId).focus();
-  }
+  current.value = current.value.replace(/[^0-9]/g, "").slice(-1);
+  if (current.value.length === 1 && nextId) document.getElementById(nextId).focus();
 }
 
+function handleOtpPaste(event) {
+  const pasted = (event.clipboardData || window.clipboardData).getData("text").replace(/[^0-9]/g, "").slice(0, 6);
+  if (!pasted) return;
+  event.preventDefault();
+  const ids = ["otp1","otp2","otp3","otp4","otp5","otp6"];
+  ids.forEach((id, index) => { document.getElementById(id).value = pasted[index] || ""; });
+  document.getElementById(ids[Math.min(pasted.length, 6) - 1] || "otp1").focus();
+}
+document.querySelector(".otp-inputs").addEventListener("paste", handleOtpPaste);
+
 async function resendOtp() {
-  const captchaToken = window.studentxOtpCaptchaToken || "";
-  if (!captchaToken) {
-    showMsg("Please complete the security check before resending the code.");
-    return;
-  }
   try {
     const { error } = await supabaseClient.auth.resend({
       type: "signup",
-      email: signupEmail,
-      options: { captchaToken }
+      email: signupEmail
     });
     if (error) throw error;
     showMsg("Code resent! Check your email.");
   } catch (e) {
     showMsg(e.message || "Could not resend code.");
-  } finally {
-    window.studentxOtpCaptchaToken = "";
-    if (window.turnstile && window.studentxOtpWidgetId !== null) window.turnstile.reset(window.studentxOtpWidgetId);
   }
 }
 
